@@ -1,0 +1,47 @@
+
+
+
+
+
+
+[data-skin="corporate"] {
+  --bg:          #17181c;   
+  --surface:     #202227;   
+  --surface-1: #202227;   
+  --surface-2:   #282b31;   
+  --line:        #34373e;   
+
+  --text:        #e6e7ea;   
+  --text-dim:    #9aa0a8;
+
+  --accent:      #7d9cff;   
+  --accent-deep: #5c7fe6;
+
+  --topbar-bg:   #1b1c20;
+  --btn:         #262930;
+  --btn-sh:      #14151a;
+
+  --bevel-light: transparent;   
+  --bevel-dark:  transparent;
+
+  --head-toto:   #282b31; --head-toto-ink:   #e6e7ea;
+  --head-coder:  #282b31; --head-coder-ink:  #e6e7ea;
+  --head-writer: #282b31; --head-writer-ink: #e6e7ea;
+  --head-tutor:  #282b31; --head-tutor-ink:  #e6e7ea;
+  --nurse-paper: #202227;
+  
+
+
+  --nurse-ink:   #e6e7ea;   
+  --cj-off:      #3a3e46;
+}
+
+
+
+
+
+
+
+[data-skin="corporate"] .agent-bar[data-agent="nurse"] .ab-add { background: #ffffff; color: #ab1420; border-color: #ab1420; }
+[data-skin="corporate"] .p-monaco { --mc-bg: #1c1e23; --mc-border: #34373e; --mc-amber: #9fb2d6; --mc-screen: #16181c; --mc-green-lit: #7d9cff; }
+[data-skin="corporate"] .p-webview { --wv-bg: #202227; }

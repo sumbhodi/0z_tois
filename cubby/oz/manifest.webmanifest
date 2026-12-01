@@ -1,0 +1,16 @@
+{
+  "name": "0z Cubby",
+  "short_name": "Cubby",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "icons": [
+    {
+      "src": "cubby.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}

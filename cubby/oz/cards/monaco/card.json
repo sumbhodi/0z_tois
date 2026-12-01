@@ -1,0 +1,17 @@
+{
+ "cards": [
+  "monaco"
+ ],
+ "files": [
+  "cards/monaco/monaco.css",
+  "cards/monaco/monaco-templates.js"
+ ],
+ "needs": {
+  "cards": [
+   "easel",
+   "plan",
+   "chromebox"
+  ]
+ },
+ "lane": "monaco-tweaks"
+}

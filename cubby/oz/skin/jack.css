@@ -1,0 +1,60 @@
+
+
+
+
+
+
+
+:root {
+  --jk-frame:      #0b0b0d;
+  --jk-frame-line: #2a2620;
+  --jk-screen:     #0e0e11;
+  --jk-text:       #e8e8ea;
+  --jk-user:       #f6f1e8;
+  --jk-gold:       #f08a24;   
+  --jk-dim:        #5a5a62;
+  --jk-outline:    #1c1c21;
+  --jk-ring:       #2a2a31;
+  --jk-ring-deep:  #000000;
+  --jk-head-text:  #fff8ec;
+}
+
+.convo[data-skin="jack"] {
+  background: var(--jk-frame);
+  border: 1px solid var(--jk-frame-line);
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.6), inset 1px 1px 0 rgba(255,255,255,0.10), inset -1px -1px 0 rgba(0,0,0,0.95);
+}
+.convo[data-skin="jack"] .convo-screen {
+  background: var(--jk-screen);
+  font-family: ui-monospace, 'SF Mono', 'Fira Code', monospace;
+  color: var(--jk-text);
+  line-height: 1.65;
+  border-radius: 4px;
+  outline: 6px solid var(--jk-outline);
+  outline-offset: -1px;
+  box-shadow: 0 0 0 9px var(--jk-ring), 0 0 0 10px var(--jk-ring-deep), inset 4px 4px 12px rgba(0,0,0,0.7);
+}
+.convo[data-skin="jack"] .msg-u   { color: var(--jk-user); }
+.convo[data-skin="jack"] .msg-u::before   { content: '~ '; color: var(--jk-gold); }
+.convo[data-skin="jack"] .msg-bot { color: var(--jk-text); }
+.convo[data-skin="jack"] .msg-bot::before { content: '= '; color: var(--jk-gold); }
+.convo[data-skin="jack"] .msg-stream:empty::before { color: var(--jk-dim); }
+
+
+.agent-bar[data-skin="jack"] .ab-head {
+  background-position: center; background-size: cover; background-repeat: no-repeat;
+  border-bottom: 2px solid var(--jk-gold);
+  box-shadow: inset 0 -38px 28px -20px rgba(0,0,0,0.58), inset 0 0 0 999px rgba(10,8,6,0.22);
+  
+
+}
+
+.agent-bar[data-skin="jack"] { background: var(--jk-frame); border-color: var(--jk-frame-line); }
+.agent-bar[data-skin="jack"] .ab-name { color: var(--jk-head-text); text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+.agent-bar[data-skin="jack"] .ab-grip,
+.agent-bar[data-skin="jack"] .ab-add { color: var(--jk-head-text); text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+
+.convo[data-skin="jack"] .convo-head { background: var(--jk-frame);  box-shadow: inset 0 -38px 28px -20px rgba(0,0,0,0.55); border-bottom: 2px solid var(--jk-gold); }
+.convo[data-skin="jack"] .head-title { color: var(--jk-head-text); text-shadow: 0 1px 4px rgba(0,0,0,0.9); }

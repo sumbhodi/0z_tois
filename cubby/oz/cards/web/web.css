@@ -1,0 +1,25 @@
+
+
+
+
+
+
+
+
+
+
+
+.agent-bar .web-tgt { flex-shrink: 0; padding: 4px 12px; font-size: 13px; opacity: .85; border-bottom: 1px solid currentColor; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agent-bar .web-tgt b { opacity: 1; }
+.agent-bar .web-row { flex-shrink: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; padding: 8px 12px; border-top: 1px solid currentColor; }
+.agent-bar .web-tool { min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; font-size: 12.5px; line-height: 1.1; cursor: pointer;
+  color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 10px; opacity: .92; }
+.agent-bar .web-tool .web-glyph { font-size: 18px; }
+.agent-bar .web-tool .web-green { font-size: 11px; }
+.agent-bar .web-tool:hover:not(:disabled) { opacity: 1; box-shadow: inset 0 0 0 1px currentColor; }
+.agent-bar .web-tool:disabled { opacity: .45; cursor: default; }
+.agent-bar .web-tool:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.agent-bar .web-tool.on { border-color: #2fae5a; box-shadow: inset 0 0 0 2px rgba(47,174,90,.35); }   
+@media (max-width: 440px) { .agent-bar .web-row { grid-template-columns: repeat(3, 1fr); } }
+
+.agent-bar .convo .web-receipt { font: 12.5px/1.45 ui-monospace, Menlo, monospace; opacity: .75; padding: 1px 4px; background: transparent; border: 0; box-shadow: none; max-width: 100%; align-self: stretch; white-space: pre-wrap; }

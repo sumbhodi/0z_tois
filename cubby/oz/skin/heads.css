@@ -1,0 +1,20 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.agent-bar[data-agent="toto"]   { --head: var(--head-toto,   var(--surface-2)); --head-ink: var(--head-toto-ink,   var(--text)); }
+.agent-bar[data-agent="coder"]  { --head: var(--head-coder,  var(--surface-2)); --head-ink: var(--head-coder-ink,  var(--text)); }
+.agent-bar[data-agent="writer"] { --head: var(--head-writer, var(--surface-2)); --head-ink: var(--head-writer-ink, var(--text)); }
+.agent-bar[data-agent="tutor"]  { --head: var(--head-tutor,  var(--surface-2)); --head-ink: var(--head-tutor-ink,  var(--text)); }

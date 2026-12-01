@@ -1,0 +1,104 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[data-skin="unicorn"] {
+  --bg:          #4e1d5c;   
+  --surface:     #6e4696;   
+  --surface-2:   #4830a8;   
+  --line:        #7a5ab4;
+
+  --text:        #f8e060;   
+  --text-dim:    #d8c0e0;   
+
+  --accent:      #e878c0;   
+  --accent-deep: #a03c78;
+
+  --topbar-bg:   #200834;
+  --btn:         #5888d0;   
+  --btn-sh:      #2a4878;
+
+  --bevel-light: rgba(210, 190, 255, 0.25);
+  --bevel-dark:  rgba(0, 0, 0, 0.55);
+
+  
+
+
+
+  --head-toto:       #1b0a2e;   
+  --head-toto-ink:   #f8e060;   
+
+  --head-coder:      #d6def5;   
+  --head-coder-ink:  #2a2f55;
+  --head-writer:     #efe0f2;   
+  --head-writer-ink: #4a2f50;
+  --head-tutor:      #f4ecc9;   
+  --head-tutor-ink:  #4a3f1a;
+
+  
+
+  --nurse-paper:     #fbe9f0;
+}
+
+
+
+
+[data-skin="unicorn"] .p-richtext .card-head { background: #ece6f7; }
+[data-skin="unicorn"] .p-richtext .card-head .card-title,
+[data-skin="unicorn"] .p-richtext .card-head::after { color: #4a3a6a; text-shadow: none; }
+[data-skin="unicorn"] .p-richtext .card-head .card-icon { filter: none; }

@@ -1,0 +1,18 @@
+{
+ "cards": [
+  "email"
+ ],
+ "files": [
+  "cards/email/email.css",
+  "shell/oz-app-mail.js",
+  "cards/email/email-data.js",
+  "cards/email/email.js",
+  "cards/email/email-tools.js",
+  "cards/email/email-travel.js",
+  "cards/email/email-intake.js"
+ ],
+ "needs": {
+  "cards": []
+ },
+ "lane": "carrot"
+}

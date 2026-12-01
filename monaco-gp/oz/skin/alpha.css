@@ -1,0 +1,197 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.convo[data-skin="alpha"] {
+  --jem-red: #d62828; --jem-blue: #1d3fa8; --jem-yellow: #f2c230;
+  --jem-white: #f7f5f0; --jem-black: #12100e;
+  background: var(--jem-white);
+  border: 4px solid var(--jem-black); border-radius: 0;   
+}
+.convo[data-skin="alpha"] .convo-screen {
+  background: var(--jem-white);
+  color: var(--jem-black);
+  font-family: 'Futura', 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif;   
+  letter-spacing: 0.2px;
+}
+
+.convo[data-skin="alpha"] .msg.bot { border-inline-start: 6px solid var(--jem-red); background: var(--jem-white); color: var(--jem-black); }
+.convo[data-skin="alpha"] .msg.u   { border-inline-start: 6px solid var(--jem-blue); background: var(--jem-white); color: var(--jem-black); }
+
+
+.agent-bar[data-skin="alpha"] .ab-head {
+  background-image: url('alpha-topbar.png');
+  background-position: center; background-size: 100% 100%; background-repeat: no-repeat;
+  border-bottom: 4px solid #12100e;
+}
+.agent-bar[data-orient="vertical"][data-skin="alpha"] .ab-head { background-image: url('alpha-topbar-vert.png'); }
+.agent-bar[data-skin="alpha"] { background: #f7f5f0; border-color: #12100e; }
+.agent-bar[data-skin="alpha"] .ab-name {
+  color: #12100e; font-family: 'Futura', 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif;
+  font-weight: 800; letter-spacing: 1.5px; text-transform: lowercase;
+}
+.agent-bar[data-skin="alpha"] .ab-grip,
+.agent-bar[data-skin="alpha"] .ab-add { color: #12100e; }
+
+
+
+.agent-bar[data-skin="alpha"] .ab-add { background: #f7f5f0; border: 2px solid #12100e; color: #12100e; border-radius: 0; }
+.agent-bar[data-skin="alpha"] .ab-add:hover { background: #f2c230; border-color: #12100e; color: #12100e; }
+
+
+.convo[data-skin="alpha"] .convo-head {
+  background: url('alpha-topbar.png') center / 100% 100% no-repeat;
+  border-bottom: 4px solid #12100e;
+}
+.convo[data-skin="alpha"] .head-title {
+  color: #12100e; font-family: 'Futura', 'Avenir Next', system-ui, sans-serif;
+  font-weight: 800; letter-spacing: 1.5px;
+}
+
+
+
+
+
+html[data-tier="clean"] .agent-bar[data-skin="alpha"] .ab-head,
+html[data-tier="clean"] .convo[data-skin="alpha"] .convo-head { background-image: url('alpha-topbar.svg'); background-size: 100% 100%; }
+html[data-tier="clean"] .agent-bar[data-skin="alpha"] { background: #f7f5f0; border-color: #12100e; }
+html[data-tier="clean"] .agent-bar[data-skin="alpha"] .ab-name,
+html[data-tier="clean"] .convo[data-skin="alpha"] .head-title { color: #12100e; }
+
+
+
+
+
+
+
+
+.convo[data-skin="alpha"] .msg-bot { color: var(--jem-black); border-inline-start: 6px solid var(--jem-red); background: var(--jem-white); }
+.convo[data-skin="alpha"] .msg-u,
+.convo[data-skin="alpha"] .msg-u * { color: var(--jem-blue); }
+.convo[data-skin="alpha"] .msg-u   { border-inline-start: 6px solid var(--jem-blue); background: var(--jem-white); }
+.convo[data-skin="alpha"] .msg-inj,
+.convo[data-skin="alpha"] .esp-bar  { background: var(--jem-white); border-inline-start: 6px solid #9a7500; }
+.convo[data-skin="alpha"] .inj-head,
+.convo[data-skin="alpha"] .esp-head,
+.convo[data-skin="alpha"] .inj-body,
+.convo[data-skin="alpha"] .esp-body { color: #9a7500; background: var(--jem-white); border: 0; }
+.convo[data-skin="alpha"] .msg-stream { color: var(--jem-red); }
+.convo[data-skin="alpha"] .msg-stream:empty::before { color: var(--jem-red); }
+.convo[data-skin="alpha"] .msg-note,
+.convo[data-skin="alpha"] .msg-note * { color: var(--jem-red); }
+
+
+
+
+
+
+.convo[data-skin="alpha"] .msg-bot,
+.convo[data-skin="alpha"] .msg-bot * { color: #12100e !important; opacity: 1 !important; }
+.convo[data-skin="alpha"] .msg-u,
+.convo[data-skin="alpha"] .msg-u *,
+.convo[data-skin="alpha"] .msg-stream,
+.convo[data-skin="alpha"] .msg-stream * { color: #1d3fa8 !important; opacity: 1 !important; }
+.convo[data-skin="alpha"] .msg-stream:empty::before { color: #1d3fa8 !important; opacity: 1 !important; }
+.convo[data-skin="alpha"] .msg-note,
+.convo[data-skin="alpha"] .msg-note * { color: #d62828 !important; opacity: 1 !important; }
+.convo[data-skin="alpha"] .inj-head,
+.convo[data-skin="alpha"] .inj-head *,
+.convo[data-skin="alpha"] .esp-head,
+.convo[data-skin="alpha"] .inj-body,
+.convo[data-skin="alpha"] .esp-body { color: #9a7500 !important; opacity: 1 !important; }

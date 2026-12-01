@@ -1,0 +1,42 @@
+
+
+
+.card.p-tree {
+  --surface: #0f1420; --surface-2: #182033; --text: #f4f1ea; --text-dim: #a9b0c2; --line: #34405c; --lav: #7fd1ff; --sun: #ff9a3c; --you: #8be08b;
+  --font: -apple-system, system-ui, 'Segoe UI', sans-serif;
+}
+.card.p-tree .card-head, .card.p-tree .card-body { background: var(--surface); color: var(--text); font-family: var(--font); }
+.tr-host { position: relative; width: 100%; height: 100%; min-height: 560px; overflow: hidden; box-sizing: border-box; font-size: 17px; }
+.tr-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tr-trunk { stroke: #6b5a3e; stroke-width: 26; stroke-linecap: round; fill: none; }
+.tr-branch { stroke: #7a6748; stroke-width: 12; stroke-linecap: round; fill: none; }
+.tr-bead { fill: var(--lav); filter: drop-shadow(0 0 10px var(--lav)); }
+.tr-bead.back { fill: #c7f0ff; } .tr-bead.err { fill: #ff6b6b; filter: drop-shadow(0 0 10px #ff6b6b); } .tr-bead.you { fill: var(--you); filter: drop-shadow(0 0 10px var(--you)); }
+.tr-you { position: absolute; transform: translate(-50%, 0) rotate(calc(var(--rot, 0deg) * -1)); font-weight: 700; color: var(--you); font-size: 18px; }
+.tr-tip { position: absolute; transform: translate(-50%, -45px) rotate(calc(var(--rot, 0deg) * -1));       width: 190px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.tr-face { width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--line); background: var(--surface-2); padding: 0; cursor: pointer; overflow: hidden; transition: box-shadow .3s, border-color .3s; }
+.tr-face img { width: 100%; height: 100%; object-fit: cover; }
+.tr-face:focus-visible, .tr-card:focus-visible, .tr-leaf:focus-visible { outline: 3px solid var(--lav); outline-offset: 2px; }
+.tr-tip.lit .tr-face { border-color: var(--lav); box-shadow: 0 0 26px var(--lav); }
+.tr-tip.wants .tr-face { border-color: var(--sun); box-shadow: 0 0 34px var(--sun); animation: tr-sun 2.4s ease-in-out infinite; }
+@keyframes tr-sun { 50% { box-shadow: 0 0 12px var(--sun); } }
+.tr-name { font-weight: 700; font-size: 18px; }
+.tr-card { font: inherit; font-size: 15px; font-weight: 600; padding: 6px 14px; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+.tr-leaves { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 200px; }
+.tr-leaf { width: 92px; height: 74px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; padding: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; overflow: hidden; }
+.tr-leaf img { width: 100%; height: 46px; object-fit: cover; border-radius: 6px; }
+.tr-emoji { font-size: 26px; line-height: 1; }
+.tr-leaf-t { font-size: 12px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-none, .tr-wait { color: var(--text-dim); font-size: 14px; }
+.tr-flow { position: absolute; left: 14px; bottom: 12px; display: flex; flex-direction: column; gap: 2px; color: var(--text-dim); font-size: 15px; max-width: 40%; }
+.tr-flow div:first-child { color: var(--text); }
+
+
+.tr-host { container-type: inline-size; }
+@container (max-width: 1100px) { .tr-tip { width: 150px; } .tr-leaves { max-width: 160px; } .tr-leaf { width: 74px; height: 66px; } .tr-leaf:nth-child(n+3) { display: none; } .tr-face { width: 70px; height: 70px; } }
+
+.tr-world { position: absolute; inset: 0; transform-origin: 50% 65.3%; }
+.tr-host { cursor: grab; touch-action: none; } .tr-host:active { cursor: grabbing; } .tr-host:focus-visible { outline: 3px solid var(--lav); outline-offset: -3px; }
+.tr-view { position: absolute; right: 14px; bottom: 12px; z-index: 2; display: flex; gap: 8px; }
+.tr-vb { font: inherit; font-size: 28px; line-height: 1; width: 56px; height: 56px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.tr-vb:focus-visible { outline: 3px solid var(--lav); outline-offset: 2px; }

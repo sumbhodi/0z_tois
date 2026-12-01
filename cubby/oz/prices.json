@@ -1,0 +1,534 @@
+{
+ "as_of": "2026-11-19",
+ "local": {
+  "providers": [
+   "local",
+   "ollama"
+  ],
+  "cost": 0
+ },
+ "per_mtok": {
+  "claude-fable-5-2": {
+   "in": 8,
+   "out": 40,
+   "cached_in": 0.2,
+   "written_in": 10,
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "read": "2026-11-19"
+  },
+  "claude-fable-5-1": {
+   "in": 10,
+   "out": 50,
+   "cached_in": 0.25,
+   "written_in": 12.5,
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "read": "2026-11-19"
+  },
+  "claude-fable-5": {
+   "in": 10,
+   "out": 50,
+   "cached_in": 1,
+   "written_in": 12.5,
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "read": "2026-11-19"
+  },
+  "claude-opus-5-5": {
+   "in": 4,
+   "out": 20,
+   "cached_in": 0.2,
+   "written_in": 5,
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "read": "2026-11-19"
+  },
+  "claude-opus-5": {
+   "in": 5,
+   "out": 25,
+   "cached_in": 0.5,
+   "written_in": 6.25,
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "read": "2026-11-19"
+  },
+  "claude-opus-4-8": {
+   "in": 5,
+   "out": 25,
+   "cached_in": 0.5,
+   "written_in": 6.25,
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "read": "2026-11-19"
+  },
+  "claude-opus-4-7": {
+   "in": 5,
+   "out": 25,
+   "cached_in": 0.5,
+   "written_in": 6.25,
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "read": "2026-11-19"
+  },
+  "claude-opus-4-6": {
+   "in": 5,
+   "out": 25,
+   "cached_in": 0.5,
+   "written_in": 6.25,
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "read": "2026-11-19"
+  },
+  "claude-sonnet-5-5": {
+   "in": 2,
+   "out": 10,
+   "cached_in": 0.1,
+   "written_in": 2.5,
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "read": "2026-11-19"
+  },
+  "claude-sonnet-5": {
+   "in": 2,
+   "out": 10,
+   "cached_in": 0.2,
+   "written_in": 2.5,
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "read": "2026-11-19"
+  },
+  "claude-sonnet-4-6": {
+   "in": 3,
+   "out": 15,
+   "cached_in": 0.3,
+   "written_in": 3.75,
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "read": "2026-11-19"
+  },
+  "claude-haiku-5-5": {
+   "in": 0.1,
+   "out": 0.5,
+   "cached_in": 0.01,
+   "written_in": 0.125,
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "read": "2026-11-19",
+   "note": "prompts up to 100K tokens; above that $0.50 in / $2.50 out / $0.05 cached / $0.625 write (not modelled here)"
+  },
+  "claude-haiku-4-5": {
+   "in": 1,
+   "out": 5,
+   "cached_in": 0.1,
+   "written_in": 1.25,
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "read": "2026-11-19"
+  },
+  "gemini-2.5-pro": {
+   "in": 1.25,
+   "out": 10,
+   "cached_in": 0.125,
+   "url": "https://aistudio.google.com/docs/pricing#gemini-2.5-pro",
+   "read": "2026-11-19",
+   "note": "prompts up to 200K; above: $2.50 / $15 / $0.25. Free tier exists (Standard). DEPRECATED: from 1 Dec 2026 requests route to gemini-3.8-flash and bill at its rate; off the menu 19 Nov, a saved pick walks to gemini-3.8-flash"
+  },
+  "gemini-2.5-flash": {
+   "in": 0.3,
+   "out": 2.5,
+   "cached_in": 0.03,
+   "url": "https://aistudio.google.com/docs/pricing#gemini-2.5-flash",
+   "read": "2026-11-19",
+   "note": "audio input $1.00. Free tier exists (Standard). DEPRECATED: from 1 Dec 2026 requests route to gemini-3.5-flash-lite and bill at its rate; off the menu 19 Nov, a saved pick walks to gemini-3.5-flash-lite"
+  },
+  "gemini-decision-1": {
+   "in": 0.1,
+   "out": 0,
+   "url": "https://aistudio.google.com/docs/pricing#gemini-decision",
+   "read": "2026-11-19",
+   "note": "the ⚽/🛎 decider; zero output tokens by design; one price for text, image, video, audio, PDF; free tier: input free"
+  },
+  "gpt-4o": {
+   "in": 2.5,
+   "out": 10,
+   "cached_in": 1.25,
+   "url": "https://developers.openai.com/api/docs/pricing",
+   "read": "2026-11-19",
+   "note": "marked deprecated on the page; no free tier; shutdown 14 Jan 2027; off the menu 19 Nov, a saved pick walks to gpt-6-luna"
+  },
+  "gpt-4o-mini": {
+   "in": 0.15,
+   "out": 0.6,
+   "cached_in": 0.075,
+   "url": "https://developers.openai.com/api/docs/pricing",
+   "read": "2026-11-19",
+   "note": "marked deprecated on the page; no free tier; shutdown 14 Jan 2027; off the menu 19 Nov, a saved pick walks to gpt-6-luna"
+  },
+  "o3-mini": {
+   "in": 1.1,
+   "out": 4.4,
+   "cached_in": 0.55,
+   "url": "https://developers.openai.com/api/docs/models/o3-mini",
+   "read": "2026-11-19",
+   "note": "not on the main pricing page; from its model page; SHUT DOWN 23 Oct 2026 (OpenAI deprecations); a saved pick walks to gpt-5.6-sol"
+  },
+  "gpt-5.4-mini": {
+   "in": 0.75,
+   "out": 4.5,
+   "cached_in": 0.075,
+   "url": "https://developers.openai.com/api/docs/pricing",
+   "read": "2026-11-19",
+   "note": "Leo"
+  },
+  "gpt-4o-mini-tts": {
+   "in": 0.6,
+   "out": 12,
+   "url": "https://developers.openai.com/api/docs/pricing",
+   "read": "2026-11-19",
+   "note": "Leo's voice; text in, AUDIO tokens out; billed per token, no per-minute price printed; marked deprecated"
+  },
+  "gpt-image-2.5-flare": {
+   "in": 5,
+   "out": 30,
+   "cached_in": 1.25,
+   "url": "https://developers.openai.com/api/docs/pricing",
+   "read": "2026-11-19",
+   "note": "Leo; billed per token: text in $5, image in $8, image out $30; no per-image list price"
+  },
+  "gpt-image-2.5-sunburst": {
+   "in": 5,
+   "out": 30,
+   "cached_in": 1.25,
+   "url": "https://developers.openai.com/api/docs/pricing",
+   "read": "2026-11-19",
+   "note": "Leo; billed per token: text in $5, image in $8, image out $30"
+  },
+  "gpt-image-2.6-flare": {
+   "in": 5,
+   "out": 30,
+   "cached_in": 1.25,
+   "url": "https://developers.openai.com/api/docs/pricing",
+   "read": "2026-11-19",
+   "note": "Leo; per token; the image guide's calculator shows about $0.025 for one low-quality 1024² image (output only)"
+  },
+  "gpt-image-2.6-sunburst": {
+   "in": 5,
+   "out": 30,
+   "cached_in": 1.25,
+   "url": "https://developers.openai.com/api/docs/pricing",
+   "read": "2026-11-19",
+   "note": "Leo; per token, as 2.6-flare"
+  },
+  "grok-4.3": {
+   "in": 1.25,
+   "out": 2.5,
+   "cached_in": 0.2,
+   "url": "https://docs.x.ai/developers/models",
+   "read": "2026-11-19",
+   "note": "prompts of 200K or more: $2.50 / $5 / $0.40, for the whole request; no free tier"
+  },
+  "mistral-large-latest": {
+   "in": 0.7,
+   "out": 2.1,
+   "cached_in": 0.07,
+   "url": "https://docs.mistral.ai/inference/pricing",
+   "read": "2026-11-19",
+   "note": "the alias is Mistral Large 4 (docs.mistral.ai/models/mistral-large-4-0); mistral.ai/pricing shows a different example rate ($0.5/$1.5) with no version, the docs table is used"
+  },
+  "mistral-small-latest": {
+   "in": 0.15,
+   "out": 0.6,
+   "cached_in": 0.015,
+   "url": "https://docs.mistral.ai/inference/pricing",
+   "read": "2026-11-19",
+   "note": "the alias is Mistral Small 4, 26.03 (docs.mistral.ai/models/mistral-small-4-0-26-03)"
+  },
+  "anthropic/claude-opus-4-8": {
+   "in": 5,
+   "out": 25,
+   "cached_in": 0.5,
+   "written_in": 6.25,
+   "url": "https://openrouter.ai/anthropic/claude-opus-4.8",
+   "read": "2026-11-19",
+   "note": "the menu's OLD id (a hyphen; OpenRouter's is claude-opus-4.8). Kept so lines logged under it stay priced; a saved pick walks to the dotted id"
+  },
+  "openai/gpt-oss-120b": {
+   "in": 0.35,
+   "out": 0.95,
+   "ceiling": true,
+   "url": "https://huggingface.co/openai/gpt-oss-120b",
+   "read": "2026-11-19",
+   "note": "HF passes the provider's price through; 22 providers, $0.03–$0.35 in, $0.15–$0.95 out (cheapest near-ai/venice $0.03/$0.15). Priced at the highest. HF free users: none; PRO $2/month credits"
+  },
+  "zai-org/GLM-5.2": {
+   "in": 1.4,
+   "out": 8,
+   "ceiling": true,
+   "url": "https://huggingface.co/zai-org/GLM-5.2",
+   "read": "2026-11-19",
+   "note": "16 providers, $0.007–$1.40 in, $1.80–$8 out (cheapest blended deepinfra $0.5625/$1.80). Priced at the highest"
+  },
+  "openai/gpt-oss-20b": {
+   "in": 0.175,
+   "out": 0.3,
+   "ceiling": true,
+   "url": "https://huggingface.co/openai/gpt-oss-20b",
+   "read": "2026-11-19",
+   "note": "9 providers, $0.018–$0.175 in, $0.09–$0.30 out (cheapest akashml $0.018/$0.09). Priced at the highest"
+  },
+  "deepseek-ai/DeepSeek-V4-Flash-0731": {
+   "in": 0.44,
+   "out": 1.32,
+   "ceiling": true,
+   "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731",
+   "read": "2026-11-19",
+   "note": "18 providers, $0.055–$0.44 in, $0.14–$1.32 out (cheapest blended relace $0.07/$0.14). Priced at the highest"
+  },
+  "moonshotai/Kimi-K3": {
+   "in": 3,
+   "out": 18,
+   "ceiling": true,
+   "url": "https://huggingface.co/moonshotai/Kimi-K3",
+   "read": "2026-11-19",
+   "note": "17 providers, $0.18–$3 in, $9.60–$18 out (first-party moonshotai $3/$15). Priced at the highest"
+  },
+  "meta-llama/Llama-3.3-70B-Instruct": {
+   "in": 0.71,
+   "out": 2.253,
+   "ceiling": true,
+   "url": "https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct",
+   "read": "2026-11-19",
+   "note": "7 providers, $0.10–$0.71 in, $0.32–$2.253 out (cheapest deepinfra $0.10/$0.32). Priced at the highest"
+  },
+  "Qwen/Qwen3.5-397B-A17B": {
+   "in": 0.75,
+   "out": 4.5,
+   "ceiling": true,
+   "url": "https://huggingface.co/Qwen/Qwen3.5-397B-A17B",
+   "read": "2026-11-19",
+   "note": "5 providers, $0.45–$0.75 in, $3–$4.50 out (cheapest deepinfra $0.45/$3). Priced at the highest"
+  },
+  "google/gemma-4-31B-it": {
+   "in": 0.75,
+   "out": 1,
+   "ceiling": true,
+   "url": "https://huggingface.co/google/gemma-4-31B-it",
+   "read": "2026-11-19",
+   "note": "10 providers, $0.10–$0.75 in, $0.10–$1 out (cheapest blended primeintellect $0.156/$0.262). Priced at the highest"
+  },
+  "gemini-3-pro-image": {
+   "in": 2,
+   "out": 12,
+   "url": "https://aistudio.google.com/docs/pricing#gemini-3-pro-image",
+   "read": "2026-11-19",
+   "note": "Leo; out is text/thinking tokens; IMAGES are per_unit below; no free tier"
+  },
+  "gemini-3.1-flash-image": {
+   "in": 0.5,
+   "out": 3,
+   "url": "https://aistudio.google.com/docs/pricing#gemini-3.1-flash-image",
+   "read": "2026-11-19",
+   "note": "Leo; images per_unit below"
+  },
+  "gemini-3.1-flash-lite-image": {
+   "in": 0.25,
+   "out": 1.5,
+   "url": "https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite-image",
+   "read": "2026-11-19",
+   "note": "Leo; images per_unit below"
+  },
+  "gemini-3.8-flash-tts": {
+   "in": 0.5,
+   "out": 9,
+   "url": "https://aistudio.google.com/docs/pricing#gemini-3.8-flash-tts",
+   "read": "2026-11-19",
+   "note": "Leo's voice; output is audio tokens (25 per second); rises to $1 / $18 on 1 Jan 2027; free tier exists"
+  },
+  "gemini-3.8-flash-lite-tts": {
+   "in": 0.5,
+   "out": 6,
+   "url": "https://aistudio.google.com/docs/pricing#gemini-3.8-flash-lite-tts",
+   "read": "2026-11-19",
+   "note": "Leo's voice; rises to $1 / $12 on 1 Jan 2027; free tier exists"
+  },
+  "gemini-omni-1.1-flash": {
+   "in": 1.5,
+   "out": 9,
+   "url": "https://aistudio.google.com/docs/pricing#gemini-omni-1.1-flash",
+   "read": "2026-11-19",
+   "note": "Leo; video generation, video per_unit below; from 3 Dec 2026 routes to gemini-omni-1.2-flash (about $0.07/s)"
+  },
+  "gemini-3.8-flash": {
+   "in": 0.75,
+   "out": 3.75,
+   "cached_in": 0.075,
+   "url": "https://aistudio.google.com/docs/pricing",
+   "read": "2026-11-19",
+   "note": "Google's replacement for gemini-2.5-pro (aistudio.google.com/docs/deprecations). These rates hold through 31 Dec 2026; from 1 Jan 2027: $1.50 / $7.50 / $0.15. No prompt-length tier"
+  },
+  "gemini-3.5-flash-lite": {
+   "in": 0.3,
+   "out": 2.5,
+   "cached_in": 0.03,
+   "url": "https://aistudio.google.com/docs/pricing",
+   "read": "2026-11-19",
+   "note": "Google's replacement for gemini-2.5-flash (aistudio.google.com/docs/deprecations). Flat, no prompt-length tier"
+  },
+  "gpt-6-luna": {
+   "in": 0.1,
+   "out": 0.5,
+   "cached_in": 0.01,
+   "url": "https://developers.openai.com/api/docs/pricing",
+   "read": "2026-11-19",
+   "note": "OpenAI's replacement for gpt-4o and gpt-4o-mini (developers.openai.com/api/docs/deprecations). Short context (up to 272K tokens) rate"
+  },
+  "gpt-5.6-sol": {
+   "in": 4,
+   "out": 20,
+   "cached_in": 0.4,
+   "url": "https://developers.openai.com/api/docs/pricing",
+   "read": "2026-11-19",
+   "note": "OpenAI's replacement for o3-mini (shut down 23 Oct 2026). Short context (up to 272K tokens) rate"
+  },
+  "deepseek-flash": {
+   "in": 0.3,
+   "out": 1.2,
+   "cached_in": 0.006,
+   "ceiling": true,
+   "url": "https://api-docs.deepseek.com/quick_start/pricing",
+   "read": "2026-11-19",
+   "note": "DeepSeek-V4.1-Flash. PEAK rates priced (a ceiling); off-peak is half ($0.15 / $0.60 / $0.003). Thinking on by default"
+  },
+  "deepseek-v4-pro": {
+   "in": 1.32,
+   "out": 3.96,
+   "cached_in": 0.044,
+   "ceiling": true,
+   "url": "https://api-docs.deepseek.com/quick_start/pricing",
+   "read": "2026-11-19",
+   "note": "DeepSeek-V4-Pro. PEAK rates priced (a ceiling); off-peak is half ($0.66 / $1.98 / $0.022). Thinking on by default"
+  },
+  "anthropic/claude-opus-4.8": {
+   "in": 5,
+   "out": 25,
+   "cached_in": 0.5,
+   "written_in": 6.25,
+   "url": "https://openrouter.ai/anthropic/claude-opus-4.8",
+   "read": "2026-11-19",
+   "note": "OpenRouter's own id (with a dot); the menu sends this since 19 Nov"
+  },
+  "meta-llama/llama-3.3-70b-instruct": {
+   "in": 0.72,
+   "out": 2.253,
+   "ceiling": true,
+   "url": "https://openrouter.ai/meta-llama/llama-3.3-70b-instruct",
+   "read": "2026-11-19",
+   "note": "OpenRouter lists $0.71 / $0.71; its providers range $0.10–$0.72 in, $0.32–$2.253 out (cheapest DeepInfra Turbo $0.10 / $0.32). Priced at the highest (a ceiling). The OpenRouter default since 19 Nov"
+  },
+  "gemini-2.5-flash-lite": {
+   "in": 0.1,
+   "out": 0.4,
+   "cached_in": 0.01,
+   "url": "https://aistudio.google.com/docs/pricing",
+   "read": "2026-11-19",
+   "note": "the cheapest live Gemini and the Gemini DEFAULT since 19 Nov (his item 81). Audio input $0.30. Not deprecated, no shutdown date announced (aistudio.google.com/docs/deprecations). Free tier: yes"
+  },
+  "gemini-3.6-flash": {
+   "in": 0.75,
+   "out": 3.75,
+   "cached_in": 0.075,
+   "url": "https://aistudio.google.com/docs/pricing",
+   "read": "2026-11-19",
+   "note": "Google's replacement for gemini-2.0-flash (shut down 1 Jun 2026). Through 31 Dec 2026; from 1 Jan 2027: $1.50 / $7.50 / $0.15"
+  },
+  "gemini-3.1-flash-lite": {
+   "in": 0.25,
+   "out": 1.5,
+   "cached_in": 0.025,
+   "url": "https://aistudio.google.com/docs/pricing",
+   "read": "2026-11-19",
+   "note": "Google's replacement for gemini-2.0-flash-lite (shut down 1 Jun 2026). Audio input $0.50"
+  }
+ },
+ "per_unit": {
+  "gemini-3-pro-image": {
+   "price": 0.134,
+   "unit": "image (1K or 2K)",
+   "url": "https://aistudio.google.com/docs/pricing#gemini-3-pro-image",
+   "read": "2026-11-19",
+   "note": "$0.24 at 4K"
+  },
+  "gemini-3.1-flash-image": {
+   "price": 0.067,
+   "unit": "image (1K)",
+   "url": "https://aistudio.google.com/docs/pricing#gemini-3.1-flash-image",
+   "read": "2026-11-19",
+   "note": "$0.045 at 0.5K, $0.101 at 2K, $0.151 at 4K"
+  },
+  "gemini-3.1-flash-lite-image": {
+   "price": 0.0336,
+   "unit": "image (1K)",
+   "url": "https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite-image",
+   "read": "2026-11-19"
+  },
+  "gemini-3.8-flash-tts": {
+   "price": 0.000225,
+   "unit": "second of audio",
+   "url": "https://aistudio.google.com/docs/pricing#gemini-3.8-flash-tts",
+   "read": "2026-11-19",
+   "note": "printed as $0.00225 per 10 s"
+  },
+  "gemini-3.8-flash-lite-tts": {
+   "price": 0.00015,
+   "unit": "second of audio",
+   "url": "https://aistudio.google.com/docs/pricing#gemini-3.8-flash-lite-tts",
+   "read": "2026-11-19",
+   "note": "printed as $0.0015 per 10 s"
+  },
+  "gemini-omni-1.1-flash": {
+   "price": 0.1,
+   "unit": "second of 720p video (approx.)",
+   "url": "https://aistudio.google.com/docs/pricing#gemini-omni-1.1-flash",
+   "read": "2026-11-19"
+  },
+  "grok-imagine-image": {
+   "price": 0.02,
+   "unit": "image (1K or 2K)",
+   "url": "https://docs.x.ai/developers/models",
+   "read": "2026-11-19",
+   "note": "+ $0.002 per input image"
+  },
+  "grok-imagine-image-2.0": {
+   "price": 0.04,
+   "unit": "image (low, 1K)",
+   "url": "https://docs.x.ai/developers/models",
+   "read": "2026-11-19",
+   "note": "low: 1.5K $0.05, 2K $0.06; medium: 1K $0.06 … 2K $0.08; + $0.01 per input image"
+  },
+  "grok-imagine-image-quality": {
+   "price": 0.04,
+   "unit": "image (1K)",
+   "url": "https://docs.x.ai/developers/migration/imagine-image-quality-nov-2",
+   "read": "2026-11-19",
+   "note": "RETIRED 2 Nov 2026; still resolves and bills as grok-imagine-image-2.0 low"
+  },
+  "grok-imagine-video": {
+   "price": 0.05,
+   "unit": "second (480p)",
+   "url": "https://docs.x.ai/developers/models",
+   "read": "2026-11-19",
+   "note": "720p $0.07/s"
+  },
+  "grok-imagine-video-1.5": {
+   "price": 0.08,
+   "unit": "second (480p)",
+   "url": "https://docs.x.ai/developers/models",
+   "read": "2026-11-19",
+   "note": "720p $0.14/s, 1080p $0.25/s"
+  },
+  "grok-imagine-video-1.5-lite": {
+   "price": 0.02,
+   "unit": "second (480p)",
+   "url": "https://docs.x.ai/developers/models",
+   "read": "2026-11-19",
+   "note": "720p $0.03/s, 1080p $0.14/s"
+  }
+ },
+ "unpriced": {
+  "llama-3.3-70b-versatile": "Groq lists it as Enterprise, price 'ContactSales' (https://console.groq.com/docs/models); groq.com/pricing shows no token table. A free plan exists. ⇒ 19 Nov (his item 81, \"drop anything that needs special service\"): OFF the menu; a saved pick becomes no pick.",
+  "llama-3.1-8b-instant": "Groq: Enterprise, 'ContactSales' (https://console.groq.com/docs/models). ⇒ 19 Nov (his item 81, \"drop anything that needs special service\"): OFF the menu; a saved pick becomes no pick.",
+  "deepseek-chat": "Not named on https://api-docs.deepseek.com/quick_start/pricing, which lists only deepseek-flash ($0.15 miss / $0.006 hit / $0.60 out off-peak; peak is double: $0.30 / $0.006 / $1.20) and deepseek-v4-pro. The page does not say what deepseek-chat maps to, so it is left unpriced; 0z's menu name may be stale. ⇒ 19 Nov (item 80): off the menu; a saved pick walks to deepseek-flash (engine-parts/00-providers.js RETIRED_CLOUD).",
+  "deepseek-reasoner": "Not named on https://api-docs.deepseek.com/quick_start/pricing (as above). ⇒ 19 Nov: off the menu; a saved pick walks to deepseek-v4-pro (port's mapping, DeepSeek names none).",
+  "stealth/ox-alpha": "Not on OpenRouter: https://openrouter.ai/stealth/ox-alpha returns 404 and the id is not in its model list. 0z's menu name is likely gone. ⇒ 19 Nov: retired from the menu; a saved pick walks to the OpenRouter default.",
+  "meta-llama/llama-3.3-70b": "Not on OpenRouter as sent (404). The nearest id is meta-llama/llama-3.3-70b-instruct, listed at $0.71 / $0.71 (providers $0.10–$0.72 in, $0.32–$2.25 out): https://openrouter.ai/meta-llama/llama-3.3-70b-instruct. 0z's menu name likely does not resolve. ⇒ 19 Nov: the menu sends meta-llama/llama-3.3-70b-instruct (priced above).",
+  "anthropic/claude-3.5-sonnet": "OpenRouter: 404 (read 19 Nov). It was the OpenRouter DEFAULT model until 19 Nov; a saved pick walks to meta-llama/llama-3.3-70b-instruct."
+ }
+}

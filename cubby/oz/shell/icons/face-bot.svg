@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="a robot face">
+  <defs><linearGradient id="rb-h" x1=".2" y1="0" x2=".8" y2="1">
+    <stop offset="0" stop-color="#dfe6ee"/><stop offset="1" stop-color="#a9b6c4"/></linearGradient></defs>
+  <ellipse cx="128" cy="230" rx="62" ry="7" fill="#000" opacity=".14"/>
+  <path d="M128 26 L128 54" stroke="#8b97a4" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="128" cy="22" r="12" fill="#8b97a4"/>
+  <rect x="44" y="56" width="168" height="150" rx="30" fill="url(#rb-h)" stroke="#7f8b98" stroke-width="4"/>
+  <rect x="70" y="92" width="116" height="62" rx="16" fill="#2b3138"/>
+  <circle cx="102" cy="123" r="15" fill="#7fe0c4"/><circle cx="154" cy="123" r="15" fill="#7fe0c4"/>
+  <rect x="98" y="172" width="60" height="9" rx="4.5" fill="#8b97a4"/>
+  <rect x="22" y="106" width="16" height="46" rx="8" fill="#9aa6b2"/>
+  <rect x="218" y="106" width="16" height="46" rx="8" fill="#9aa6b2"/>
+</svg>

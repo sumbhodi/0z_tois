@@ -1,0 +1,99 @@
+{
+  "id": "tutor",
+  "files": [
+    "agents/tutor/tutor.css"
+  ],
+  "name": "tutor",
+  "lane": "native",
+  "icon": {
+    "img": "agents/tutor/gradcap.png"
+  },
+  "nav": [
+    "plan"
+  ],
+  "also": [
+    "monaco",
+    "webview",
+    "tiptap"
+  ],
+  "tools": [
+    "web_search",
+    "thesaurus_add",
+    "tab_read",
+    "mc_stage",
+    "pile_note",
+    "second_look"
+  ],
+  "feel": "his-feel.md",
+  "role": [
+    "tool-holder",
+    "purity-teach"
+  ],
+  "_before_split": {
+    "nav": [
+      "learn"
+    ],
+    "also": [
+      "monaco",
+      "webview",
+      "tiptap",
+      "plan"
+    ],
+    "tools": [
+      "learn_set_how",
+      "learn_set_style",
+      "learn_set_level",
+      "learn_set_hard",
+      "learn_add_disorder",
+      "learn_remove_disorder",
+      "learn_read_profile",
+      "learn_write_question",
+      "learn_write_test",
+      "learn_template",
+      "learn_build_fifth",
+      "learn_build_phd",
+      "learn_build_snippet",
+      "learn_set_category",
+      "learn_list_lessons",
+      "learn_read_grades",
+      "learn_set_strong",
+      "learn_write_note",
+      "learn_add_class",
+      "class_file_write",
+      "class_file_read",
+      "learn_set_module",
+      "yt_transcript",
+      "ui_open",
+      "ui_dock",
+      "ui_zoom",
+      "ui_skin",
+      "ui_access",
+      "ui_explain",
+      "ui_help",
+      "plan_write",
+      "plan_open",
+      "plan_read",
+      "plan_step",
+      "web_search",
+      "thesaurus_add"
+    ],
+    "role": [
+      "tool-holder",
+      "learn-driver",
+      "purity-teach"
+    ],
+    "cli": [
+      "ozlearn"
+    ],
+    "caps": [
+      "learn"
+    ],
+    "modelTwin": "learner"
+  },
+  "mounts": [
+    "coder"
+  ],
+  "caps": [
+    "delegate"
+  ]
+}

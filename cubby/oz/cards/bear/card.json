@@ -1,0 +1,13 @@
+{
+ "cards": [
+  "bear"
+ ],
+ "files": [
+  "cards/bear/bear.js",
+  "cards/bear/bear-tools.js"
+ ],
+ "needs": {
+  "cards": []
+ },
+ "lane": "cubby"
+}

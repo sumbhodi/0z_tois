@@ -1,0 +1,16 @@
+{
+  "title": "0z Monaco GP",
+  "port": 8791,
+  "sandbox": "~/Documents/0z/monaco-gp/sandbox",
+  "dockIcon": "dock/running.png",
+  "dockIcons": {
+    "running": "dock/running.png",
+    "wants": "dock/wants.png"
+  },
+  "beta": true,
+  "profile": "0z Monaco GP beta",
+  "commons": "~/Documents/0z/commons",
+  "slug": "monaco-gp",
+  "local": false,
+  "edition": "signed"
+}

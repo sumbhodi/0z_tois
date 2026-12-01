@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="a human face">
+  <defs><linearGradient id="hf-s" x1=".2" y1="0" x2=".8" y2="1">
+    <stop offset="0" stop-color="#f6d9bd"/><stop offset="1" stop-color="#dcb08a"/></linearGradient></defs>
+  <ellipse cx="128" cy="234" rx="66" ry="7" fill="#000" opacity=".14"/>
+  <path d="M62 128 C62 60 194 60 194 128 L194 150 C194 196 162 218 128 218 C94 218 62 196 62 150 Z"
+        fill="url(#hf-s)" stroke="#b98d67" stroke-width="4"/>
+  <path d="M58 116 C58 44 198 44 198 116 C186 96 168 84 128 84 C88 84 70 96 58 116 Z" fill="#5b4636"/>
+  <circle cx="102" cy="140" r="10" fill="#3c2f26"/><circle cx="154" cy="140" r="10" fill="#3c2f26"/>
+  <path d="M108 178 Q128 192 148 178" fill="none" stroke="#a9765090" stroke-width="7" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,13 @@
+{
+ "app": "cubby",
+ "edition": "signed",
+ "bolts_dropped": [
+  "oz-keeper",
+  "oz-thumbs",
+  "oz-seq"
+ ],
+ "made": "2026-12-01",
+ "license": "Apache-2.0",
+ "from": "1f15753c",
+ "recipe": "cubby/beta.json"
+}

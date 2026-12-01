@@ -1,0 +1,108 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.convo[data-skin="muskett"] {
+  background: #12140f;
+  border: 2px solid #5e6b4a; border-radius: 6px;
+}
+.convo[data-skin="muskett"] .convo-screen {
+  background: transparent; color: #e8e6da;
+  font-family: 'Baskerville', 'Palatino', Georgia, serif;   
+}
+.convo[data-skin="muskett"] .msg.bot { border-inline-start: 4px solid #b9a46a; color: #f0eee2; }
+.convo[data-skin="muskett"] .msg.u   { border-inline-start: 4px solid #6e7a55; color: #e6e4d8; }
+
+.agent-bar[data-skin="muskett"] .ab-head {
+  background-image: url('muskett-topbar.jpg');
+  background-position: center; background-size: cover; background-repeat: no-repeat;
+  border-bottom: 2px solid #5e6b4a;
+  box-shadow: inset 0 -30px 24px -20px rgba(0,0,0,.55);
+}
+.agent-bar[data-skin="muskett"] { background: #12140f; border-color: #5e6b4a; }
+.agent-bar[data-skin="muskett"] .ab-name {
+  color: #e9dfae; font-family: 'Baskerville', 'Palatino', Georgia, serif;
+  letter-spacing: .8px; text-shadow: 0 1px 4px #000;
+}
+.agent-bar[data-skin="muskett"] .ab-grip,
+.agent-bar[data-skin="muskett"] .ab-add { color: #e9dfae; text-shadow: 0 1px 4px #000; }
+.convo[data-skin="muskett"] .convo-head {
+  background: url('muskett-topbar.jpg') center / cover no-repeat;
+  border-bottom: 2px solid #5e6b4a; box-shadow: inset 0 -30px 24px -20px rgba(0,0,0,.55);
+}
+.convo[data-skin="muskett"] .head-title { color: #e9dfae; font-family: 'Baskerville', Georgia, serif; text-shadow: 0 1px 4px #000; }
+
+
+
+
+
+html[data-tier="clean"] .agent-bar[data-skin="muskett"] .ab-head,
+html[data-tier="clean"] .convo[data-skin="muskett"] .convo-head {
+  background: linear-gradient(100deg, #1e2a18 0%, #4e7a3f 46%, #1e2a18 100%);
+  box-shadow: none;
+}
+html[data-tier="clean"] .agent-bar[data-skin="muskett"] { background: #1e2a18; border-color: #4e7a3f; }
+html[data-tier="clean"] .agent-bar[data-skin="muskett"] .ab-name,
+html[data-tier="clean"] .convo[data-skin="muskett"] .head-title { color: #cfe0b8; text-shadow: none; }
+html[data-tier="clean"] .convo[data-skin="muskett"] { background: #1e2a18; border-color: #4e7a3f; }

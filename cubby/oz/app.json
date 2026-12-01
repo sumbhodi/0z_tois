@@ -1,0 +1,29 @@
+{
+  "title": "0z Cubby",
+  "port": 8797,
+  "sandbox": "~/Documents/0z/cubby/sandbox",
+  "insideHosts": [
+    "instructure.com"
+  ],
+  "book": {
+    "serve": "cards/bear/book",
+    "into": "@sandbox/book",
+    "local": true,
+    "repo": null,
+    "dir": null,
+    "skip": null,
+    "edit": null,
+    "new": null
+  },
+  "dockIcon": "dock/running.png",
+  "dockIcons": {
+    "running": "dock/running.png",
+    "wants": "dock/wants.png"
+  },
+  "beta": true,
+  "profile": "0z Cubby beta",
+  "commons": "~/Documents/0z/commons",
+  "slug": "cubby",
+  "local": false,
+  "edition": "signed"
+}

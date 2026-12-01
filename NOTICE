@@ -1,0 +1,15 @@
+0z
+Copyright 2026 James Davis (Sum Bhodi)
+
+Code: Apache License, Version 2.0 (see LICENSE). Art reserved: the pictures, icons,
+sounds and characters in this app are not covered by the code licence.
+
+Made with AI, and proud of it: built by hand with Claude (Anthropic), with pictures
+and voices from other AI models, each marked where it appears.
+
+This is a BETA. It ships with no keys, accounts or data of anyone's: bring your own
+API key (the gear, ⚙).
+
+Third-party code inside keeps its own licence and notices:
+  - Monaco Editor (MIT), Microsoft: oz/lib/monaco
+  - Electron (MIT) and Chromium (BSD-style and others): their licence files ship inside the app

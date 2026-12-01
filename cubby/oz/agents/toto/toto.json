@@ -1,0 +1,35 @@
+{
+  "id": "toto",
+  "files": [
+    "agents/toto/toto-panel.js"
+  ],
+  "name": "toto",
+  "lane": "native",
+  "icon": {
+    "img": "agents/toto/collar.png"
+  },
+  "nav": [],
+  "also": "all",
+  "tools": [
+    "route",
+    "create_queue",
+    "update_patient_bio",
+    "ui_open",
+    "ui_dock",
+    "ui_zoom",
+    "ui_skin",
+    "ui_access",
+    "ui_explain",
+    "ui_help",
+    "smoke_test",
+    "thesaurus_add"
+  ],
+  "caps": [
+    "delegate",
+    "clock",
+    "house",
+    "furniture"
+  ],
+  "house": "oz",
+  "modelTwin": "uni"
+}

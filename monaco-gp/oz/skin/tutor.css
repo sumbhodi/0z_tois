@@ -1,0 +1,68 @@
+
+
+
+
+
+
+
+
+
+
+.convo[data-skin="tutor"] {
+  background: #0a0908 url('historian-top.png') center / 100% 100% no-repeat;
+  border: none; border-radius: 0; padding: 0;
+}
+.convo[data-skin="tutor"] .convo-screen {
+  background: transparent;
+  font-family: 'Georgia', 'Times New Roman', serif;
+  color: var(--hist-text); line-height: 1.7;
+  padding: 13% 12% 8%;                 
+}
+.convo[data-skin="tutor"] .msg-u   { color: var(--hist-user); font-style: italic; }
+.convo[data-skin="tutor"] .msg-u::before { content: '— '; color: var(--hist-mark); }
+.convo[data-skin="tutor"] .msg-bot { color: var(--hist-text); }
+.convo[data-skin="tutor"] .msg-stream:empty::before { color: var(--hist-ph); }
+
+
+.agent-bar[data-skin="tutor"] .ab-head {
+  background-position: center; background-size: cover; background-repeat: no-repeat;
+  border-bottom: 2px solid var(--rt-shelf);
+  box-shadow: inset 0 -38px 28px -20px rgba(0,0,0,0.58);
+  background-image: url('tutor-topbar.png');
+}
+.agent-bar[data-orient="vertical"][data-skin="tutor"] .ab-head { background-image: url('tutor-topbar-vert.png'); }
+.agent-bar[data-skin="tutor"] { background: #0e0c0a; border-color: var(--rt-shelf); }
+.agent-bar[data-skin="tutor"] .ab-name {
+  color: var(--rt-shelf-text); font-family: 'Georgia', 'Times New Roman', serif; letter-spacing: 0.5px;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+}
+.agent-bar[data-skin="tutor"] .ab-grip,
+.agent-bar[data-skin="tutor"] .ab-add { color: var(--rt-shelf-text); text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+
+
+.convo[data-skin="tutor"] .convo-head { background: url('tutor-topbar.png') center / cover no-repeat; box-shadow: inset 0 -38px 28px -20px rgba(0,0,0,0.55); border-bottom: 2px solid var(--rt-shelf); }
+.convo[data-skin="tutor"] .head-title { color: var(--rt-shelf-text); font-family: 'Georgia', serif; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+
+
+
+
+.card[data-skin="tutor"] > .card-head {
+  background: url('tutor-topbar.png') center / cover no-repeat;
+  box-shadow: inset 0 -38px 28px -20px rgba(0,0,0,0.55);
+  border-bottom: 2px solid var(--rt-shelf);
+}
+.card[data-skin="tutor"] > .card-head .card-icon { filter: drop-shadow(0 1px 3px rgba(0,0,0,0.85)); }
+.card[data-skin="tutor"] > .card-head .card-title { color: var(--rt-shelf-text); font-family: 'Georgia', 'Times New Roman', serif; letter-spacing: 1px; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+.card[data-skin="tutor"] > .card-head::after { color: var(--rt-shelf-text); text-shadow: 0 1px 3px rgba(0,0,0,0.85); }
+.card[data-skin="tutor"] > .card-body {
+  background: #0a0908 url('historian-top.png') center / 100% 100% no-repeat;
+  
+
+
+
+
+
+  padding: 4.6% 3.92% 5.17% 7.8%;   
+
+
+}

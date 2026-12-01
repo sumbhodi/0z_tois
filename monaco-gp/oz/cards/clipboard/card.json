@@ -1,0 +1,14 @@
+{
+ "cards": [
+  "clipboard"
+ ],
+ "files": [
+  "cards/clipboard/clipboard.css",
+  "cards/clipboard/demo-prep.js",
+  "cards/clipboard/clipboard.js"
+ ],
+ "needs": {
+  "cards": []
+ },
+ "lane": "port"
+}

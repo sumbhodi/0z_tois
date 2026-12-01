@@ -1,0 +1,101 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.ab-ear {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: var(--fs-ui);
+  line-height: 1;
+  padding: 2px 4px;
+  opacity: .55;
+  filter: grayscale(1);
+  transition: opacity .15s, filter .15s, transform .1s;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ab-ear:hover { opacity: .9; }
+.ab-ear:active { transform: scale(.9); }
+
+
+.ab-ear.on {
+  opacity: 1;
+  filter: none;
+  animation: ab-ear-pulse 2.4s ease-in-out infinite;
+}
+@keyframes ab-ear-pulse {
+  0%, 100% { text-shadow: 0 0 0 transparent; }
+  50%      { text-shadow: 0 0 7px rgba(124, 108, 255, .75); }
+}
+
+
+
+
+
+.agent-bar .ab-transcript {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: var(--fs-ui);
+  line-height: 1;
+  padding: 2px 4px;
+  opacity: 0.7;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.agent-bar .ab-transcript:hover { opacity: 1; transform: scale(1.1); }
+.agent-bar .ab-transcript:active { transform: scale(0.94); }
+
+
+.agent-bar .ab-transcript.recording { opacity: 1; filter: drop-shadow(0 0 3px rgba(220, 40, 40, 0.7)); }

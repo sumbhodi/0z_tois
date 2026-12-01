@@ -1,0 +1,102 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.convo[data-skin="aoladdin"] {
+  background: #14100c;
+  border: 2px solid #6b4f1d; border-radius: 6px;
+}
+.convo[data-skin="aoladdin"] .convo-screen { background: transparent; color: #f3e3c0; }
+.convo[data-skin="aoladdin"] .msg.bot { border-inline-start: 4px solid #d4a53a; color: #f7e9c8; }
+.convo[data-skin="aoladdin"] .msg.u   { border-inline-start: 4px solid #7d6a3c; color: #efe4cc; }
+
+.agent-bar[data-skin="aoladdin"] .ab-head {
+  background-image: url('aoladdin-topbar.jpg');
+  background-position: center bottom; background-size: cover; background-repeat: no-repeat;   
+  border-bottom: 2px solid #6b4f1d;
+  box-shadow: inset 0 -30px 24px -20px rgba(0,0,0,.7);
+}
+.agent-bar[data-skin="aoladdin"] { background: #14100c; border-color: #6b4f1d; }
+.agent-bar[data-skin="aoladdin"] .ab-name { color: #f0d68a; letter-spacing: .6px; text-shadow: 0 1px 4px #000; }
+.agent-bar[data-skin="aoladdin"] .ab-grip,
+.agent-bar[data-skin="aoladdin"] .ab-add { color: #f0d68a; text-shadow: 0 1px 4px #000; }
+.convo[data-skin="aoladdin"] .convo-head {
+  background: url('aoladdin-topbar.jpg') center bottom / cover no-repeat;   
+  border-bottom: 2px solid #6b4f1d; box-shadow: inset 0 -30px 24px -20px rgba(0,0,0,.7);
+}
+.convo[data-skin="aoladdin"] .head-title { color: #f0d68a; text-shadow: 0 1px 4px #000; }
+
+
+
+
+
+html[data-tier="clean"] .agent-bar[data-skin="aoladdin"] .ab-head,
+html[data-tier="clean"] .convo[data-skin="aoladdin"] .convo-head {
+  background: linear-gradient(100deg, #3a2c12 0%, #c9a227 46%, #3a2c12 100%);
+  box-shadow: none;
+}
+html[data-tier="clean"] .agent-bar[data-skin="aoladdin"] { background: #3a2c12; border-color: #c9a227; }
+html[data-tier="clean"] .agent-bar[data-skin="aoladdin"] .ab-name,
+html[data-tier="clean"] .convo[data-skin="aoladdin"] .head-title { color: #f0d68a; text-shadow: none; }
+html[data-tier="clean"] .convo[data-skin="aoladdin"] { background: #3a2c12; border-color: #c9a227; }

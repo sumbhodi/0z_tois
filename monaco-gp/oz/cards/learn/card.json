@@ -1,0 +1,15 @@
+{
+ "cards": [
+  "learn"
+ ],
+ "files": [
+  "cards/learn/learn.css",
+  "cards/learn/learn.js",
+  "cards/learn/learn-tools.js",
+  "shell/oz-app-learn.js"
+ ],
+ "needs": {
+  "cards": []
+ },
+ "lane": "port"
+}

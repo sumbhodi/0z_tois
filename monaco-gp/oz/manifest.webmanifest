@@ -1,0 +1,16 @@
+{
+  "name": "0z Monaco GP",
+  "short_name": "Monaco GP",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "icons": [
+    {
+      "src": "cards/monaco/assets/GP.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    }
+  ]
+}

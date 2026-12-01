@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>kokoro test</title></head><body style="font-family:Georgia;padding:2rem;background:#EDE2C8">
+<h1>Heart, in the browser</h1><p id="s">status: idle</p>
+<button id="b" style="font-size:1.2rem;padding:.6rem 1.2rem">speak</button>
+<script src="kokoro.js"></script>
+<script>
+OZ_KOKORO.onStatus(s => document.getElementById('s').textContent = 'status: ' + s)
+document.getElementById('b').onclick = () => OZ_KOKORO.speak('Hello. I am the nurse. I can hear you, and now you can hear me. Sit down for this one.', 'af_heart')
+</script></body></html>

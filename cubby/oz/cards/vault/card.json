@@ -1,0 +1,14 @@
+{
+ "cards": [
+  "vault"
+ ],
+ "files": [
+  "cards/vault/vault.css",
+  "cards/vault/vault.js",
+  "cards/vault/vault-tools.js"
+ ],
+ "needs": {
+  "cards": []
+ },
+ "lane": "port"
+}

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="oz">
+<head>
+  
+
+
+
+
+
+  
+
+
+
+
+  
+  
+
+
+
+
+
+
+
+
+
+
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>0z Cubby</title>
+  <link rel="icon" type="image/svg+xml" href="skin/0z-icon.svg?v=20261119203739">
+  
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="skin/touch-icon.png?v=20261119203739">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#111111">
+
+  
+  <link rel="stylesheet" href="skin/base.css?v=20261119203739">
+  <link rel="stylesheet" href="skin/heads.css?v=20261119203739">
+  <link rel="stylesheet" href="skin/oz.css?v=20261119203739">
+  <link rel="stylesheet" href="skin/unicorn.css?v=20261119203739">
+  <link rel="stylesheet" href="skin/orange.css?v=20261119203739">   
+  <link rel="stylesheet" href="skin/alpha.css?v=20261119203739">      
+  <link rel="stylesheet" href="skin/bleep.css?v=20261119203739">      
+  <link rel="stylesheet" href="skin/aoladdin.css?v=20261119203739"> 
+  <link rel="stylesheet" href="skin/muskett.css?v=20261119203739">  
+  <link rel="stylesheet" href="skin/vogel.css?v=20261119203739">    
+  <link rel="stylesheet" href="skin/uni.css?v=20261119203739">      
+  <link rel="stylesheet" href="skin/trawman.css?v=20261119203739">  
+  <link rel="stylesheet" href="skin/aiol.css?v=20261119203739">     
+  <link rel="stylesheet" href="skin/clinical.css?v=20261119203739">   
+  <link rel="stylesheet" href="skin/corporate.css?v=20261119203739">  
+  <link rel="stylesheet" href="shell/topbar.css?v=20261119203739">
+  <link rel="stylesheet" href="shell/desk.css?v=20261119203739">
+  <link rel="stylesheet" href="shell/hand.css?v=20261119203739">   
+  <link rel="stylesheet" href="skin/mobile.css?v=20261119203739">   
+  <link rel="stylesheet" href="shell/palette.css?v=20261119203739">   
+  <link rel="stylesheet" href="shell/cascade.css?v=20261119203739">   
+  <link rel="stylesheet" href="shell/attach.css?v=20261119203739">
+  
+  <link rel="stylesheet" href="skin/convo.css?v=20261119203739">
+  <link rel="stylesheet" href="skin/historian.css?v=20261119203739">
+  
+
+
+
+
+  <link rel="stylesheet" href="skin/phone.css?v=20261119203739">
+  <link rel="stylesheet" href="skin/neo.css?v=20261119203739">
+  <link rel="stylesheet" href="skin/squiggy.css?v=20261119203739">   
+  <link rel="stylesheet" href="skin/tutor.css?v=20261119203739">     
+  <link rel="stylesheet" href="skin/sakha.css?v=20261119203739">     
+  <link rel="stylesheet" href="skin/jack.css?v=20261127">          
+  <link rel="stylesheet" href="skin/analog.css?v=20261119203739">
+  <link rel="stylesheet" href="skin/beach.css?v=20261119203739">
+  <link rel="stylesheet" href="skin/desert.css?v=20261119203739">
+  <link rel="stylesheet" href="skin/monaco.css?v=20261119203739">
+  
+  <link rel="stylesheet" href="agents/nurse/agent-nurse.css?v=20261119203739">
+  <link rel="stylesheet" href="agents/wellness/agent-wellness.css?v=20261119203739">
+  <link rel="stylesheet" href="agents/timetravel/agent-timetravel.css?v=20261119203739">   
+  <link rel="stylesheet" href="shell/oz-ttmaps.css?v=20261119203739">   
+  
+  <link rel="stylesheet" href="agents/tutor/tutor.css?v=20261119203739">
+  <link rel="stylesheet" href="agents/learnbot/learnbot.css?v=20261119203739">   
+  
+  <link rel="stylesheet" href="cards/fupm/fupm.css?v=20261119203739">
+  <link rel="stylesheet" href="cards/settings/settings.css?v=20261119203739">
+  <link rel="stylesheet" href="voice/voice.css?v=20261119203739">   
+  <link rel="stylesheet" href="voice/nurse-ear.css?v=20261119203739">   
+  <link rel="stylesheet" href="cards/injection/injection.css?v=20261119203739">
+  <link rel="stylesheet" href="cards/monaco/monaco.css?v=20261119203739">
+
+  
+  <link rel="stylesheet" href="cards/chromebox/chromebox.css?v=20261126">   
+  <link rel="stylesheet" href="cards/easel/leo-edit.css?v=20261119203739">   
+  <link rel="stylesheet" href="cards/easel/easel.css?v=20261119203739">
+  <link rel="stylesheet" href="cards/plan/plan.css?v=20261119203739">   
+     
+  
+     
+  
+
+
+
+  
+  
+     
+     
+     
+     
+     
+  <link rel="stylesheet" href="cards/web/web.css?v=20261119203739">      
+  <link rel="stylesheet" href="cards/setup/setup.css?v=20261119203739">
+  
+
+  <link rel="stylesheet" href="shell/app-card.css?v=20261119203739">
+  
+
+
+  
+
+  <link rel="stylesheet" href="shell/photo-editor.css?v=20261119203739">
+  <link rel="stylesheet" href="shell/context-bar.css?v=20261119203739">
+  <link rel="stylesheet" href="shell/clioz.css?v=20261119203739">   
+     
+</head>
+<body>
+
+<a class="skip-link" href="#main-col">skip to the desk</a>
+
+
+
+<div id="zoom-root">
+
+  
+  <div id="topbar"></div>
+
+  
+  <div id="subbar"></div>
+
+  
+
+  <div id="desk">
+    <div class="zone" data-edge="top"></div>
+    <div class="zone" data-edge="left"></div>
+
+    <main id="main-col">
+      
+      <div id="card-stack"></div>
+
+      
+      <div class="brand-wrap" id="desk-empty">
+        <svg class="tag" viewBox="0 0 360 160" xmlns="http://www.w3.org/2000/svg">
+          <g class="tag-edge">
+            <circle cx="62"  cy="54"  r="42"/>
+            <circle cx="62"  cy="106" r="42"/>
+            <circle cx="298" cy="54"  r="42"/>
+            <circle cx="298" cy="106" r="42"/>
+            <rect x="58" y="42" width="244" height="76" rx="24"/>
+          </g>
+          <g class="tag-face">
+            <circle cx="62"  cy="54"  r="39"/>
+            <circle cx="62"  cy="106" r="39"/>
+            <circle cx="298" cy="54"  r="39"/>
+            <circle cx="298" cy="106" r="39"/>
+            <rect x="61" y="45" width="238" height="70" rx="22"/>
+          </g>
+          <circle class="tag-hole" cx="180" cy="56" r="6"/>
+          <text class="tag-text" x="180" y="92" text-anchor="middle">TOTOII</text>
+        </svg>
+        <div class="brand-sub">the <a class="fupm-trigger" href="https://ozhunga.com/B3/church/">wei</a> to <a class="fupm-trigger" href="https://ozhunga.com/B2/free-will/">oz</a> · <button class="fupm-trigger" onclick="window.toggleCard('fupm', true)">FUPM</button> · <button class="fupm-trigger" onclick="window.OZ_SETTINGS ? window.OZ_SETTINGS.open() : window.toggleCard('gear', true)">BYOK</button> · <button class="fupm-trigger" onclick="window.OZ_SETTINGS ? window.OZ_SETTINGS.open() : window.toggleCard('gear', true)">agnostic</button> · <a class="fupm-trigger" href="https://ozhunga.com/C1/pitch/">gowf</a></div>
+      </div>
+    </main>
+
+    <div class="zone" data-edge="right"></div>
+    <div class="zone" data-edge="bottom"></div>
+  </div>
+
+
+</div>
+
+  <script src="shell/frame.js?v=20261119203739"></script>   
+  <script src="shell/build-id.js?v=20261119203739"></script>   
+  <script src="shell/lazy.js?v=20261119203739"></script>   
+  <script src="shell/black-box.js?v=20261119203739"></script>
+  <script src="shell/cards.gen.js?v=20261119203739"></script>   
+  <script src="shell/where-to-look.gen.js?v=20261119203739"></script>      
+  
+
+  <script src="shell/chart-store.js?v=20261119203739"></script>
+  <script src="shell/factory.js?v=20261119203739"></script>   
+  <script src="shell/oz-verify.js?v=20261119203739"></script>   
+  <script src="shell/links.js?v=20261119203739"></script> 
+  <script src="shell/modal.js?v=20261119203739"></script>   
+  <script src="shell/press.js?v=20261119203739"></script>   
+  <script src="shell/fs.js?v=20261119203739"></script>   
+  <script src="shell/raw-record.js?v=20261119203739"></script>   
+  <script src="shell/typing-sense.js?v=20261120120000"></script>   
+     
+  <script src="shell/sys.js?v=20261119203739"></script>   
+  <script src="shell/meter.js?v=20261119203739"></script>   
+  <script src="shell/dropzone.js?v=20261119203739"></script>   
+  <script src="shell/registry.js?v=20261119203739"></script>
+  <script src="shell/zoom.js?v=20261119203739"></script>
+  <script src="profile.js"></script>   
+  
+
+
+  <script>if (window.OZ_APP) document.write('<script src="profiles/' + window.OZ_APP + '.js" onerror="console.warn(\'[frame] no profiles/' + window.OZ_APP + '.js: the page keeps profile.js\')"><\/script>')</script>
+  <script src="shell/agents.gen.js?v=20261119203739"></script>   
+  <script src="shell/topbar.js?v=20261119203739"></script>
+  <script src="shell/a11y.js?v=20261119203739"></script>   
+  <script src="shell/controls.js?v=20261119203739"></script>   
+  <script src="shell/hand.js?v=20261119203739"></script>   
+  <script src="shell/glyph.js?v=20261119203739"></script>   
+  <script src="shell/onboard.js?v=20261119203739"></script>   
+
+  <script src="shell/attach.js?v=20261119203739"></script>
+  <script src="shell/clean-read.js?v=20261119203739"></script>   
+  <script src="shell/almanac.js?v=20261119203739"></script>
+  <script src="shell/climate.js?v=20261119203739"></script>   
+  <script src="shell/burned.js?v=20261119203739"></script>   
+  <script src="shell/engine.js?v=20261119203739"></script>
+  <script src="shell/search.js?v=20261119203739"></script>   
+  <script src="shell/toolkits.js?v=20261119203739"></script>
+  <script src="cards/monaco/monaco-templates.js?v=20261119203739"></script>
+  
+
+
+  <script src="shell/oz-map.js?v=20261119203739"></script>   
+  <script src="shell/palette.js?v=20261119203739"></script>   
+  <script src="shell/cascade.js?v=20261119203739"></script>   
+  <script src="shell/scan.js?v=20261119203739"></script>   
+  <script src="shell/guard.js?v=20261121160000"></script>   
+  <script src="shell/tools.js?v=20261119203739"></script>
+  <script src="shell/md.js?v=20261119203739"></script>   
+  <script src="shell/conductor.js?v=20261119203739"></script>
+  <script src="shell/conductor-native.js?v=20261119203739"></script>   
+  <script src="shell/cards.js?v=20261119203739"></script>
+  <script src="shell/commons-card.js?v=20261121160000"></script>   
+  <script src="shell/card-reorder.js?v=20261119203739"></script>
+  <script src="cards/feedline/bible.js?v=20261119203739"></script>   
+  <script src="shell/settings.js?v=20261119203739"></script>
+  <script src="shell/pulse.js?v=20261119203739"></script>
+  <script src="shell/bot-library.js?v=20261119203739"></script>
+  
+
+
+  
+
+
+
+
+
+
+
+ --> -->
+  
+
+
+
+
+
+
+
+ --> -->
+  <script src="shell/photo-editor.js?v=20261119203739"></script>   
+  <script src="shell/context-bar.js?v=20261119203739"></script>
+  <script src="shell/workspace.js?v=20261119203739"></script>
+  
+     
+  <script src="voice/voice.js?v=20261119203739"></script>   
+  <script src="voice/kokoro.js?v=20261119203739"></script>   
+  <script src="voice/whisper.js?v=20261119203739"></script>   
+  <script src="voice/nurse-ear.js?v=20261119203739"></script>   
+  
+  <script src="shell/oz-perm.js?v=20261119203739"></script>   
+  <script src="shell/perm-escalate.js?v=20261119203739"></script>   
+  <script src="shell/oz-lane.js?v=20261119203739"></script>   
+  <script src="shell/bar-buttons.js?v=20261119203739"></script>   
+  <script src="shell/cli-harness.js?v=20261119203739"></script>
+  <script src="shell/lane-gofai.js?v=20261119203739"></script>   
+  <script src="shell/tool-schema.js?v=20261119203739"></script>   
+
+  <script src="shell/thesaurus.js?v=20261119203739"></script>   
+  <script src="shell/oz-app-cli.js?v=20261119203739"></script>   
+  
+ -->
+     
+  <script src="shell/oz-app-chart.js?v=20261119203739"></script>   
+  <script src="shell/oz-app-inj.js?v=20261119203739"></script>   
+
+        
+     
+     
+  <script src="shell/screen-reader.js?v=20261119203739"></script>   
+  <script src="shell/oz-app-ui.js?v=20261119203739"></script>   
+  <script src="shell/oz-timetravel.js?v=20261119203739"></script>   
+  <script src="shell/oz-newsie.js?v=20261119203739"></script>   
+  <script src="shell/oz-ttscenes.js?v=20261119203739"></script>   
+  <script src="shell/oz-ttmaps.js?v=20261119203739"></script>   
+  <script src="shell/oz-lanegen.js?v=20261119203739"></script>   
+
+     
+     
+  <script src="shell/oz-app-file.js?v=20261119203739"></script>   
+  <script src="shell/oz-app-image.js?v=20261119203739"></script>   
+  <script src="shell/clioz-loop.js?v=20261119203739"></script>
+     
+  
+
+
+
+     
+     
+  
+  <script src="agents/pa/pa-panel.js?v=20261119203739"></script>   
+  <script src="agents/squiggy/squiggy-panel.js?v=20261119203739"></script>   
+  
+  <script src="cards/fupm/fupm.js?v=20261119203739"></script>
+  <script src="cards/settings/settings.js?v=20261119203739"></script>
+  <script src="cards/settings/safe.js?v=20261119203739"></script>   
+  <script src="cards/injection/injection.js?v=20261119203739"></script>
+  <script src="cards/injection/injection-tools.js?v=20261119203739"></script>   
+  
+
+
+  
+
+
+     
+     
+  
+  <script src="cards/chromebox/chromebox.js?v=20261126"></script>   
+  
+
+
+  <script src="cards/easel/easel.js?v=20261119203739"></script>
+  <script src="cards/easel/leo-tips.js?v=20261119203739"></script>
+  <script src="cards/easel/leo-edit.js?v=20261119203739"></script>
+  <script src="cards/plan/plan.js?v=20261119203739"></script>   
+     
+     
+     
+     
+  <script src="cards/bear/book-maker.js"></script>
+  <script src="cards/bear/bear.js"></script>   
+  <script src="cards/bear/bear-tools.js"></script>   
+  <link rel="stylesheet" href="cards/mywork/mywork.css">   
+  <script src="cards/mywork/mywork.js"></script>   
+  <script src="cubby-open.js"></script>   
+  <script src="cards/canvas/canvas.js"></script>   
+  <script src="cards/builder/builder.js?v=20261119203739"></script>   
+  
+  
+     
+     
+     
+     
+  <script src="shell/suitcase.js?v=20261119203739"></script>   
+  
+
+
+  
+  
+  
+     
+     
+     
+  
+
+
+  
+  
+     
+     
+     
+     
+  
+
+
+
+
+  
+     
+     
+     
+  <script src="shell/secrets.js?v=20261119203739"></script>   
+  
+
+
+  
+  
+
+
+     
+  
+  
+     
+  
+  <script src="cards/web/web.js?v=20261119203739"></script>      
+  <script src="shell/seat.js?v=20261119203739"></script>      
+  <script src="cards/setup/setup.js?v=20261119203739"></script>   
+  
+
+
+
+
+
+ -->
+       Recover: _parked/2026-08-30-doorless/ (WHY.md has the full audit + how to re-hang the door). -->
+  <script src="shell/port.js?v=20261119203739"></script>   
+  <script src="shell/app-card.js?v=20261119203739"></script>
+  <script src="shell/milk.js?v=20261119203739"></script>
+  
+
+
+  <script src="shell/ui-tape.js?v=20261119203739"></script>   
+</body>
+</html>

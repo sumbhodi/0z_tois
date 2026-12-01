@@ -1,0 +1,15 @@
+{
+ "cards": [
+  "mywork"
+ ],
+ "files": [
+  "cards/mywork/mywork.css",
+  "cards/mywork/mywork.js"
+ ],
+ "needs": {
+  "cards": [
+   "bear"
+  ]
+ },
+ "lane": "cubby"
+}

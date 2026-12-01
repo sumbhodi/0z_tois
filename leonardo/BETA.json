@@ -1,0 +1,11 @@
+{
+ "app": "leonardo",
+ "edition": "signed",
+ "bolts_dropped": [
+  "oz-keeper"
+ ],
+ "made": "2026-12-01",
+ "license": "Apache-2.0",
+ "from": "592329ae",
+ "recipe": "leo/beta.json"
+}

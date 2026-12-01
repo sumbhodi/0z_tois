@@ -1,0 +1,16 @@
+{
+ "cards": [
+  "easel"
+ ],
+ "files": [
+  "cards/easel/leo-edit.css",
+  "cards/easel/easel.css",
+  "cards/easel/easel.js",
+  "cards/easel/leo-tips.js",
+  "cards/easel/leo-edit.js"
+ ],
+ "needs": {
+  "cards": []
+ },
+ "lane": "port"
+}

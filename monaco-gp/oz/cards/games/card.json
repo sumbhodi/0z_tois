@@ -1,0 +1,13 @@
+{
+ "cards": [
+  "games"
+ ],
+ "files": [
+  "cards/games/games.js",
+  "cards/games/cabinet.js"
+ ],
+ "needs": {
+  "cards": []
+ },
+ "lane": "port"
+}

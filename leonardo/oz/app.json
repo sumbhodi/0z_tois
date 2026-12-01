@@ -1,0 +1,20 @@
+{
+  "title": "0z Leonardo",
+  "port": 8818,
+  "sandbox": "~/Documents/0z/leonardo/sandbox",
+  "profile": "0z Leonardo beta strip",
+  "invoke": "studio",
+  "files": "any",
+  "mic": "Leonardo uses the microphone only when you press record or dictate. Speech is transcribed on this Mac.",
+  "dockIcon": "dock/running.png",
+  "dockIcons": {
+    "running": "dock/running.png",
+    "wants": "dock/wants.png"
+  },
+  "beta": true,
+  "commons": "~/Documents/0z/commons",
+  "slug": "leonardo",
+  "local": false,
+  "library": "0z Leonardo beta",
+  "edition": "signed"
+}

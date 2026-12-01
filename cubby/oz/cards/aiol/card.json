@@ -1,0 +1,13 @@
+{
+ "cards": [
+  "aioli"
+ ],
+ "files": [
+  "shell/aiol.js",
+  "cards/aiol/aiol-tools.js"
+ ],
+ "needs": {
+  "cards": []
+ },
+ "lane": "port"
+}

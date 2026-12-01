@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="a trifold brochure">
+  <defs>
+    <linearGradient id="b-l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8e0cd"/><stop offset="1" stop-color="#f6f0e1"/></linearGradient>
+    <linearGradient id="b-m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#f2ebda"/></linearGradient>
+    <linearGradient id="b-r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#efe8d6"/><stop offset="1" stop-color="#ded5c0"/></linearGradient>
+  </defs>
+  <ellipse cx="128" cy="222" rx="84" ry="7" fill="#000" opacity=".13"/>
+  <path d="M22 66 L88 52 L88 200 L22 214 Z" fill="url(#b-l)" stroke="#a9a08c" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M88 52 L168 66 L168 214 L88 200 Z" fill="url(#b-m)" stroke="#a9a08c" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M168 66 L234 52 L234 200 L168 214 Z" fill="url(#b-r)" stroke="#a9a08c" stroke-width="3" stroke-linejoin="round"/>
+  <g stroke="#b3aa96" stroke-width="6" stroke-linecap="round">
+    <path d="M104 96 L152 104"/><path d="M104 124 L152 132"/><path d="M104 152 L138 158"/>
+  </g>
+</svg>

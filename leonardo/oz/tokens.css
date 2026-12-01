@@ -1,0 +1,111 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+:root{
+  --fs-9px:9px;                       
+  --fs-9p5px:9.5px;                   
+  --fs-10px:10px;                     
+  --fs-11px:11px;                     
+  --fs-11p5px:11.5px;                 
+  --fs-12px:12px;                     
+  --fs-13px:13px;                     
+  --fs-14px:14px;                     
+  --fs-15px:15px;                     
+  --fs-16px:16px;                     
+  --fs-18px:18px;                     
+  --fs-20px:20px;                     
+  --fs-26px:26px;                     
+
+  --fs-58:.58rem;                     
+  --fs-60:.6rem;                      
+  --fs-66:.66rem;                     
+  --fs-68:.68rem;                     
+  --fs-70:.7rem;                      
+  --fs-72:.72rem;                     
+  --fs-74:.74rem;                     
+  --fs-75:.75rem;                     
+  --fs-76:.76rem;                     
+  --fs-78:.78rem;                     
+  --fs-80:.8rem;                      
+  --fs-82:.82rem;                     
+  --fs-84:.84rem;                     
+  --fs-85:.85rem;                     
+  --fs-86:.86rem;                     
+  --fs-88:.88rem;                     
+  --fs-90:.9rem;                      
+  --fs-92:.92rem;                     
+  --fs-95:.95rem;                     
+  --fs-100:1rem;                      
+  --fs-102:1.02rem;                   
+  --fs-105:1.05rem;                   
+}
+
+:root{
+  --sp-1px:1px;                       
+  --sp-2px:2px;                       
+  --sp-3px:3px;                       
+  --sp-4px:4px;                       
+  --sp-5px:5px;                       
+  --sp-6px:6px;                       
+  --sp-7px:7px;                       
+  --sp-8px:8px;                       
+  --sp-9px:9px;                       
+  --sp-10px:10px;                     
+  --sp-11px:11px;                     
+  --sp-12px:12px;                     
+  --sp-14px:14px;                     
+  --sp-16px:16px;                     
+  --sp-18px:18px;                     
+  --sp-20px:20px;                     
+  --sp-22px:22px;                     
+  --sp-24px:24px;                     
+
+  --sp-10:.1rem;                      
+  --sp-15:.15rem;                     
+  --sp-20:.2rem;                      
+  --sp-25:.25rem;                     
+  --sp-30:.3rem;                      
+  --sp-35:.35rem;                     
+  --sp-40:.4rem;                      
+  --sp-45:.45rem;                     
+  --sp-50:.5rem;                      
+  --sp-55:.55rem;                     
+  --sp-60:.6rem;                      
+  --sp-65:.65rem;                     
+  --sp-70:.7rem;                      
+  --sp-75:.75rem;                     
+  --sp-80:.8rem;                      
+  --sp-90:.9rem;                      
+  --sp-100:1rem;                      
+  --sp-110:1.1rem;                    
+  --sp-120:1.2rem;                    
+  --sp-130:1.3rem;                    
+  --sp-200:2rem;                      
+}
+
+:root{
+  --r-4px:4px;                        
+  --r-5px:5px;                        
+  --r-7px:7px;                        
+  --r-8px:8px;                        
+  --r-9px:9px;                        
+  --r-12px:12px;                      
+  --r-14px:14px;                      
+  --r-18px:18px;                      
+  --r-20px:20px;                      
+  --r-round:50%;                      
+  --r-pill:999px;                     
+}

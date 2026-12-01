@@ -1,0 +1,14 @@
+{
+ "cards": [
+  "builder"
+ ],
+ "files": [
+  "cards/builder/builder.js"
+ ],
+ "needs": {
+  "cards": [
+   "monaco"
+  ]
+ },
+ "lane": "port"
+}

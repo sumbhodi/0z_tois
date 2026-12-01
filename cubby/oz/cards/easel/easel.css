@@ -1,0 +1,24 @@
+
+.p-easel .easel-host { position: relative; height: 100%; min-height: 420px; display: flex; flex-direction: column; }
+
+.p-easel .easel-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px 0; align-items: flex-end; }
+.p-easel .easel-tab { display: inline-flex; align-items: stretch; border: 1px solid rgba(255,255,255,.22); border-bottom: 0; border-radius: 8px 8px 0 0; background: #14161d; }
+.p-easel .easel-tab.on { border-color: #e8b84b; background: #2a2618; }
+.p-easel .easel-tab button { background: none; border: 0; color: #cfd3da; font: 600 15px/1.2 system-ui; padding: 8px 10px; cursor: pointer; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-easel .easel-tab.on button[role=tab] { color: #e8b84b; }
+.p-easel .easel-tab .easel-tab-x { padding: 8px 9px 8px 2px; color: #9aa0ab; }
+.p-easel .easel-tab .easel-tab-x:hover { color: #fff; }
+.p-easel .easel-tab-new { font: 700 18px/1 system-ui; padding: 6px 12px; margin-bottom: 2px; border-radius: 8px; border: 1px dashed #e8b84b; background: none; color: #e8b84b; cursor: pointer; }
+.p-easel .easel-tabs button:focus-visible { outline: 3px solid #e8b84b; outline-offset: -3px; }
+.p-easel .easel-panes { position: relative; flex: 1 1 auto; min-height: 0; border-top: 1px solid #e8b84b; overflow: auto; }
+.p-easel .easel-pane { height: 100%; }
+.p-easel .easel-pane[hidden] { display: none; }
+.p-easel .easel-host .ed-open-or, .p-easel .easel-host .ed-open-media { display: none; }   
+.p-easel .easel-lean { font: 700 15px system-ui; padding: 6px 12px; border-radius: 8px; border: 2px solid #e8b84b; background: #1a1c24; color: #e8b84b; cursor: pointer; }
+.p-easel .easel-lean:disabled { opacity: .45; cursor: default; }
+.p-easel .easel-lean:hover:not(:disabled), .p-easel .easel-lean:focus-visible { background: #e8b84b; color: #141414; outline: none; }
+.p-easel .easel-leaned { position: relative; margin: 6px 8px; padding: 10px 40px 10px 12px; border-radius: 8px; border: 1px solid #e8b84b; background: #1a1c24; color: #e8e8ea; font: 15px/1.4 system-ui; }
+.p-easel .easel-leaned textarea { width: 100%; margin-top: 6px; font: 12px ui-monospace, monospace; background: #0b0c10; color: #cfe6ff; border: 1px solid rgba(255,255,255,.2); border-radius: 6px; }
+.p-easel .easel-x { position: absolute; right: 8px; top: 8px; background: none; border: 0; color: #e8e8ea; font-size: 18px; cursor: pointer; }
+.p-easel .easel-toast { position: absolute; right: 14px; bottom: 14px; padding: 8px 12px; border-radius: 8px; background: rgba(20,20,20,.94); color: #e8b84b; font: 600 15px system-ui; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 5; }
+.p-easel .easel-toast.on { opacity: 1; }

@@ -1,0 +1,36 @@
+
+
+
+
+
+
+
+
+.agent-bar[data-skin="trawman"] .ab-head {
+  background-image: url('trawman-topbar.jpg');
+  background-position: left bottom; background-size: cover; background-repeat: no-repeat;
+  border-bottom: 2px solid #7a5a3a;
+  box-shadow: inset 0 -30px 24px -20px rgba(0,0,0,.75);
+}
+.agent-bar[data-skin="trawman"] { background: #1a1008; border-color: #7a5a3a; }
+.agent-bar[data-skin="trawman"] .ab-name,
+.agent-bar[data-skin="trawman"] .ab-grip,
+.agent-bar[data-skin="trawman"] .ab-add { color: #e8c98a; text-shadow: 0 1px 4px #000; }
+
+.convo[data-skin="trawman"] { background: #1a1008; border: 2px solid #7a5a3a; border-radius: 6px; }
+.convo[data-skin="trawman"] .convo-screen { background: transparent; color: #f2e6d2; }
+.convo[data-skin="trawman"] .msg.bot { border-inline-start: 4px solid #e8c98a; color: #f6ecd9; }
+.convo[data-skin="trawman"] .msg.u   { border-inline-start: 4px solid #7a5a3a; color: #efe4d4; }
+.convo[data-skin="trawman"] .convo-head {
+  background: url('trawman-topbar.jpg') left bottom / cover no-repeat;   
+  border-bottom: 2px solid #7a5a3a; box-shadow: inset 0 -30px 24px -20px rgba(0,0,0,.75);
+}
+.convo[data-skin="trawman"] .head-title { color: #e8c98a; text-shadow: 0 1px 4px #000; }
+
+
+
+html[data-tier="clean"] .agent-bar[data-skin="trawman"] .ab-head,
+html[data-tier="clean"] .convo[data-skin="trawman"] .convo-head {
+  background: linear-gradient(180deg, #6b4a2a 0%, #2a1a0c 100%);
+  box-shadow: none;
+}

@@ -1,0 +1,18 @@
+{
+ "cards": [
+  "brief"
+ ],
+ "files": [
+  "cards/brief/brief.css",
+  "cards/brief/aimlist.js",
+  "cards/brief/vitaline.js",
+  "cards/brief/mover.js",
+  "cards/brief/brief.js"
+ ],
+ "needs": {
+  "cards": [
+   "calendar"
+  ]
+ },
+ "lane": "carrot"
+}

@@ -1,0 +1,66 @@
+<!doctype html>
+
+
+
+
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Notes · add a class</title><link rel="stylesheet" href="bones.css">
+<style>
+.addpage{max-width:44rem;margin:0 auto;padding:24px 20px 40px;overflow-y:auto;flex:1}
+.addpage h1{font-size:1.6rem;margin:.2em 0 .3em;color:var(--blue)}
+.addpage p.lead{font-size:1.1rem;margin:0 0 1.2em}
+.addpage label{display:block;font-weight:700;font-size:1.05rem;margin:1.1em 0 .35em}
+.addpage .hint{display:block;font-weight:400;color:var(--muted);font-size:.95rem}
+.addpage input,.addpage textarea{width:100%;font:inherit;font-size:1.05rem;padding:10px 12px;min-height:48px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+.addpage textarea{min-height:9rem;resize:vertical}
+.addpage input:focus,.addpage textarea:focus,.addpage .go:focus{outline:3px solid var(--gold);outline-offset:2px}
+.addpage .go{font:inherit;font-size:1.15rem;font-weight:700;min-height:52px;padding:0 24px;margin-top:1.4em;border-radius:8px;cursor:pointer;color:#fff;background:var(--blue);border:1px solid var(--blue-deep);box-shadow:0 3px 0 var(--blue-deep)}
+.addpage .go:active{transform:translateY(2px);box-shadow:0 1px 0 var(--blue-deep)}
+.addpage .go[disabled]{cursor:progress}
+.addpage .say{margin-top:1em;font-size:1.05rem;min-height:1.5em}
+.addpage .say.bad{color:var(--late);font-weight:700}
+</style></head>
+<body><div class="app">
+<header><div class="status"><b>OPEN NOTES</b> &nbsp;·&nbsp; <b id="where">add a class</b></div></header>
+<main class="addpage" id="main">
+  <h1 id="h">Add a class</h1>
+  <p class="lead" id="lead">Three things, and only the first is needed. Cubby makes an empty book for the class, and it fills as you add to it.</p>
+  <form id="f" novalidate aria-labelledby="h">
+    <label for="name">Course name <span class="hint">the way your school writes it, for example MATH 1050 · College Algebra</span></label>
+    <input id="name" name="name" autocomplete="off" required maxlength="80" aria-required="true">
+    <label for="canvas">Canvas course link <span class="hint">optional: open the course on Canvas and copy the address, like https://yourschool.instructure.com/courses/123456</span></label>
+    <input id="canvas" name="canvas" type="url" inputmode="url" autocomplete="off" placeholder="https://">
+    <label for="syllabus">The syllabus page <span class="hint">optional: paste its link, or paste the whole syllabus text</span></label>
+    <textarea id="syllabus" name="syllabus" autocomplete="off"></textarea>
+    <button class="go" id="go" type="submit">Make the book for this class</button>
+    <div class="say" id="say" role="status" aria-live="polite"></div>
+  </form>
+  <p id="back" hidden><a class="go" style="display:inline-flex;align-items:center;text-decoration:none;background:var(--paper);color:var(--blue);border-color:var(--line);box-shadow:0 3px 0 var(--line)" href="semester.html">‹ back to the semester, no class added</a></p>
+</main>
+</div>
+<script>
+(function () {
+  var semester = /\/semester\.html$/.test(location.pathname)
+  if (semester) {   
+    document.title = 'Open Notes · your semester'
+    document.getElementById('where').textContent = 'your semester'
+    document.getElementById('h').textContent = 'Your semester is empty'
+    document.getElementById('lead').textContent = 'Add your first class. Only its name is needed; Cubby makes an empty book for it, and it fills as you add to it.'
+  }
+  var M = null; try { M = window.parent && window.parent !== window && window.parent.CUBBY_BOOK_MAKER } catch (_) {}
+  var f = document.getElementById('f'), go = document.getElementById('go'), say = document.getElementById('say')
+  var tell = function (t, bad) { say.textContent = t; say.className = 'say' + (bad ? ' bad' : '') }
+  if (!M) { go.disabled = true; tell('Adding a class works inside the 0z Cubby app.', true) }
+  if (!semester && M && M.count()) document.getElementById('back').hidden = false   
+  document.getElementById('name').focus()
+  f.addEventListener('submit', function (e) {
+    e.preventDefault(); if (!M) return
+    go.disabled = true; tell('Making the book…')
+    var el = f.elements   
+    M.addClass({ name: el.namedItem('name').value, canvas: el.namedItem('canvas').value, syllabus: el.namedItem('syllabus').value })
+      .then(function (r) { tell('Done. Opening it…'); location.href = r.page })
+      .catch(function (err) { go.disabled = false; tell(String((err && err.message) || err), true); el.namedItem('name').focus() })
+  })
+})()
+</script>
+</body></html>

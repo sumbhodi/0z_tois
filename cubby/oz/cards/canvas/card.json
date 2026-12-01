@@ -1,0 +1,14 @@
+{
+ "cards": [
+  "canvas"
+ ],
+ "files": [
+  "cards/canvas/canvas.js"
+ ],
+ "needs": {
+  "cards": [
+   "mywork"
+  ]
+ },
+ "lane": "cubby"
+}

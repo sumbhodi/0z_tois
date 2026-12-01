@@ -1,0 +1,165 @@
+<!doctype html>
+
+
+
+
+<html lang="en"><head><meta charset="utf-8"><title>Java</title>
+<style>
+  :root { color-scheme: light dark; --desk: #2b2d31; --bar: #e7e7e9; --barTxt: #222; --edge: #0006; }
+  html, body { margin: 0; height: 100%; background: var(--desk); font: 15px -apple-system, system-ui, sans-serif; overflow: auto; }
+  #desk { position: relative; min-height: 100%; }
+  .win { position: absolute; box-shadow: 0 10px 34px var(--edge), 0 0 0 1px #0004; border-radius: 10px; overflow: hidden; background: #ececec; }
+  .win.inactive .bar { opacity: .72 }
+  .win.blocked canvas { cursor: not-allowed }
+  .bar { height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--bar); color: var(--barTxt); user-select: none; }
+  .bar .t { flex: 1; text-align: center; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar button { min-width: 44px; height: 28px; border: 0; border-radius: 7px; background: #0000; font-size: 17px; cursor: pointer; color: inherit; }
+  .bar button:hover, .bar button:focus-visible { background: #d33; color: #fff; outline: none }
+  .bare .bar { display: none }
+  canvas { display: block; outline: none; }
+  canvas:focus-visible { box-shadow: inset 0 0 0 3px #4a8cff }
+  #say { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px; color: #ddd; background: #0008; font-size: 15px; }
+  #say:empty { display: none }
+  @media (prefers-reduced-motion: no-preference) { .win { transition: box-shadow .15s } }
+</style></head>
+<body>
+<div id="desk" role="application" aria-label="your Java program's windows"></div>
+<div id="say" role="status" aria-live="polite">starting your program…</div>
+<script>
+'use strict'
+const desk = document.getElementById('desk'), say = document.getElementById('say')
+const wins = new Map()        
+let v = 0, scale = 2, alive = true
+const B = window.__box = { frames: 0, bytes: 0, fps: 0, lag: [], lastIn: 0, wins: 0, focus: '' }
+let fpsN = 0, fpsT = performance.now()
+
+
+
+
+
+
+
+let q = [], qT = false
+function send (o) {
+  const line = Object.entries(o).map(([k, x]) => k + '=' + encodeURIComponent(x)).join('&')
+  const last = q[q.length - 1]
+  if ((o.t === 'move' || o.t === 'drag') && last && last.startsWith('id=' + o.id + '&t=' + o.t + '&')) q[q.length - 1] = line; else q.push(line)
+  if (!B.lastIn) B.lastIn = performance.now()
+  if (!qT) { qT = true; queueMicrotask(flush) }
+}
+
+
+
+
+let inflight = false
+function flush () {
+  qT = false; if (inflight || !q.length) return
+  const body = q.join('\n'); q = []; inflight = true
+  fetch('/in', { method: 'POST', body }).catch(() => {}).finally(() => { inflight = false; if (q.length) flush() })
+}
+function mods (e) {   
+  let m = 0; if (e.shiftKey) m |= 64; if (e.ctrlKey) m |= 128; if (e.metaKey) m |= 256; if (e.altKey) m |= 512
+  if (e.buttons & 1) m |= 1024; if (e.buttons & 4) m |= 2048; if (e.buttons & 2) m |= 4096; return m
+}
+
+const VK = { Enter: 10, Backspace: 8, Tab: 9, Escape: 27, ' ': 32, Delete: 127, Insert: 155, Home: 36, End: 35, PageUp: 33, PageDown: 34,
+  ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Shift: 16, Control: 17, Alt: 18, Meta: 157, CapsLock: 20,
+  ',': 44, '-': 45, '.': 46, '/': 47, ';': 59, '=': 61, '[': 91, '\\': 92, ']': 93, "'": 222, '`': 192 }
+function vk (e) {
+  if (VK[e.key] != null) return VK[e.key]
+  const c = e.code || ''
+  if (/^Key[A-Z]$/.test(c)) return c.charCodeAt(3)
+  if (/^Digit\d$/.test(c)) return c.charCodeAt(5)
+  if (/^F\d+$/.test(c)) return 111 + +c.slice(1)
+  return 0
+}
+
+function make (w) {
+  const el = document.createElement('div'); el.className = 'win'; el.dataset.id = w.id
+  el.innerHTML = '<div class="bar"><span class="t"></span><button type="button" aria-label="close this window">✕</button></div>'
+  const cv = document.createElement('canvas'); cv.tabIndex = 0; el.appendChild(cv)
+  const ctx = cv.getContext('2d')
+  el.querySelector('button').addEventListener('click', () => send({ id: w.id, t: 'close' }))
+  el.querySelector('.bar').addEventListener('mousedown', e => { if (!e.target.closest('button')) { send({ id: w.id, t: 'front' }); cv.focus() } })
+  const at = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
+  let down = null
+  cv.addEventListener('contextmenu', e => e.preventDefault())
+  cv.addEventListener('mousedown', e => { e.preventDefault(); cv.focus(); const p = at(e); down = p; B.lastIn = performance.now(); send({ id: w.id, t: 'down', x: p.x, y: p.y, b: e.button, c: e.detail || 1, m: mods(e) }) })
+  window.addEventListener('mouseup', e => { if (!down) return; const p = at(e), still = Math.abs(p.x - down.x) < 4 && Math.abs(p.y - down.y) < 4; down = null
+    send({ id: w.id, t: 'up', x: p.x, y: p.y, b: e.button, c: e.detail || 1, m: mods(e) })
+    if (still) send({ id: w.id, t: 'click', x: p.x, y: p.y, b: e.button, c: e.detail || 1, m: mods(e) }) })
+  cv.addEventListener('mousemove', e => { const p = at(e); if (down) return; send({ id: w.id, t: 'move', x: p.x, y: p.y, m: mods(e) }) })
+  window.addEventListener('mousemove', e => { if (!down) return; const p = at(e); send({ id: w.id, t: 'drag', x: p.x, y: p.y, b: 0, m: mods(e) }) })
+  cv.addEventListener('mouseenter', e => { const p = at(e); send({ id: w.id, t: 'enter', x: p.x, y: p.y, m: mods(e) }) })
+  cv.addEventListener('mouseleave', e => { const p = at(e); if (!down) send({ id: w.id, t: 'exit', x: p.x, y: p.y, m: mods(e) }) })
+  cv.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); send({ id: w.id, t: 'wheel', x: p.x, y: p.y, r: Math.sign(e.deltaY) * Math.max(1, Math.round(Math.abs(e.deltaY) / 40)), m: mods(e) }) }, { passive: false })
+  cv.addEventListener('keydown', e => {
+    if (e.metaKey && (e.key === 'w' || e.key === 'q')) return   
+    e.preventDefault(); B.lastIn = performance.now()
+    send({ id: w.id, t: 'kdown', k: vk(e), m: mods(e) })
+    let ch = e.key.length === 1 ? e.key : e.key === 'Enter' ? '\n' : e.key === 'Backspace' ? '\b' : e.key === 'Tab' ? '\t' : e.key === 'Escape' ? '\u001b' : e.key === 'Delete' ? '\u007f' : ''
+    if (ch && !e.metaKey && !e.ctrlKey) send({ id: w.id, t: 'ktype', ch, m: mods(e) })
+  })
+  cv.addEventListener('keyup', e => { e.preventDefault(); send({ id: w.id, t: 'kup', k: vk(e), m: mods(e) }) })
+  desk.appendChild(el)
+  const o = { el, cv, ctx, info: w, dw: 0, dh: 0 }
+  wins.set(w.id, o)
+  setTimeout(() => cv.focus(), 0)
+  return o
+}
+
+function layout (list) {
+  
+  const frames = list.filter(w => !w.owner)
+  const ox = Math.min(...(frames.length ? frames : list).map(w => w.x)) - 24, oy = Math.min(...(frames.length ? frames : list).map(w => w.y - (w.bare ? 0 : 30))) - 18
+  const top = list.filter(w => w.modal).pop()
+  list.forEach((w, i) => {
+    const o = wins.get(w.id) || make(w); o.info = w
+    o.el.style.left = Math.max(4, w.x - ox) + 'px'; o.el.style.top = Math.max(4, w.y - oy - (w.bare ? 0 : 30)) + 'px'; o.el.style.zIndex = String(10 + i)
+    o.el.classList.toggle('bare', !!w.bare)
+    o.el.classList.toggle('blocked', !!top && top.id !== w.id)
+    o.el.classList.toggle('inactive', i !== list.length - 1)
+    o.el.querySelector('.t').textContent = w.title || ''
+    o.cv.setAttribute('aria-label', 'the Java window' + (w.title ? ': ' + w.title : '') + (w.modal ? ', a dialog' : ''))
+    o.cv.style.width = w.w + 'px'; o.cv.style.height = w.h + 'px'
+    if (o.cv.width !== w.dw || o.cv.height !== w.dh) { o.cv.width = Math.max(1, w.dw); o.cv.height = Math.max(1, w.dh); o.full = true }
+  })
+  for (const [id, o] of wins) if (!list.some(w => w.id === id)) { o.el.remove(); wins.delete(id) }
+  
+  
+  
+  if (top && document.activeElement !== wins.get(top.id).cv) wins.get(top.id).cv.focus()
+  B.wins = list.length
+}
+
+async function pixels (o) {
+  const r = await fetch('/px?id=' + o.info.id + (o.full ? '&full=1' : '')); o.full = false
+  const buf = await r.arrayBuffer(); if (buf.byteLength <= 16) return false
+  const dv = new DataView(buf), x = dv.getInt32(0), y = dv.getInt32(4), w = dv.getInt32(8), h = dv.getInt32(12)
+  if (w <= 0 || h <= 0) return false
+  o.ctx.putImageData(new ImageData(new Uint8ClampedArray(buf, 16, w * h * 4), w, h), x, y)
+  B.bytes += buf.byteLength; return true
+}
+
+async function loop () {
+  while (alive) {
+    let s
+    try { s = await (await fetch('/poll?v=' + v)).json() } catch (_) { alive = false; break }
+    v = s.v; scale = s.scale; B.focus = s.focus
+    layout(s.wins)
+    say.textContent = s.wins.length ? '' : 'your program is running, with no window open'
+    let drew = false
+    await Promise.all(s.wins.filter(w => w.dirty || (wins.get(w.id) || {}).full).map(async w => { if (await pixels(wins.get(w.id))) drew = true }))
+    if (drew) {
+      B.frames++; fpsN++
+      if (B.lastIn) { B.lag.push(Math.round(performance.now() - B.lastIn)); if (B.lag.length > 200) B.lag.shift(); B.lastIn = 0 }
+      const now = performance.now(); if (now - fpsT >= 1000) { B.fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now }
+    }
+  }
+  desk.innerHTML = ''; wins.clear()
+  say.textContent = 'your program has ended'
+  B.ended = true
+}
+loop()
+</script>
+</body></html>

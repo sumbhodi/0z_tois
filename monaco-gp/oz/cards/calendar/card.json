@@ -1,0 +1,22 @@
+{
+ "cards": [
+  "calendar"
+ ],
+ "files": [
+  "cards/calendar/calendar.css",
+  "skin/looks.css",
+  "shell/store-watch.js",
+  "shell/oz-app-cal.js",
+  "cards/calendar/calendar-data.js",
+  "cards/calendar/calendar-logic.js",
+  "cards/calendar/calendar.js",
+  "cards/calendar/calendar-tools.js",
+  "cards/calendar/cal-travel.js",
+  "cards/calendar/cal-sync.js",
+  "shell/card-looks.js"
+ ],
+ "needs": {
+  "cards": []
+ },
+ "lane": "carrot"
+}

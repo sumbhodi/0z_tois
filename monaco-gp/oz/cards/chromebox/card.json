@@ -1,0 +1,13 @@
+{
+ "cards": [
+  "chromebox"
+ ],
+ "files": [
+  "cards/chromebox/chromebox.css",
+  "cards/chromebox/chromebox.js"
+ ],
+ "needs": {
+  "cards": []
+ },
+ "lane": "monaco-tweaks"
+}

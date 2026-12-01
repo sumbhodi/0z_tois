@@ -1,0 +1,13 @@
+{
+ "cards": [
+  "cli"
+ ],
+ "files": [
+  "cards/clioz/cli-card.css",
+  "cards/clioz/cli-card.js"
+ ],
+ "needs": {
+  "cards": []
+ },
+ "lane": "port"
+}

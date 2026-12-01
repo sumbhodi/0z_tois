@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0z Leo</title>
+
+
+
+<style>
+  :root { --bg:#14121a; --ink:#ece6f2; --dim:#a79fb3; --her:#2a2440; --me:#1d2a2a; --line:#2f2a3d; --gold:#d9b25c; --red:#d96a6a; }
+  * { box-sizing:border-box }
+  html,body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.5 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif }
+  header { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line) }
+  header h1 { font-size:22px; margin:0 12px 0 0; font-weight:600 }
+  header .away { color:var(--dim); font-size:15px }
+  header label { font-size:14px; color:var(--dim); display:inline-flex; align-items:center; gap:6px }
+  select, button, textarea { font:inherit; color:var(--ink); background:#1b1826; border:1px solid var(--line); border-radius:10px }
+  select { padding:6px 10px; font-size:15px }
+  button { padding:8px 14px; cursor:pointer; min-height:44px }
+  button.gold { background:var(--gold); color:#1a1408; border-color:var(--gold); font-weight:700 }
+  button.quiet { color:var(--dim) }
+  main { max-width:900px; margin:0 auto; padding:16px; display:flex; flex-direction:column; gap:14px; min-height:calc(100vh - 170px) }
+  .msg { max-width:80%; padding:12px 16px; border-radius:16px; white-space:pre-wrap; overflow-wrap:anywhere }
+  .msg.her { background:var(--her); align-self:flex-start; border-bottom-left-radius:4px }
+  .msg.me  { background:var(--me);  align-self:flex-end;   border-bottom-right-radius:4px }
+  .msg.sys { color:var(--dim); font-size:15px; align-self:center; background:none }
+  .msg img { display:block; max-width:min(100%, 420px); border-radius:12px; margin-top:8px; cursor:zoom-in }
+  .msg .cap { color:var(--dim); font-size:14px; margin-top:6px }
+  .msg .wait { color:var(--dim); font-size:15px; margin-top:6px }
+  footer { position:sticky; bottom:0; background:var(--bg); border-top:1px solid var(--line); padding:12px 16px }
+  .row { max-width:900px; margin:0 auto; display:flex; gap:10px; align-items:flex-end }
+  textarea { flex:1; min-height:56px; max-height:40vh; padding:12px 14px; resize:vertical; font-size:18px }
+  .status { max-width:900px; margin:6px auto 0; color:var(--dim); font-size:14px; display:flex; gap:14px; flex-wrap:wrap }
+  .status b { color:var(--ink); font-weight:600 }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--red); margin-right:5px; vertical-align:middle }
+  .dot.ok { background:#6ad98f }
+  #zoom { position:fixed; inset:0; background:rgba(0,0,0,.92); display:none; align-items:center; justify-content:center; cursor:zoom-out }
+  #zoom img { max-width:96vw; max-height:96vh; border-radius:8px }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="name">Leo</h1>
+  <span class="away" id="away"></span>
+  <label>brain <select id="model" aria-label="chat model"></select></label>
+  <label>voice <select id="voice" aria-label="voice"><option value="heart">Heart</option></select></label>
+  <label><input type="checkbox" id="speak" checked> read aloud</label>
+  <button id="selfieBtn" title="ask Leo for a picture">📷 picture</button>
+  <button id="albumBtn" class="quiet" title="every picture Leo has sent">album</button>
+</header>
+
+<main id="log" aria-live="polite"></main>
+
+<footer>
+  <div class="row">
+    <textarea id="box" placeholder="say something… (Enter sends · Shift+Enter for a new line)" aria-label="your message"></textarea>
+    <button id="send" class="gold">send</button>
+  </div>
+  <div class="status">
+    <span><span class="dot" id="dOllama"></span>brain</span>
+    <span><span class="dot" id="dEngine"></span>image engine</span>
+    <span><span class="dot" id="dHeart"></span>voice</span>
+    <span id="note"></span>
+  </div>
+</footer>
+<div id="zoom" onclick="this.style.display='none'"><img alt="picture, full size"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const log = $('#log'), box = $('#box');
+let NAME = '', busy = false;
+
+function add(kind, text) {
+  const d = document.createElement('div'); d.className = 'msg ' + kind; d.textContent = text || '';
+  log.appendChild(d); d.scrollIntoView({ block: 'end' }); return d;
+}
+function addImage(el, file, cap) {
+  const img = document.createElement('img'); img.src = file; img.alt = 'picture: ' + cap;   
+  img.onclick = () => { $('#zoom img').src = file; $('#zoom').style.display = 'flex'; };
+  el.appendChild(img);
+  const c = document.createElement('div'); c.className = 'cap'; c.textContent = cap; el.appendChild(c);
+  img.scrollIntoView({ block: 'end' });
+}
+
+async function state() {
+  const s = await (await fetch('/state')).json();
+  NAME = s.name || 'Leo'; $('#name').textContent = NAME; document.title = NAME; $('#away').textContent = s.away;   
+  
+  
+  
+  
+  
+  
+  
+  
+  const h = x => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const brainOptions = (s, want) => {
+    const opt = (x, label) => `<option value="${h(x)}"${x === want ? ' selected' : ''}>${h(label || x)}</option>`;
+    const mark = ' (not on this Mac)';   
+    return (!want ? '<option value="" selected>(no brain — add a cloud key in Setup, or a local brain)</option>' : (s.models || []).includes(want) ? '' : opt(want, want + mark))   
+      + (s.models || []).map(x => opt(x, (s.labels || {})[x])).join('');   
+  };
+  const m = $('#model'); m.innerHTML = brainOptions(s, (s.leo && s.leo.chat_model) || s.model);
+  const v = $('#voice'); const keep = v.value;
+  v.innerHTML = '<option value="heart">Heart</option>' + s.voices.map(x => `<option value="${x}">${x}</option>`).join(''); v.value = keep || 'heart';
+  $('#dOllama').classList.toggle('ok', s.brain_door === 'cloud' || (s.brain_door === 'mlx' && s.mlx)); $('#dEngine').classList.toggle('ok', s.engine_up); $('#dHeart').classList.toggle('ok', s.heart === 'ready');
+  $('#note').textContent = s.heart === 'missing' ? 'voice not installed yet — using a Mac voice' : (s.heart === 'unknown' ? 'voice warming…' : '');   
+  if (!log.childElementCount) {
+    for (const r of s.history) {
+      if (r.role === 'user') add('me', r.text);
+      else if (r.role === 'assistant') add('her', r.text.replace(/\[selfie:[^\]]*\]\s*/gi, '').trim());
+      else if (r.role === 'selfie') addImage(add('her', ''), r.file, r.text);
+    }
+    if (!s.history.length) add('sys', 'nobody has said anything yet. say hi.');
+  }
+}
+
+
+const q = []; let playing = false;
+async function pump() {
+  if (playing || !q.length) return; playing = true;
+  const text = q.shift();
+  try {
+    const r = await fetch('/say', { method: 'POST', body: JSON.stringify({ text, voice: $('#voice').value }) });
+    const blob = await r.blob(); if (blob.size > 200) { const a = new Audio(URL.createObjectURL(blob)); await a.play(); await new Promise(res => a.onended = res); }
+  } catch (e) { console.warn('say', e); }
+  playing = false; pump();
+}
+function say(text) { if ($('#speak').checked && text.trim()) { q.push(text.trim()); pump(); } }
+
+
+async function send(text) {
+  if (busy || !text.trim()) return; busy = true; $('#send').disabled = true;
+  add('me', text); box.value = '';
+  const her = add('her', ''); let full = '', spoken = 0, raw = '';
+  try {
+    const r = await fetch('/chat', { method: 'POST', body: JSON.stringify({ text, model: $('#model').value }) });
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    while (true) {
+      const { value, done } = await rd.read(); if (done) break;
+      raw += dec.decode(value, { stream: true });
+      full = raw.replace(/\x02[^\x03]*(?:\x03|$)/g, '');   
+      her.textContent = full.replace(/\[selfie:[^\]]*\]?\s*/gi, '').trim();
+      
+      const clean = full.replace(/\[selfie:[^\]]*\]?/gi, '');
+      const m = clean.slice(spoken).match(/^[\s\S]*?[.!?…]["')\]]?(\s|$)/);
+      if (m && m[0].trim().length > 2) { say(m[0]); spoken += m[0].length; }
+      her.scrollIntoView({ block: 'end' });
+    }
+    const rest = full.replace(/\[selfie:[^\]]*\]/gi, '').slice(spoken); if (rest.trim().length > 2) say(rest);
+    const s = full.match(/\[selfie:\s*([^\]]+)\]/i); if (s) await selfie(s[1].trim(), her);
+  } catch (e) { her.textContent += '\n(' + e + ')'; }
+  busy = false; $('#send').disabled = false; box.focus(); state();
+}
+
+async function selfie(moment, into) {
+  const el = into || add('her', '');
+  const w = document.createElement('div'); w.className = 'wait'; w.textContent = '📷 ' + NAME + ' is taking a picture… (first one warms the model, ~1 min)'; el.appendChild(w);
+  try {
+    const r = await (await fetch('/selfie', { method: 'POST', body: JSON.stringify({ moment }) })).json();
+    w.remove();
+    if (r.error) { const e = document.createElement('div'); e.className = 'cap'; e.textContent = 'camera: ' + r.error; el.appendChild(e); return; }
+    addImage(el, r.file, moment);
+  } catch (e) { w.textContent = 'camera: ' + e; }
+}
+
+$('#send').onclick = () => send(box.value);
+box.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(box.value); } });
+$('#selfieBtn').onclick = () => send('send me a selfie of what you are doing right now');
+$('#albumBtn').onclick = async () => {
+  const a = await (await fetch('/album')).json(); const el = add('sys', a.files.length ? 'the album' : 'no pictures yet');
+  for (const f of a.files) addImage(el, f, f.replace('selfies/', ''));
+};
+state(); box.focus();
+</script>
+</body>
+</html>

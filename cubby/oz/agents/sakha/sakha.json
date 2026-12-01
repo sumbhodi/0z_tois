@@ -1,0 +1,45 @@
+{
+  "id": "sakha",
+  "name": "Sakha",
+  "lane": "native",
+  "icon": {
+    "img": "agents/sakha/sakha.png"
+  },
+  "nav": [
+    "bear",
+    "mywork",
+    "canvas"
+  ],
+  "also": [],
+  "tools": [
+    "pile_note"
+  ],
+  "role": "tool-holder",
+  "caps": [],
+  "open_boxes": [
+    "main"
+  ],
+  "boxes": {
+    "main": [
+      "find_in_notes",
+      "read_card",
+      "canvas_go",
+      "canvas_read",
+      "canvas_due"
+    ],
+    "canvas": [
+      "canvas_controls",
+      "canvas_quiz",
+      "my_work_list",
+      "live_check",
+      "canvas_page_add"
+    ],
+    "book": [
+      "add_class",
+      "mark_done",
+      "stage_card",
+      "file_card",
+      "pile_note"
+    ]
+  }
+}

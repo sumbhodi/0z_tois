@@ -1,0 +1,16 @@
+{
+ "cards": [
+  "tiptap"
+ ],
+ "files": [
+  "cards/tiptap/tiptap.css",
+  "cards/tiptap/tiptap.js",
+  "cards/tiptap/tiptap-tools.js",
+  "cards/tiptap/tiptap-pit.js",
+  "shell/oz-app-doc.js"
+ ],
+ "needs": {
+  "cards": []
+ },
+ "lane": "port"
+}

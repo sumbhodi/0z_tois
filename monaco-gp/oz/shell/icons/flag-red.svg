@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="a red flag">
+  <defs>
+    <linearGradient id="fr-pole" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d7dee5"/><stop offset=".45" stop-color="#9aa6b2"/><stop offset="1" stop-color="#5c6874"/>
+    </linearGradient>
+    <linearGradient id="fr-cl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8483c"/><stop offset="1" stop-color="#b8271d"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="240" rx="52" ry="7" fill="#000" opacity=".15"/>
+  <path d="M46 26 L46 236" stroke="url(#fr-pole)" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M56 34 C104 16 150 52 200 34 L212 150 C162 168 116 132 68 150 Z" fill="url(#fr-cl)" stroke="#8e1b13" stroke-width="3"/>
+  <path d="M56 34 C104 16 150 52 200 34 L206 88 C156 106 110 70 62 88 Z" fill="#fff" opacity=".16"/>
+</svg>

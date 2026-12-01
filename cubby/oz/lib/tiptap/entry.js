@@ -1,0 +1,16 @@
+
+export * as core from '@tiptap/core'
+export * as kit from '@tiptap/starter-kit'
+export * as link from '@tiptap/extension-link'
+export * as ts from '@tiptap/extension-text-style'
+export * as color from '@tiptap/extension-color'
+export * as hl from '@tiptap/extension-highlight'
+export * as img from '@tiptap/extension-image'
+export * as align from '@tiptap/extension-text-align'
+export * as turndown from 'turndown'
+import { Table } from '@tiptap/extension-table'
+import { TableRow } from '@tiptap/extension-table-row'
+import { TableHeader } from '@tiptap/extension-table-header'
+import { TableCell } from '@tiptap/extension-table-cell'
+export const tbl = { Table, TableRow, TableHeader, TableCell }
+export * as gfm from 'turndown-plugin-gfm'

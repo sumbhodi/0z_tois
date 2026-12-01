@@ -1,0 +1,197 @@
+{
+  "id": "squiggy",
+  "files": [
+    "agents/squiggy/squiggy-panel.js"
+  ],
+  "name": "Squiggy",
+  "lane": "native",
+  "icon": {
+    "img": "agents/squiggy/squiggy.png"
+  },
+  "nav": [
+    "monaco"
+  ],
+  "also": [
+    "tiptap"
+  ],
+  "tools": [
+    "pile_note",
+    "read_file",
+    "where",
+    "new_file",
+    "write_file",
+    "add",
+    "find_replace",
+    "apply_edits",
+    "ui_open",
+    "ui_dock",
+    "ui_zoom",
+    "ui_skin",
+    "ui_access",
+    "ui_explain",
+    "ui_help",
+    "ui_point",
+    "ui_fill",
+    "ui_press",
+    "smoke_test",
+    "web_search",
+    "inj_set_model",
+    "inj_set_skin",
+    "inj_set_checker",
+    "sq_draft",
+    "sq_fix",
+    "sq_better",
+    "sq_level",
+    "gui",
+    "note_read",
+    "plan_read",
+    "second_look"
+  ],
+  "boxes": {
+    "main": [
+      "read_file",
+      "where",
+      "sq_draft",
+      "apply_edits",
+      "build_it",
+      "brief_write",
+      "gui",
+      "look",
+      "note_read",
+      "plan_read"
+    ],
+    "code": [
+      "new_file",
+      "write_file",
+      "add",
+      "find_replace",
+      "mc_edit",
+      "rename",
+      "mc_stage",
+      "open_template",
+      "sq_fix"
+    ],
+    "check": [
+      "sq_better",
+      "ui_point",
+      "ui_fill",
+      "ui_press"
+    ]
+  },
+  "open_boxes": [
+    "main"
+  ],
+  "_before_split_30nov": {
+    "nav": [
+      "monaco",
+      "webview"
+    ],
+    "tools": [
+      "pile_note",
+      "read_file",
+      "where",
+      "new_file",
+      "write_file",
+      "add",
+      "find_replace",
+      "apply_edits",
+      "preview",
+      "preview_look",
+      "preview_do",
+      "preview_shot",
+      "ui_open",
+      "ui_dock",
+      "ui_zoom",
+      "ui_skin",
+      "ui_access",
+      "ui_explain",
+      "ui_help",
+      "ui_point",
+      "ui_fill",
+      "ui_press",
+      "smoke_test",
+      "web_search",
+      "inj_set_model",
+      "inj_set_skin",
+      "inj_set_checker",
+      "sq_draft",
+      "sq_fix",
+      "sq_teach",
+      "sq_check",
+      "sq_better",
+      "sq_level",
+      "gui",
+      "copy_paste",
+      "note_read",
+      "plan_read"
+    ],
+    "boxes": {
+      "main": [
+        "read_file",
+        "where",
+        "sq_draft",
+        "apply_edits",
+        "build_it",
+        "brief_write",
+        "gui",
+        "look",
+        "copy_paste",
+        "note_read",
+        "plan_read"
+      ],
+      "code": [
+        "new_file",
+        "write_file",
+        "add",
+        "find_replace",
+        "mc_edit",
+        "rename",
+        "mc_stage",
+        "open_template",
+        "sq_fix",
+        "sq_teach"
+      ],
+      "check": [
+        "run_tests",
+        "read_console",
+        "check_my_work",
+        "sq_check",
+        "sq_better",
+        "preview_look",
+        "preview_shot",
+        "ui_point",
+        "ui_fill",
+        "ui_press"
+      ]
+    }
+  },
+  "lane_off": [
+    "attach"
+  ],
+  "role": "tool-holder",
+  "caps": [
+    "delegate",
+    "shell",
+    "file",
+    "forge"
+  ],
+  "projects": true,
+  "helpers": [
+    {
+      "id": "mc_squiggy",
+      "label": "Box Bot",
+      "say": "Box Bot, the one that types Squiggy's drafts: its own model"
+    }
+  ],
+  "skinIcons": {
+    "oz": "agents/squiggy/squiggy-oz.png",
+    "unicorn": "agents/squiggy/squiggy.png",
+    "clinical": "agents/squiggy/squiggy-clinical.png",
+    "corporate": "agents/squiggy/squiggy-corp.png"
+  },
+  "seed_follow": true,
+  "notes_pointers": [
+    "- the plan — when he says \"the plan\", \"tutor's plan\", \"step N\", or asks if you can see one: plan_read first (no name = the one showing; a miss lists every plan in plans/). Never say there is no plan before plan_read says so.",
+    "- the box — when code is to be written: sq_draft stages it in Box Bot and his ＋ lands it. If it might be a cleanup (spacing, comments, renames), check your notes for whether it goes in the box or straight to the file."
+  ]
+}

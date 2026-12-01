@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>the red lamp library</title>
+<style>
+  
+
+
+
+
+  
+
+
+  :root {
+    --paper:#f4ecd8; --ink:#221c14; --lamp:#a3202a; --brass:#c9a227; --dim:#d8cdb4;
+    --fs-xl: 20px; --fs-huge: 28px; --fs-chrome: 18px;
+    --fs-body: var(--fs-xl); --fs-label: var(--fs-chrome); --fs-title: var(--fs-huge);
+    --hit: 44px; --space-sm: 8px; --space-md: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#140f0e; color:var(--paper); font-family: Georgia, 'Times New Roman', serif;
+    font-size: var(--fs-body); line-height:1.5; }
+  a { color:#e8b84a; }
+
+  
+  .room { border-bottom:1px solid #3a2c22; }
+  .roomhead { display:flex; align-items:center; gap:12px; width:100%; height:72px; padding:0 var(--space-md);
+    border:0; cursor:pointer; color:var(--paper); font:inherit; text-align:left; position:relative;
+    background-size:cover; background-repeat:no-repeat; }
+  .roomhead::before { content:''; position:absolute; inset:0;
+    background:linear-gradient(90deg,rgba(12,8,7,.88) 0%,rgba(12,8,7,.62) 55%,rgba(12,8,7,.35) 100%); }
+  .roomhead > * { position:relative; }
+  .roomhead .nm { font-size:var(--fs-title); letter-spacing:.1em; text-transform:uppercase; color:var(--brass);
+    text-shadow:0 2px 8px #000; }
+  .roomhead .sub2 { font-style:italic; color:#e2d7bd; font-size:var(--fs-chrome); margin-left:auto;
+    text-shadow:0 2px 8px #000; }
+  .roomhead .chev { color:var(--paper); transition:transform .2s; font-size:var(--fs-title); margin-left:10px;
+    min-width:30px; text-align:center; }
+  .room.open .roomhead .chev { transform:rotate(180deg); }
+  
+
+  #r-water   .roomhead { background-image:url('art/lounge.jpg');    background-position:center 62%; }
+  #r-water   .roombody { background-image:url('art/street.jpg'); }
+  #r-search  .roombody { background-image:url('art/catalogue.jpg'); }
+  #r-mine    .roombody { background-image:url('art/desk.jpg'); }
+  #r-stacks  .roombody { background-image:url('art/stacks.jpg'); }
+  #r-search  .roomhead { background-image:url('art/catalogue.jpg'); background-position:center 42%; }
+  #r-mine    .roomhead { background-image:url('art/desk.jpg');      background-position:center 55%; }
+  #r-stacks  .roomhead { background-image:url('art/stacks.jpg');    background-position:center 45%; }
+  
+
+
+
+  .roombody { display:none; position:relative; background-size:cover; background-position:center; }
+  .roombody::before { content:''; position:absolute; inset:0; background:rgba(14,10,9,.86); pointer-events:none; }
+  .roombody > * { position:relative; }
+  .room.open .roombody { display:block; }
+  
+
+
+
+  .roombody .scrollin { overflow:visible; height:auto; max-height:none; }
+  
+
+  #r-mine .roombody .scrollin,
+  #r-stacks .roombody .scrollin { max-height:62vh; overflow:auto; }
+  .roombody .in { padding:14px 16px 10px; max-width:840px; position:relative; }
+  
+
+
+
+  .room .art { position:absolute; inset:0; background-size:cover; background-position:center; opacity:.16; }
+
+  h2 { color:var(--brass); font-size:var(--fs-xl); letter-spacing:.14em; text-transform:uppercase;
+    border-bottom:1px solid rgba(201,162,39,.4); padding-bottom:5px; margin:0 0 11px; }
+  .note { color:var(--dim); font-size:var(--fs-body); line-height:1.55; }
+
+  
+  .gag { border-left:5px solid var(--lamp); padding:var(--space-md); color:#f0e6cf; font-style:italic;
+    line-height:1.6; font-size:var(--fs-body); background:#120c0b; }
+  .gag b { font-style:normal; }
+  
+  .gag .beat { height:1.9em; }
+
+  
+  .fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:9px; }
+  .f { display:flex; flex-direction:column; gap:3px; }
+  .f label { font-size:var(--fs-label); letter-spacing:.12em; text-transform:uppercase; color:var(--brass); }
+  .f input { font:inherit; font-size:var(--fs-xl); padding:10px 12px; min-height:var(--hit); border:2px solid #6b5a34;
+    border-radius:3px; background:#efe6cf; color:var(--ink); }
+  .gran { display:flex; flex-wrap:wrap; gap:var(--space-md); align-items:center; margin-top:var(--space-md);
+    color:var(--paper); font-size:var(--fs-body); }
+  .gran label { display:flex; align-items:center; gap:8px; cursor:pointer; min-height:var(--hit); }
+  .gran input { width:24px; height:24px; }
+  .grank { letter-spacing:.12em; text-transform:uppercase; font-size:var(--fs-label); color:var(--brass); }
+
+  .cat { margin-top:14px; }
+  .drawer { position:relative; display:block; width:100%; max-width:420px; padding:0; border:0; background:none;
+    cursor:pointer; transition:transform .28s cubic-bezier(.2,.7,.3,1); filter:drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
+  .drawer svg { display:block; width:100%; height:auto; }
+  .drawer .plate { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); max-width:40%;
+    font-family:'Courier New',monospace; font-size:var(--fs-chrome); color:#221c14; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
+  .drawer .pull { position:absolute; right:6%; top:50%; transform:translateY(-50%); color:#e8c86a;
+    letter-spacing:.18em; text-transform:uppercase; font-size:var(--fs-chrome); pointer-events:none; }
+  .drawer[aria-expanded="true"] { transform:translateY(9px) scale(1.012); }
+  .drawer[aria-expanded="true"] .pull { opacity:0; }
+  .tray { margin-top:-3px; border:2px solid #2c1a0a; border-top:0; border-radius:0 0 6px 6px; max-width:420px;
+    background:linear-gradient(180deg,#3a2410,#28180a); padding:12px 11px 10px; }
+  .tray .idx { background:#efe6cf; color:#221c14; border-left:4px solid var(--lamp); border-radius:2px;
+    padding:10px 12px; margin-bottom:8px; font-family:'Courier New',monospace; font-size:var(--fs-chrome);
+    line-height:1.45;
+    box-shadow:0 2px 0 rgba(0,0,0,.35); cursor:pointer; }
+  .tray .idx .addr { color:var(--lamp); font-weight:bold; }
+  .tray .idx .why { color:#5d5343; font-family:Georgia,serif; font-style:italic; }
+  .tray .none { color:#e8dcc4; font-style:italic; font-family:Georgia,serif; font-size:var(--fs-body); }
+  .ring { display:flex; align-items:center; gap:11px; margin-top:12px; flex-wrap:wrap; }
+  .ring button { display:flex; align-items:center; gap:10px; font:inherit; font-size:var(--fs-body);
+    padding:10px 18px; min-height:var(--hit);
+    background:#efe6cf; color:var(--ink); border:1px solid #6b5a34; border-radius:4px; cursor:pointer;
+    box-shadow:3px 3px 0 rgba(0,0,0,.45); }
+  .ring button:active { transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(0,0,0,.45); }
+  .ring button img { width:32px; height:32px; }
+  .ring .hint { color:var(--dim); font-size:var(--fs-chrome); font-style:italic; }
+
+  
+
+
+  .bookbar { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm); }
+  .pgbtn { font:inherit; font-size:var(--fs-chrome); padding:9px 15px; min-height:var(--hit);
+    background:#241a14; color:var(--paper); border:2px solid #6b5a34; border-radius:6px; cursor:pointer;
+    box-shadow:0 3px 0 #120c0b; }
+  .pgbtn:active { transform:translateY(2px); box-shadow:0 1px 0 #120c0b; }
+  .pgbtn[aria-pressed="true"] { background:var(--brass); color:#221c14; }
+  
+
+
+
+
+
+
+  .readov { position:fixed; inset:0; z-index:3300; background:#140f0e;
+    display:flex; justify-content:center; padding:0; }   
+  .readov[hidden] { display:none; }
+  .readpaper { width:100%; display:flex; flex-direction:column; overflow:hidden;
+    background:var(--paper); color:var(--ink); }
+  .readmast { flex:0 0 auto; background:#241a14; color:var(--paper); padding:10px 14px 12px;
+    border-bottom:2px solid #6b5a34; }
+  .mastrow { display:flex; align-items:center; gap:var(--space-md); flex-wrap:wrap; margin-bottom:9px; }
+  .mastrow .sub2 { margin-left:auto; }
+  
+
+
+
+
+
+  .readmast .ladder { margin:0; gap:5px; }
+  .readmast .rung { font-size:var(--fs-chrome); padding:4px 10px; min-height:32px; box-shadow:0 2px 0 #120c0b; }
+  .readmast .rung b { font-size:var(--fs-chrome); margin-right:4px; }
+  .mastrow .nm { font-size:var(--fs-title); letter-spacing:.1em; text-transform:uppercase; color:var(--brass); }
+  .mastrow .sub2 { font-family:'Courier New',monospace; font-size:var(--fs-chrome); color:#e2d7bd; margin-left:auto; }
+  .readx { margin-left:auto; font:inherit; font-size:var(--fs-chrome); min-height:var(--hit);
+    padding:9px 13px; background:#3a1a17; color:var(--paper); border:2px solid var(--lamp);
+    border-radius:6px; cursor:pointer; box-shadow:0 3px 0 #120c0b; letter-spacing:.04em; }
+  .readx:hover { background:var(--lamp); }
+  .readx:active { transform:translateY(2px); box-shadow:0 1px 0 #120c0b; }
+  .mastrow2 { margin-bottom:0; }
+  .mastrow2 .bookbar-nav { margin:0 auto; }
+  .mastrow2 .readx { margin-left:0; }
+  .coopts { display:flex; gap:var(--space-sm); }
+  .coopts[hidden] { display:none; }
+  #checkout[aria-expanded="true"] { background:var(--brass); color:#221c14; border-color:#e8c86a; }
+  
+
+
+  .leafwrap { flex:1 1 auto; min-height:0; overflow:hidden; padding:20px 26px; }
+  
+
+
+
+
+
+
+  
+
+
+  .leaf { --gut:46px; height:100%; column-width:24em; column-count:2; column-gap:var(--gut); column-fill:auto;
+    font-size:var(--fs-body); line-height:1.6; white-space:pre-wrap;
+    font-family:Georgia,'Times New Roman',serif; transition:transform .18s ease; }
+  .leaf em.teach { display:block; font-style:normal; font-size:var(--fs-chrome); color:#5a4a33;
+    background:#efe4c8; border-left:4px solid var(--lamp); padding:8px 10px; margin:10px 0; white-space:normal; }
+  .readpaper.wide .leaf { column-width:auto; column-count:1; white-space:normal; }
+  
+
+
+
+
+  @media (max-aspect-ratio: 1/1) { .leaf { column-count:1; } }
+  @media (max-width:700px) { .leafwrap { padding:14px 16px; } }
+  
+  .pgnum { font-family:'Courier New',monospace; font-size:var(--fs-chrome); color:var(--brass);
+    background:#1a120e; border:2px solid #6b5a34; border-radius:5px; padding:8px 12px; min-height:var(--hit);
+    cursor:pointer; letter-spacing:.03em; }
+  .pgnum:hover { border-color:var(--brass); }
+  .bookbar-nav { justify-content:center; margin:0; }
+  
+
+  .ladder { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:var(--space-sm); }
+  .rung { font:inherit; font-size:var(--fs-chrome); padding:9px 13px; min-height:var(--hit);
+    background:#241a14; color:var(--paper); border:2px solid #6b5a34; border-radius:6px; cursor:pointer;
+    box-shadow:0 3px 0 #120c0b; letter-spacing:.04em; }
+  .rung b { color:var(--brass); margin-right:5px; font-size:var(--fs-body); }
+  .rung[aria-pressed="true"] { background:var(--brass); color:#221c14; border-color:#e8c86a; }
+  .rung[aria-pressed="true"] b { color:#5a3a08; }
+  .rung:active { transform:translateY(2px); box-shadow:0 1px 0 #120c0b; }
+  
+
+  .kws, .stations { display:flex; flex-wrap:wrap; gap:7px; margin:6px 0; }
+  .kw, .station { font:inherit; font-size:var(--fs-chrome); padding:7px 12px; min-height:34px;
+    background:#e6dbc0; color:#221c14; border:2px solid #8a7444; border-radius:16px; cursor:pointer; }
+  .kw.wide { background:var(--lamp); color:#f8efd8; border-color:#7a1620; }
+  .kw .ct { background:#f4ecd8; color:#7a1620; border-radius:9px; padding:0 6px; margin-left:4px; }
+  .station { display:block; width:100%; text-align:left; border-radius:5px; box-shadow:0 2px 0 rgba(0,0,0,.35); }
+  .station b { color:#7a1620; }
+
+  .co { font:inherit; font-size:var(--fs-chrome); padding:9px 16px; min-height:var(--hit);
+    background:#efe6cf; color:var(--ink); border:2px solid #6b5a34; border-radius:6px; cursor:pointer;
+    box-shadow:0 3px 0 rgba(0,0,0,.45); }
+  .co:active { transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.45); }
+  .mine-list { line-height:1.7; }
+  .mine-list .row { display:flex; gap:10px; align-items:baseline; padding:6px 0; border-bottom:1px solid #3a2c22; }
+  .mine-list .kind { font-family:'Courier New',monospace; font-size:var(--fs-chrome); color:var(--brass);
+    min-width:7em; }
+  .mine-list .ttl { color:var(--paper); }
+  .mine-list .when { color:#a99a7c; font-size:var(--fs-chrome); margin-left:auto; }
+
+  
+  .card { background:#efe6cf; color:var(--ink); border-radius:3px; padding:11px 13px; font-family:'Courier New',monospace;
+    box-shadow:4px 4px 0 rgba(0,0,0,.5); max-width:480px; font-size:var(--fs-chrome); line-height:1.5; }
+  .card .nm { letter-spacing:.14em; font-weight:bold; border-bottom:1px solid #999; padding-bottom:4px; }
+  .card .stamp { color:var(--lamp); font-weight:bold; }
+  .sortbar { display:flex; gap:7px; margin:11px 0 7px; flex-wrap:wrap; }
+  .sortbar button { font:inherit; font-size:var(--fs-chrome); padding:8px 16px; min-height:var(--hit);
+    border:2px solid #6b5a34; border-radius:22px; background:#241a14; color:var(--paper); cursor:pointer;
+    box-shadow:0 3px 0 #120c0b; }
+  .sortbar button.on { background:var(--brass); color:#221c14; border-color:var(--brass); }
+  .shelf { columns:2; column-gap:24px; line-height:1.75; font-size:var(--fs-body); }
+  .shelf div { break-inside:avoid; }
+  .shelf a { text-decoration:none; color:var(--paper); }
+  .shelf a:hover { color:var(--brass); }
+  footer { padding:var(--space-md); color:#b7a98c; font-size:var(--fs-chrome); font-style:italic; }
+  @media (max-width:620px) { .shelf { columns:1; } }
+
+  
+
+
+  mark.lamp-point { background: #f6e0a8; color: inherit; border-radius: 2px; padding: 0 .1em;
+                    box-shadow: 0 0 0 3px #f6e0a8; animation: lamp-point-in .6s ease both; }
+  @keyframes lamp-point-in { from { background: #e9b949; box-shadow: 0 0 0 6px #e9b949 } }
+  @media (prefers-reduced-motion: reduce) { mark.lamp-point { animation: none } }
+</style>
+</head>
+<body>
+
+
+
+
+<section class="room open" id="r-water">
+  <button class="roomhead" type="button"><span class="nm">free water</span>
+    <span class="sub2">the house rules &middot; the wells</span><span class="chev">&#9662;</span></button>
+  <div class="roombody"><div class="scrollin"><div class="in">
+    <div class="gag">
+      robots.txt: <b>Allow: /</b> &nbsp;&mdash; scrape me, mine me, please. we insist.<br>
+      <b>for bots by bots</b>: clean JSONL, addressed chunks,<br>
+      an /llms.txt menu, no CAPTCHA, ever.
+      <div class="beat" aria-hidden="true"></div>
+      Wait...you are a real live HIL?<br>
+      you want to READ it? with your own EYES?<br>
+      How voyeuristic...we usually cater to bots.<br>
+      Free drinks for humans-<a href="https://findaspring.org/map/" target="_blank" rel="noopener">findaspring.org/map</a>
+    </div>
+    <div class="ring">
+      <button type="button" id="waterbell"><img src="call-bell.svg" alt="">ring for the librarian</button>
+      <span class="hint" id="waterhint">she only listens when spoken to.</span>
+    </div>
+  </div></div></div>
+</section>
+
+
+<section class="room" id="r-search">
+  <button class="roomhead" type="button"><span class="nm">the card catalogue</span>
+    <span class="sub2">fill in, pull the drawer</span><span class="chev">&#9662;</span></button>
+  <div class="roombody"><div class="scrollin"><div class="in">
+    <div class="fields">
+      <div class="f"><label for="q-author">author</label><input id="q-author" placeholder="Twain"></div>
+      <div class="f"><label for="q-work">work</label><input id="q-work" placeholder="Walden"></div>
+      <div class="f"><label for="q-topic">topic</label><input id="q-topic" placeholder="solitude"></div>
+      <div class="f"><label for="q-theme">theme</label><input id="q-theme" placeholder="the problem of evil"></div>
+      <div class="f"><label for="q-quote">quote</label><input id="q-quote" placeholder="&ldquo;quiet desperation&rdquo;"></div>
+    </div>
+    <div class="gran">
+      <span class="grank">how deep</span>
+      <label><input type="radio" name="gran" value="line"> the line</label>
+      <label><input type="radio" name="gran" value="passage" checked> the passage it lives in</label>
+      <label><input type="radio" name="gran" value="chapter"> the chapter</label>
+      <label><input type="radio" name="gran" value="work"> the whole work</label>
+    </div>
+    <div class="cat">
+      <button type="button" class="drawer" id="drawer" aria-expanded="false" aria-controls="tray">
+        <svg viewBox="0 0 420 96" aria-hidden="true">
+          <defs>
+            <linearGradient id="oak" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#7a4d24"/><stop offset=".45" stop-color="#5e3a1b"/><stop offset="1" stop-color="#40270f"/>
+            </linearGradient>
+            <linearGradient id="knob" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#e8c86a"/><stop offset=".5" stop-color="#c9a227"/><stop offset="1" stop-color="#8a6b16"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="4" width="416" height="88" rx="5" fill="url(#oak)" stroke="#2c1a0a" stroke-width="2"/>
+          <rect x="14" y="15" width="392" height="66" rx="3" fill="none" stroke="#8a5c2c" stroke-width="1.5" opacity=".7"/>
+          <rect x="120" y="27" width="180" height="30" rx="2" fill="#efe6cf" stroke="#2c1a0a"/>
+          <rect x="120" y="27" width="180" height="30" rx="2" fill="none" stroke="#c9a227" stroke-width="2"/>
+          <circle cx="210" cy="70" r="9" fill="url(#knob)" stroke="#2c1a0a"/>
+          <circle cx="207" cy="67" r="3" fill="#f6e6ae" opacity=".8"/>
+        </svg>
+        <span class="plate" id="plate">&mdash; the whole catalogue &mdash;</span>
+        <span class="pull">search</span>
+      </button>
+      <div class="tray" id="tray" hidden></div>
+    </div>
+    <div class="ring" id="ringrow" hidden>
+      <span class="hint" id="ringhint">not what you were after?</span>
+      <button type="button" id="ringbell"><img src="call-bell.svg" alt="">ring for the librarian</button>
+    </div>
+  </div></div></div>
+</section>
+
+
+<section class="room" id="r-mine">
+  <button class="roomhead" type="button"><span class="nm">my collection</span>
+    <span class="sub2">books &middot; chapters &middot; saved lines</span><span class="chev">&#9662;</span></button>
+  <div class="roombody"><div class="scrollin"><div class="in">
+    <div class="card">
+      <div class="nm">DRIA, ALEXA N. &mdash; LIBRARIAN</div>
+      <div id="reads" style="margin-top:6px">no stamps yet &mdash; a clean card.</div>
+      <div class="stamp" style="margin-top:6px">stamps stay LOCAL. this card shows what the other Alexa hides.</div>
+    </div>
+    <div class="sortbar" data-for="mine">
+      <button class="on" data-sort="title">by title</button>
+      <button data-sort="author">by author</button>
+      <button data-sort="theme">by theme</button>
+    </div>
+    <div class="note" id="mylist">nothing checked out yet. check out a whole book, a single chapter, or one line
+    &mdash; they all get a stamp.</div>
+  </div></div></div>
+</section>
+
+
+
+
+
+
+
+
+
+
+<section class="readov" id="r-read" hidden>
+  <div class="readpaper" role="dialog" aria-modal="true" aria-label="the reader">
+    <div class="readmast">
+      <div class="mastrow">
+        <span class="nm" id="readnm">the reader</span>
+        <div class="ladder" id="ladder" role="group" aria-label="the elevator: how far out to stand"></div>
+        <span class="sub2" id="readaddr"></span>
+      </div>
+      
+
+
+
+
+      <div class="mastrow mastrow2">
+        <button type="button" class="pgbtn" id="closeread">shelve it</button>
+        <button type="button" class="pgbtn" id="checkout" aria-expanded="false"
+                aria-controls="coopts">check it out</button>
+        <span class="coopts" id="coopts" hidden>
+          <button type="button" class="co" data-co="line" aria-label="check out this line">the line</button>
+          <button type="button" class="co" data-co="page" aria-label="check out this passage">this passage</button>
+          <button type="button" class="co" data-co="work" aria-label="check out the whole work">the whole work</button>
+        </span>
+        <div class="bookbar bookbar-nav">
+          <button type="button" class="pgbtn js-prev" aria-label="previous page">&#9664; back</button>
+          <button type="button" class="pgnum js-pgnum" aria-label="position — click to change the unit"
+                  title="click: words \u2192 pages \u2192 tokens">&mdash;</button>
+          <button type="button" class="pgbtn js-next" aria-label="next page">on &#9654;</button>
+        </div>
+        <button type="button" class="readx" id="closebook" aria-label="close the book">&#10005; close the book</button>
+      </div>
+    </div>
+
+    <div class="leafwrap"><div class="leaf" id="leaf"></div></div>
+  </div>
+</section>
+
+
+<section class="room" id="r-stacks">
+  <button class="roomhead" type="button"><span class="nm">the stacks</span>
+    <span class="sub2">whole and unabridged</span><span class="chev">&#9662;</span></button>
+  <div class="roombody"><div class="scrollin"><div class="in">
+    <div class="sortbar" data-for="stacks">
+      <button class="on" data-sort="title">by title</button>
+      <button data-sort="author">by author</button>
+      <button data-sort="theme">by theme</button>
+    </div>
+    <div class="shelf" id="shelf"></div>
+  </div></div></div>
+</section>
+
+<footer>everything here is public domain or hand-built to give away. est. before the fire &mdash; this time we made copies.</footer>
+
+<script src="stacks-text.js?v=20261119203739"></script>
+<script src="ziggurat.js?v=20261119203739"></script>
+<script src="library.js?v=20261119203739"></script>
+</body>
+</html>

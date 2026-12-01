@@ -1,0 +1,24 @@
+{
+ "cards": [
+  "spa",
+  "exercise",
+  "food",
+  "sleep"
+ ],
+ "files": [
+  "cards/dashboards/dashboards.css",
+  "cards/dashboards/wellness-import.css",
+  "cards/dashboards/dashboards-data.js",
+  "cards/dashboards/dashboards.js",
+  "cards/dashboards/wellness-import.js",
+  "cards/dashboards/clip-health-report.js",
+  "cards/dashboards/food-tools.js",
+  "cards/dashboards/wellness-tools.js",
+  "shell/oz-app-food.js",
+  "shell/oz-app-well.js"
+ ],
+ "needs": {
+  "cards": []
+ },
+ "lane": "port"
+}

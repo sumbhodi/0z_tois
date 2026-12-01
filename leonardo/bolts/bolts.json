@@ -1,0 +1,16 @@
+{
+ "bolts": [
+  {
+   "name": "oz-thumbs",
+   "dir": "thumbs",
+   "port": 7990,
+   "what": "a path in, a cached 240 px thumbnail out (Leo's thumb_path, lifted)"
+  },
+  {
+   "name": "oz-seq",
+   "dir": "seq",
+   "port": 8074,
+   "what": "PAWS's sequencer: the engine (play, record, bounce, .mid in and out, MIDI in) and the bots' doors, LIFTED from paws/src-tauri (seq.rs, doors.rs); a seat's port is 9074 (OZ_SEQ_PORT)"
+  }
+ ]
+}
