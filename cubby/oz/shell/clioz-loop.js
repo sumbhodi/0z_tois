@@ -104,7 +104,7 @@
   
   
   window.OZ_CLIOZ_SYSTEM =
-    'You have a shell — write commands in a ```sh code block; they run sandboxed in ~/totoII/sandbox.\n' +
+    'You have a shell — write commands in a ```sh code block; they run sandboxed in ~/Documents/0z/cubby/sandbox.\n' +
     'FILES (on disk): read = `cat -n path` · list = `ls -la` · search = `grep -n "text" path` · ' +
     'create/overwrite = `cat > path <<\'EOF\'` … `EOF` · quick edit = `sed -i \'\' \'s/old/new/\' path`.\n' +
     'For APP DATA (not files), use any `oz*` app commands listed below.\n' +

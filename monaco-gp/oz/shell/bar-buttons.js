@@ -83,6 +83,7 @@
   'use strict'
 
   var GREEN_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'
+  window.OZ_BLESS_SVG = GREEN_SVG   
 
   
   var pending = {}   
@@ -308,7 +309,41 @@
       refresh(bot)
     } catch (_) {}
   }
-  function scan() { try { document.querySelectorAll('.agent-bar').forEach(mkBless) } catch (_) {} }
+  
+  
+  
+  
+  function watchOn(bot) { try { return localStorage.getItem('toto_bot_' + bot + '_watch') === '1' } catch (_) { return false } }
+  function paintWatch(w, bot) {
+    var on = watchOn(bot)
+    w.setAttribute('aria-pressed', String(on)); w.classList.toggle('on', on)
+    w.title = on ? '👁 watch it work: ON. Any card ' + bot + ' touches opens and comes to the front. Press to turn off.' : '👁 watch it work: off. ' + bot + ' works without opening or unfolding a card. Press to watch.'
+    w.setAttribute('aria-label', 'watch ' + bot + ' work: ' + (on ? 'on' : 'off'))
+  }
+  function mkWatch(bar) {
+    try {
+      if (!bar || bar._watchWired || !bar.classList || !bar.classList.contains('agent-bar')) return
+      var head = bar.querySelector('.ab-head'), bot = bar.dataset && bar.dataset.agent
+      if (!head || !bot) return
+      bar._watchWired = true
+      var w = document.createElement('button'); w.type = 'button'; w.className = 'ab-watch'; w.textContent = '👁'
+      w.addEventListener('mousedown', function (e) { e.stopPropagation() })
+      w.addEventListener('click', function (e) { e.stopPropagation(); var on = !watchOn(bot)
+        if (window.ozSwitchFlip) window.ozSwitchFlip('watch', bot, on); else { try { localStorage.setItem('toto_bot_' + bot + '_watch', on ? '1' : '0') } catch (_) {} }
+        paintWatch(w, bot) })
+      
+      
+      w.dataset.bot = bot
+      if (!window._ozWatchHeard) { window._ozWatchHeard = true
+        window.addEventListener('oz-switch', function (ev) { var d = ev.detail; if (!d || d.kind !== 'watch') return
+          document.querySelectorAll('.ab-watch').forEach(function (b) { if (b.dataset.bot === d.bot) paintWatch(b, d.bot) }) }) }
+      var bless = head.querySelector('.ab-bless'), jewels = head.querySelector('.card-jewels')
+      if (bless) head.insertBefore(w, bless); else if (jewels) head.insertBefore(w, jewels); else head.appendChild(w)
+      paintWatch(w, bot)
+    } catch (_) {}
+  }
+  
+  function scan() { try { document.querySelectorAll('.agent-bar').forEach(function (b) { mkBless(b); mkWatch(b) }) } catch (_) {} }
 
   if (document.readyState !== 'loading') scan(); else document.addEventListener('DOMContentLoaded', scan)
   try { new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true }) } catch (_) {}

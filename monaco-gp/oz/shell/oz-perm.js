@@ -175,7 +175,12 @@
   
   
   
-  var CEIL = { toto: 'god', coder: 'god' }   
+  
+  
+  
+  
+  
+  var CEIL = { toto: 'god', coder: 'god', squiggy: 'god' }
   
   
   

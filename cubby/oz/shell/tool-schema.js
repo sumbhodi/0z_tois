@@ -193,12 +193,15 @@
       input_schema: { type: 'object', properties: { agent: { type: 'string', enum: who, description: 'which bot to consult' }, brief: { type: 'string', description: 'what you need from it, in a few lines' } }, required: ['agent', 'brief'] } }
   }
 
+  
+  function gateOff(key) { if (!key) return false; try { return (W.localStorage || localStorage).getItem(key) === '0' } catch (_) { return false } }
   function held(agentId) {
     var tools = (W && W.TOOLKITS && W.TOOLKITS.tools) || {}, a = (W && W.AGENT_DATA && W.AGENT_DATA[agentId]) || {}
     var granted = a.tools || [], nav = a.nav || []
     return Object.keys(tools).filter(function (t) {
       return tools[t] && (granted.indexOf(t) > -1 || nav.indexOf(tools[t].card) > -1)                 
         && !(W.WS_BURNED && W.WS_BURNED.is(agentId, t))
+        && !gateOff(tools[t].gate)                                                                     
         && (W.TOOL_USE || {})[t] && (W.TOOL_USE[t]).run && NAME_OK.test(t)                           
     }).sort()
   }
@@ -271,7 +274,15 @@
     var u = ((W && W.TOOL_USE) || {})[name]; return (u && u.part) || ''
   }
   function openSet(agentId) {
-    var core = ((W && W.AGENT_DATA && W.AGENT_DATA[agentId]) || {}).open_boxes
+    
+    
+    
+    
+    
+    
+    
+    var rec = (W && W.AGENT_DATA && W.AGENT_DATA[agentId]) || {}, core = rec.open_boxes
+    if (Array.isArray(rec.open_boxes_local)) { try { var pp = W.pickProvider ? W.pickProvider(agentId) : null; if (pp && pp.id === 'local') core = rec.open_boxes_local } catch (_) {} }
     return Array.isArray(core) ? core.concat(boxesOpened(agentId)) : null
   }
   function boxed(agentId, list) {

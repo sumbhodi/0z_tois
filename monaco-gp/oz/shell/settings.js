@@ -221,7 +221,7 @@
       memory: () => ['memory', 'memories · reset to the seed · add a memory'],
       more: () => ['more', 'everything else this bot’s gear keeps'],
       picture: () => [name + '’s picture', get('toto_bot_' + a + '_face') ? 'a face is set · album · + · ✕' : 'no face yet: the skin’s art stands in · album · +'],
-      work: () => ['her work', 'what the gallery holds for ' + name],
+      work: () => ['their work', 'what the gallery holds for ' + name],
       reset: () => ['reset', name + '’s chart back to the seed · press twice'],
     }
     const close = panel.querySelector('.ls-close-row')
@@ -364,7 +364,7 @@
     
     { id: 'who',    ico: '👤', bars: ['picture', 'profile'],      hint: 'picture · name · pronouns · persona · backstory' },
     { id: 'brain',  ico: '💡', bars: ['voice', 'mind'],           hint: 'model · voice · reach & mind' },
-    { id: 'memory', ico: '📚', bars: ['memory', 'work'],          hint: 'her memory · her work' },
+    { id: 'memory', ico: '📚', bars: ['memory', 'work'],          hint: 'their memory · their work' },
     { id: 'more',   ico: '⋯',  bars: ['look', 'more', 'reset'],   hint: 'skin (the hat) · everything else · reset' },
   ]
   function gearButtons(panel, a, name, into, close) {
@@ -564,7 +564,7 @@
       + row('robots', 'the rules check', 'robots.txt first — a page the site asks bots to skip stays skipped; we answer to a higher authority')
       + row('eyesFirst', 'eyes first', 'a seeing bot gets the rendered page and its picture (the crawl rung with a shot)')
       + row('ally', 'the a11y rung', 'a plain fetch read clean by trafilatura on the local server — deterministic, no middleman; first for blind bots')
-      + row('crawl', 'the crawl rung', 'real Chromium at 127.0.0.1:11235 — start it: ~/Local/crawl4ai/server.sh')
+      + row('crawl', 'the crawl rung', 'real Chromium at 127.0.0.1:11235 — it is not part of this beta')
       + `<div class="ls-skillnote">the paste ask has no switch — the human rung always answers. <b>the bouncer's verdicts</b>, one each:</div>`
       + row('bouncer.challenge', 'challenge', 'prove-you-are-human pages', 1)
       + row('bouncer.paywall', 'paywall', "including the page's own declaration", 1)
@@ -691,7 +691,7 @@
     u = u || ''
     const on = get('toto_bot_' + a + '_watch') === '1'
     const note = on ? 'on: any card it touches opens and comes to the front, so you watch it work.' : 'off: it works without opening, unfolding or fronting a card. a folded or closed card stays that way.'
-    return `<div class="ls-row" style="align-items:center;margin-top:10px"><span class="ls-label" style="flex:1 1 auto;font-weight:400" id="oz-watch-note-${esc(a)}${u}">👁 watch it work <span style="opacity:.65">· ${esc(a)} only · ${note}</span></span><button type="button" data-watch="${esc(a)}" data-u="${u}" aria-label="watch it work, ${esc(a)} only" aria-pressed="${on ? 'true' : 'false'}" aria-describedby="oz-watch-note-${esc(a)}${u}" style="font-size:1.05em;padding:6px 14px;min-height:44px;min-width:44px;border-radius:999px;cursor:pointer">👁 ${on ? 'on' : 'off'}</button></div>`
+    return `<div class="ls-row" style="align-items:center;margin-top:10px"><span class="ls-label" style="flex:1 1 auto;font-weight:400" id="oz-watch-note-${esc(a)}${u}">👁 watch it work <span style="opacity:.65">· ${esc(a)} only · ${note}</span></span><button type="button" data-watch="${esc(a)}" data-u="${u}" aria-label="watch it work, ${esc(a)} only" aria-pressed="${on ? 'true' : 'false'}" aria-describedby="oz-watch-note-${esc(a)}${u}" style="font-size:1.05em;padding:6px 14px;min-height:var(--hit);min-width:var(--hit);border-radius:999px;cursor:pointer">👁 ${on ? 'on' : 'off'}</button></div>`
   }
   
   
@@ -706,7 +706,7 @@
     
     const on = window.ozLocalOff === true || get('toto_eyes_cloud_' + a) === '1', key = !!get('toto_gemini_key')
     const note = on ? (key ? 'Gemini Flash-Lite, your Gemini key: ≈$0.006 a look at most, ~2 s. the page and its files go to Google.' : 'Gemini Flash-Lite, but no Gemini key is saved (⚙ keys): the eyes stay off until one is.') : 'local gemma on this Mac: free, nothing leaves it. needs yocal running.'
-    return `<div class="ls-row" style="align-items:center;margin-top:10px"><span class="ls-label" style="flex:1 1 auto;font-weight:400" id="oz-eyes-note-${esc(a)}${u}">👓 eyes <span style="opacity:.65">· ${esc(a)} only · ${note}</span></span>${window.ozLocalOff === true ? '' : `<button type="button" data-eyes="${esc(a)}" data-u="${u}" aria-label="eyes, ${esc(a)} only: ${on ? 'Gemini Flash-Lite, cloud' : 'local gemma'}. press to switch" aria-pressed="${on ? 'true' : 'false'}" aria-describedby="oz-eyes-note-${esc(a)}${u}" style="font-size:1.05em;padding:6px 14px;min-height:44px;min-width:44px;border-radius:999px;cursor:pointer">👓 ${on ? 'Flash-Lite' : 'local'}</button>`}</div>`
+    return `<div class="ls-row" style="align-items:center;margin-top:10px"><span class="ls-label" style="flex:1 1 auto;font-weight:400" id="oz-eyes-note-${esc(a)}${u}">👓 eyes <span style="opacity:.65">· ${esc(a)} only · ${note}</span></span>${window.ozLocalOff === true ? '' : `<button type="button" data-eyes="${esc(a)}" data-u="${u}" aria-label="eyes, ${esc(a)} only: ${on ? 'Gemini Flash-Lite, cloud' : 'local gemma'}. press to switch" aria-pressed="${on ? 'true' : 'false'}" aria-describedby="oz-eyes-note-${esc(a)}${u}" style="font-size:1.05em;padding:6px 14px;min-height:var(--hit);min-width:var(--hit);border-radius:999px;cursor:pointer">👓 ${on ? 'Flash-Lite' : 'local'}</button>`}</div>`
   }
   
   
@@ -774,9 +774,16 @@
     })
     ;(root || document).querySelectorAll('button[data-super-goalie], button[data-brain], button[data-think], button[data-watch], button[data-eyes]').forEach(el => {   
       if (el.dataset.wired) return; el.dataset.wired = '1'
-      el.addEventListener('click', () => {
-        const kind = swKind(el), a = swBot(el), K = SW[kind], on = el.getAttribute('aria-pressed') !== 'true', mine = el.dataset.u
+      
+      
+      
+      el.addEventListener('click', () => flip(swKind(el), swBot(el), el.getAttribute('aria-pressed') !== 'true', el.dataset.u))
+    })
+  }
+  function flip(kind, a, on, mine) {
+        const K = SW[kind]; if (!K) return
         set(K.key(a), on ? '1' : '0')
+        try { window.dispatchEvent(new CustomEvent('oz-switch', { detail: { kind, bot: a, on } })) } catch (_) {}
         let again = null
         document.querySelectorAll(K.sel).forEach(b => {   
           if (swBot(b) !== a) return
@@ -785,9 +792,8 @@
           row.replaceWith(fresh); if (b.dataset.u === mine) again = fresh.querySelector(K.sel)
         })
         wireSwitches(document); if (again) again.focus()
-      })
-    })
   }
+  window.ozSwitchFlip = (kind, a, on) => flip(kind, a, on, '')   
   function renderBot(panel, a) {
     const d = (window.AGENT_DATA && window.AGENT_DATA[a]) || {}
     panel.innerHTML =
@@ -821,7 +827,7 @@
       const b = document.createElement('button')
       b.className = 'tt-folder-btn'
       b.textContent = '🗂 open the trips folder — every adventure is files; the trash is undo'
-      b.style.cssText = 'display:block;width:100%;min-height:44px;margin-top:10px;padding:8px 12px;'
+      b.style.cssText = 'display:block;width:100%;min-height:var(--hit);margin-top:10px;padding:8px 12px;'
         + 'background:#171b22;color:#ffd27a;border:1px solid #3a4250;border-radius:8px;'
         + 'box-shadow:0 3px 0 rgba(0,0,0,.55);font-family:inherit;font-size:inherit;font-weight:bold;cursor:pointer'
       b.addEventListener('click', () => window.TT_REVEAL())

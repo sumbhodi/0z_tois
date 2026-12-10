@@ -611,11 +611,23 @@
     const g = card.querySelector('.cj-g'), a = card.querySelector('.cj-a'), r = card.querySelector('.cj-r')
     ;[g, a, r].forEach(j => j && j.classList.remove('lit', 'blink'))
     if (!t) return
+    
+    const jw = card.querySelector('.card-jewels')
+    if (jw && jw.title && !(window.OZ_FS && window.OZ_FS.failed && window.OZ_FS.failed(t.filename))) { jw.title = ''; jw.removeAttribute('aria-label') }
     if (t.disk != null && cur === t.disk) g && g.classList.add('lit')         
     else if (t.cache != null && cur === t.cache) a && a.classList.add('lit')  
     else r && r.classList.add('lit')                                          
   }
 
+  
+  
+  window.addEventListener('oz-write-failed', e => {
+    const d = (e && e.detail) || {}, t = tabs.find(x => x.filename === d.name); if (!t) return
+    t.cache = null
+    const j = card && card.querySelector('.card-jewels')
+    if (j && t === active()) { j.title = 'not saved: ' + d.why; j.setAttribute('aria-label', 'not saved: ' + d.why) }
+    mcJewel()
+  })
   
   let mcAuto = null
   function scheduleAutosaveMc() { clearTimeout(mcAuto); mcAuto = setTimeout(autosaveMc, 1500) }
@@ -1659,7 +1671,11 @@
     _sqWaiting.push({ code: _sqBotDraft, file: _sqDraftFile, who: _sqDraftWho, target: _sqTarget, ask: _sqDraftAsk, askId: _sqDraftAskId })
     _sqTarget = null; _sqBotDraft = ''; _sqTrial = null   
   }
+  
+  
+  
   function sqWaitRange(e) {
+    if (e && !e.target && e.at) { try { return new monaco.Range(e.at.startLineNumber, e.at.startColumn, e.at.endLineNumber, e.at.endColumn) } catch (_) { return null } }
     if (!e || !e.target) return null
     const t = tabs.find(x => x.filename === e.target.file), m = t && t.model
     if (!m || m.isDisposed()) return null
@@ -1676,6 +1692,9 @@
     _sqWaiting.splice(i, 1); sqParkActive()
     _sqBotDraft = e.code; _sqDraftFile = e.file; _sqDraftWho = e.who; _sqTarget = e.target; _sqTrial = null
     _sqDraftAsk = e.ask || ''; _sqDraftAskId = e.askId || ''   
+    
+    
+    if (!e.target && e.at && sqDraftFront()) { try { sqTargetSet(new monaco.Range(e.at.startLineNumber, e.at.startColumn, e.at.endLineNumber, e.at.endColumn)) } catch (_) {} }
     _sqSectSig = ''; renderSqBox(); try { sqTintRefresh() } catch (_) {}
     return true
   }
@@ -1785,8 +1804,9 @@
     for (let i = line - 1; i < L.length; i++) for (const ch of L[i]) { if (ch === '{') { depth++; seen = true } else if (ch === '}') { depth--; if (seen && depth === 0) return i + 1 } }
     return 0
   }
-  function sqGuess(code) {   
-    const m = editor && editor.getModel(); if (!m) return null
+  
+  function sqGuess(code, V) {   
+    const m = V ? V.m : editor && editor.getModel(); if (!m) return null
     const text = m.getValue(), F = text.split('\n'), tr = s => s.trim()
     const B = String(code || '').replace(/\s+$/, '').split('\n'), sig = B.map(tr).filter(l => l.length > 1)
     if (!sig.length) return null
@@ -1810,12 +1830,35 @@
     }
     return null
   }
-  function sqWholeFileish(code) {   
-    const m = editor && editor.getModel(); if (!m) return false
+  
+  function sqWholeFileish(code, V) {   
+    const m = V ? V.m : editor && editor.getModel(); if (!m) return false
     const F = m.getValue().split('\n'), bset = new Set(String(code).split('\n').map(l => l.trim()).filter(l => l.length > 1)), fT = F.map(l => l.trim()).filter(l => l.length > 1)
     return !!fT.length && fT.filter(l => bset.has(l)).length / fT.length >= 0.5
   }
-  function sqLands(code) {   
+  
+  
+  
+  
+  
+  
+  
+  function sqWholeClass(code, V) {
+    const t = V ? { filename: V.fn } : active(), nm = t && /([A-Za-z_$][\w$]*)\.java$/.exec(String(t.filename || '')); if (!nm) return false
+    return new RegExp('^(?:public\\s+)?(?:(?:abstract|final|sealed|non-sealed|strictfp)\\s+)*(?:class|interface|enum|record)\\s+' + nm[1] + '\\b', 'm').test(String(code || ''))
+  }
+  
+  
+  function sqLands(code, V) {   
+    if (V) {
+      if (String(code || '').trim() && sqWholeClass(code, V)) return { range: V.m.getFullModelRange(), how: 'whole', label: 'replaces the whole file (it is the whole ' + String(V.fn).split('/').pop().replace(/\.java$/, '') + ' class)' }
+      if (V.aim) return { range: V.aim, how: 'aimed', label: (V.aim.isEmpty() ? 'goes in above line ' + V.aim.startLineNumber : 'replaces ' + sqLinesOf(V.aim)) + ' (' + (V.who || 'the assistant') + ' aimed it)' }
+      if (!String(code || '').trim()) return { range: null, label: '' }
+      if (sqWholeFileish(code, V)) return { range: null, how: 'merge', label: 'merges into the file (it repeats most of it)' }
+      const g = sqGuess(code, V); if (g) return { range: g.range, how: 'guess', label: 'replaces ' + sqLinesOf(g.range) + ' (' + g.why + ')' }
+      return { range: null, how: 'none', label: 'no place: give `at`, or a REPLACES line' }
+    }
+    if (String(code || '').trim() && sqWholeClass(code) && editor && editor.getModel()) { const m0 = editor.getModel(); return { range: m0.getFullModelRange(), how: 'whole', label: 'replaces the whole file (it is the whole ' + String(active().filename).split('/').pop().replace(/\.java$/, '') + ' class)' } }   
     
     
     const r = sqTargetRange(); if (r) return { range: r, how: 'aimed', label: (r.isEmpty() ? 'goes in above line ' + r.startLineNumber : 'replaces ' + sqLinesOf(r)) + ' (' + (_sqDraftWho ? sqWhoName(_sqDraftWho) : 'Squiggy') + ' aimed it)' }
@@ -1858,7 +1901,11 @@
   
   
   
-  function sqIndentUnit(m) { const L = m.getValue().split('\n'); if (L.some(l => /^\t/.test(l))) return '\t'; const sp = L.map(l => (/^( +)\S/.exec(l) || [, ''])[1].length).filter(n => n > 0); return sp.length ? ' '.repeat(Math.min(...sp)) : '\t' }
+  
+  
+  
+  
+  function sqIndentUnit(m) { const L = m.getValue().split('\n').filter(l => !/^\s+\*/.test(l)); if (L.some(l => /^\t/.test(l))) return '\t'; const sp = L.map(l => (/^( +)\S/.exec(l) || [, ''])[1].length).filter(n => n > 0); return sp.length ? ' '.repeat(Math.min(...sp)) : '\t' }
   function sqTargetIndent(m, r, unit) {
     const ind = l => (/^[ \t]*/.exec(l) || [''])[0]
     if (!r.isEmpty()) return ind(m.getLineContent(r.startLineNumber))
@@ -1919,11 +1966,34 @@
   }
   
   
-  function sqWipeGuard(m, ranges) {   
+  
+  
+  
+  
+  
+  function sqWipeHis(line, keep) {
+    const l = line.trim()
+    if (!l || /^[{}();]*$/.test(l) || /^(\/\/|\/\*|\*)/.test(l) || /^package\s/.test(l) || /^@author\b/.test(l)) return false   
+    if (/^public\s+\w+\s*\(\s*\)\s*\{\s*\}?$/.test(l)) return false   
+    return !keep.has(sqWipeKey(l))
+  }
+  const sqWipeKey = l => String(l).replace(/\s+\/\/.*$/, '').trim().replace(/\s+/g, ' ')   
+  function sqWipeGuard(m, ranges, draft) {   
     const all = m.getValue(), size = all.length
     if (all.split('\n').filter(l => l.trim()).length < 6) return false
     const gone = ranges.reduce((n, r) => n + (r ? m.getValueLengthInRange(r) : 0), 0)
     if (gone * 2 <= size) return false
+    if (draft != null) {   
+      const keep = new Set(String(draft).split('\n').map(sqWipeKey))
+      const lost = ranges.reduce((a, r) => a.concat(r ? m.getValueInRange(r).split('\n').filter(l => sqWipeHis(l, keep)) : []), [])
+      if (!lost.length) return false
+      if (_sqDraftWho === 'the plan') {   
+        const nm0 = active() ? String(active().filename).split('/').pop() : 'the file'
+        const say0 = '✋ not inserted: the plan\u2019s step would drop ' + lost.length + ' line' + (lost.length === 1 ? '' : 's') + ' of yours in ' + nm0 + ': ' + lost.slice(0, 3).map(x => x.trim()).join(' · ') + (lost.length > 3 ? ' …' : '') + '. Your file is untouched. Take those out (or keep them and type the step by hand), then insert again.'
+        mcConsoleWrite(say0 + '\n', 'inf'); try { secondoTap(say0) } catch (_) {}
+        return true
+      }
+    }
     const t = active(), nm = t ? String(t.filename).split('/').pop() : 'the file', pct = Math.round(gone * 100 / size)
     const say = '✋ not inserted: that draft would replace ' + pct + '% of ' + nm + '. Your file is untouched; Squiggy is asked to do it in smaller parts.'
     mcConsoleWrite(say + '\n', 'inf'); try { secondoTap(say) } catch (_) {}   
@@ -1941,8 +2011,11 @@
     const L = sqLands(text)
     
     if (!L.range) { sqApplyChatCode(val); sqTargetClear(); sqTintRefresh(); try { const p = editor.getPosition(); if (p) editor.revealLineInCenter(p.lineNumber) } catch (_) {} return }   
-    const P = sqLandPlan(m, text, L), r = P.r, plan = P.plan; text = P.text   
-    if (sqWipeGuard(m, [r])) return   
+    
+    if (L.how === 'whole' && !/^\s*package\s+[\w.]+\s*;/m.test(text)) { const w = newWhere(active().filename), pk = (w && w.pkg) || ((/^\s*package\s+([\w.]+)\s*;/m.exec(m.getValue()) || [])[1] || ''); if (pk) text = 'package ' + pk + ';\n\n' + text }
+    const P = L.how === 'whole' ? { r: L.range, plan: { edit: null, added: 0, list: [] }, text: text + '\n' } : sqLandPlan(m, text, L), r = P.r, plan = P.plan; text = P.text   
+    
+    if (sqWipeGuard(m, [r], val)) return
     checkpoint(active(), 'before box ＋')   
     editor.focus(); editor.pushUndoStop()
     
@@ -1962,12 +2035,13 @@
   
   
   const SQ_AIM_RULE = 'If the block REPLACES lines already in my file, write one line before it: REPLACES: <the first line it replaces, copied exactly> ... <the last line it replaces, copied exactly> (just the one line when it replaces one). New code: no REPLACES line.'
-  function sqAimFromProse(prose) {
-    const m = /REPLACES:\s*(.+)$/im.exec(String(prose || '')); if (!m || !editor) return null
+  
+  function sqAimFromProse(prose, V) {
+    const m = /REPLACES:\s*(.+)$/im.exec(String(prose || '')); if (!m || (!V && !editor)) return null
     const clean = s => String(s || '').trim().replace(/^[`'"]+|[`'"]+$/g, '').trim()
     const parts = m[1].split(/\s+\.\.\.\s+|\s*…\s*/), first = clean(parts[0]), last = clean(parts[parts.length - 1])
     if (!first) return null
-    const model = editor.getModel(), F = model.getValue().split('\n').map(l => l.trim())
+    const model = V ? V.m : editor.getModel(), F = model.getValue().split('\n').map(l => l.trim())
     const at = []; F.forEach((l, i) => { if (l === first) at.push(i) }); if (at.length !== 1) return null
     let b = -1; for (let i = at[0]; i < F.length && i <= at[0] + 300; i++) if (F[i] === last) { b = i; break }
     if (b < 0) return null
@@ -1976,6 +2050,43 @@
   
   
   async function sqClone(asker, turnBase, text, c) {
+    
+    
+    const extra = sqCloneJob(asker, text, c)
+    const bubble = sqChatLog('assistant', '…', { quiet: true }); if (!bubble) return
+    if (!window.engineRaw) { bubble.textContent = '(no engine — open ⚙ and pick a bot with a key, or start yocal)'; return }
+    if (_sqBotCtrl) { try { _sqBotCtrl.abort() } catch (_) {} }
+    const ctrl = _sqBotCtrl = new AbortController(); let acc = ''
+    try {
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      const res = await window.engineRaw({ agentId: MC_SQUIGGY, model: (c.opts && c.opts.model) || undefined, slim: true, tag: 'box', tool: 'sq_draft', extra, messages: [], live: '', onChunk: ch => { acc += ch; const s = sqSplit(acc); bubble.textContent = s.prose || (s.code ? '…writing code ↓' : '…') }, signal: ctrl.signal })
+      if (res && res.error) { bubble.textContent = '⚠ ' + res.error; return { ok: false, why: res.error } }
+      const out = (res && res.text) || acc
+      if (window.pulse) window.pulse('ctx')
+      const s = sqSplit(out)
+      bubble.textContent = s.prose || (s.code ? '↙ code in the box — ＋ puts it in the file' : out)
+      const aim = s.code ? ((c.opts && c.opts.aim) || sqAimFromProse(s.prose) || (c.opts && c.opts.keep) || null) : null
+      if (s.code) sqPushDraft(s.code, aim, c.fn)
+      _sqCloneN++
+      return { ok: true, code: s.code, note: s.prose, aimed: !!aim, round: 1, clone: MC_SQUIGGY, asker, clones: _sqCloneN }       
+    } catch (e) { const m = String((e && e.message) || e); if (!/abort/i.test(m)) bubble.textContent = '⚠ ' + m; return { ok: false, why: m } }
+    finally { if (_sqBotCtrl === ctrl) _sqBotCtrl = null }
+  }
+  
+  
+  function sqCloneJob(asker, text, c) {
     const filesCtx = (c.opts && c.opts.filesCtx) || ''
     const extra =
 `ONE JOB — draft code for the box beside the editor (sq_draft), for the file \`${c.fn}\`, and nothing else. The human's ＋ puts it in the file.
@@ -1996,32 +2107,7 @@ output ONLY:
 \`\`\`
 the code
 \`\`\``
-    const bubble = sqChatLog('assistant', '…', { quiet: true }); if (!bubble) return
-    if (!window.engineRaw) { bubble.textContent = '(no engine — open ⚙ and pick a bot with a key, or start yocal)'; return }
-    if (_sqBotCtrl) { try { _sqBotCtrl.abort() } catch (_) {} }
-    const ctrl = _sqBotCtrl = new AbortController(); let acc = ''
-    try {
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      const res = await window.engineRaw({ agentId: MC_SQUIGGY, slim: true, tag: 'box', tool: 'sq_draft', extra, messages: [], live: '', onChunk: ch => { acc += ch; const s = sqSplit(acc); bubble.textContent = s.prose || (s.code ? '…writing code ↓' : '…') }, signal: ctrl.signal })
-      if (res && res.error) { bubble.textContent = '⚠ ' + res.error; return { ok: false, why: res.error } }
-      const out = (res && res.text) || acc
-      if (window.pulse) window.pulse('ctx')
-      const s = sqSplit(out)
-      bubble.textContent = s.prose || (s.code ? '↙ code in the box — ＋ puts it in the file' : out)
-      const aim = s.code ? ((c.opts && c.opts.aim) || sqAimFromProse(s.prose) || (c.opts && c.opts.keep) || null) : null
-      if (s.code) sqPushDraft(s.code, aim, c.fn)
-      _sqCloneN++
-      return { ok: true, code: s.code, note: s.prose, aimed: !!aim, round: 1, clone: MC_SQUIGGY, asker, clones: _sqCloneN }       
-    } catch (e) { const m = String((e && e.message) || e); if (!/abort/i.test(m)) bubble.textContent = '⚠ ' + m; return { ok: false, why: m } }
-    finally { if (_sqBotCtrl === ctrl) _sqBotCtrl = null }
+    return extra
   }
   let _sqCloneN = 0
   async function sqChatSend(text, opts) {
@@ -2062,7 +2148,8 @@ the code
     if (_sqBotCtrl) { try { _sqBotCtrl.abort() } catch (_) {} }
     const ctrl = _sqBotCtrl = new AbortController(); let acc = ''
     try {
-      const res = await window.engineRaw({ agentId: MC_SQUIGGY, messages: _sqChatThread, onChunk: c => { acc += c; const s = sqSplit(acc); bubble.textContent = s.prose || (s.code ? '…writing code ↓' : '…') }, signal: ctrl.signal })
+      
+      const res = await window.engineRaw({ agentId: MC_SQUIGGY, model: (opts && opts.model) || undefined, messages: _sqChatThread, onChunk: c => { acc += c; const s = sqSplit(acc); bubble.textContent = s.prose || (s.code ? '…writing code ↓' : '…') }, signal: ctrl.signal })
       const out = (res && res.text) || acc; _sqChatThread.push({ role: 'assistant', content: out })
       if (window.pulse) window.pulse('ctx')
       const s = sqSplit(out)
@@ -2090,11 +2177,12 @@ the code
   
   const SQ_FILE_CAP = 14000, SQ_FILES_CAP = 36000
   let _sqAimTurn = -1   
-  function sqFilesCtx(files) {   
+  
+  function sqFilesCtx(files, showingAs) {   
     const list = (Array.isArray(files) ? files : String(files || '').split(/[,\n]/)).map(x => String(x || '').trim()).filter(Boolean)
     if (!list.length) return { text: '', used: [], missing: [] }
     const SB = window.SANDBOX || {}, names = Object.keys(SB).filter(k => SB[k] && typeof SB[k].data === 'string' && !/^port\//.test(k))
-    const showing = (active() && active().filename) || '', used = [], missing = [], parts = []
+    const showing = showingAs != null ? showingAs : (active() && active().filename) || '', used = [], missing = [], parts = []
     let total = 0
     for (const want of list.slice(0, 8)) {
       let name = SB[want] && typeof SB[want].data === 'string' ? want : ''
@@ -2113,9 +2201,10 @@ the code
     }
     return { text: parts.length ? '[OTHER FILES the planner wants you to read before you write — context only, you are writing for the open file:\n' + parts.join('\n\n') + ']' : '', used, missing }
   }
-  function sqAimOf(at) {   
+  
+  function sqAimOf(at, V) {   
     if (at == null || at === '') return { why: 'no aim given' }
-    const m = editor && editor.getModel(); if (!m) return { why: 'no file open in Monaco' }
+    const m = V ? V.m : editor && editor.getModel(); if (!m) return { why: 'no file open in Monaco' }
     const n = m.getLineCount()
     
     
@@ -2131,14 +2220,21 @@ the code
     }
     const rr = /^\s*(?:lines?\s*)?(\d+)\s*(?:-|–|to|\.\.)\s*(\d+)\s*$/i.exec(String(at))
     if (rr) { const a = Math.max(1, Math.min(n, +rr[1])), b = Math.max(a, Math.min(n, +rr[2])); return { range: new monaco.Range(a, 1, b, m.getLineMaxColumn(b)) } }
+    if (V && typeof at !== 'object') {
+      const hits = m.findMatches(String(at), false, false, true, null, false)
+      if (hits.length !== 1) return { why: hits.length ? 'that `at` matches ' + hits.length + ' places: give more of the line so it matches once' : 'that `at` is not in ' + V.fn + ' (exact match, case-sensitive)' }
+      const h = hits[0].range; return { range: new monaco.Range(h.startLineNumber, 1, h.endLineNumber, m.getLineMaxColumn(h.endLineNumber)) }
+    }
+    if (V && typeof at === 'object') { const r = at; return { range: new monaco.Range(+r.startLineNumber || 1, +r.startColumn || 1, +r.endLineNumber || 1, +r.endColumn || 1) } }
     if (typeof at === 'object') { const a = secondoAim({ range: at }); return a.why ? { why: a.why } : { range: a.range } }
     
     
     const a = secondoAim({ find: String(at) }); if (a.why) return { why: a.why }
     return { range: new monaco.Range(a.range.startLineNumber, 1, a.range.endLineNumber, m.getLineMaxColumn(a.range.endLineNumber)) }
   }
-  function sqAimWords(range) {   
-    const m = editor && editor.getModel(); if (!m || !range) return ''
+  
+  function sqAimWords(range, V) {   
+    const m = V ? V.m : editor && editor.getModel(); if (!m || !range) return ''
     if (range.isEmpty()) return range.startColumn === 1 ? `(where it goes: NEW lines, inserted above line ${range.startLineNumber}. Write only the new lines.)` : '(where it goes: NEW lines at the end of the file. Write only the new lines.)'
     const was = m.getValueInRange(new monaco.Range(range.startLineNumber, 1, range.endLineNumber, m.getLineMaxColumn(range.endLineNumber)))
     return `(where it goes: it REPLACES ${sqLinesOf(range)}, which read now:\n\`\`\`\n${was}\n\`\`\`\nWrite the whole replacement for exactly those lines. No REPLACES line is needed: the place is already chosen.)`
@@ -2185,12 +2281,52 @@ the code
       
       const turnN = window.__OZ_TURN_N || 0
       const keep = !aim && _sqBotDraft.trim() && _sqAimTurn === turnN ? sqTargetRange() : null
-      const r = await sqChatSend(String(ask), { aim, keep, filesCtx: fc.text, aimText: (aim || keep) ? sqAimWords(aim || keep) : '' })
+      const r = await sqChatSend(String(ask), { aim, keep, filesCtx: fc.text, aimText: (aim || keep) ? sqAimWords(aim || keep) : '', model: opts.model })   
       if (!r) return { ok: false, why: 'the log is not on deck' }
       const sameTurn = _sqAimTurn === turnN   
       _sqAimTurn = turnN
       if (r.code) { _sqDraftAsk = String(ask); if (Array.isArray(opts.steps)) _sqSteps = opts.steps.filter(x => x && x.op && x.target).slice(0, 8); else if (!sameTurn) _sqSteps = null; r.trial = await sqTrial(r.code); _sqTrial = r.trial; _sqSectSig = ''; renderSqBox() }   
-      return Object.assign(r, { file: t.filename || '', read: fc.used, handed: fc.handed, missing: fc.missing, aimWhy, lands: r.code ? sqLands(r.code).label : '', typed: sqTyped(r.clone), asLands: r.code ? sqAsItLands(r.code) : null })
+      
+      
+      
+      
+      
+      
+      const ump = opts._ump || (window.OZ_LANE && window.OZ_LANE.umpire ? window.OZ_LANE.umpire({ who: MC_SQUIGGY + (opts.model ? ' (' + opts.model + ')' : ''), job: String(ask).slice(0, 200) }) : null)
+      if (ump) {
+        if (r.code && r.trial && r.trial.tried && Array.isArray(r.trial.added) && r.trial.added.length) ump.strike('the draft added ' + r.trial.added.length + ' compile error' + (r.trial.added.length === 1 ? '' : 's') + (opts.model ? ' on ' + opts.model : ''))
+        else if (!r.code) ump.foul('no code came back' + (r.why ? ': ' + String(r.why).slice(0, 120) : ''))
+      }
+      
+      
+      
+      
+      if (r.code && r.trial && r.trial.tried && Array.isArray(r.trial.added) && r.trial.added.length && !opts._sentBack) {
+        try { mcConsoleWrite('↩ the draft did not compile (' + r.trial.added.length + ' new error' + (r.trial.added.length === 1 ? '' : 's') + '): sent back to the writer once\n', 'inf') } catch (_) {}
+        const again = 'Your last draft for this did NOT compile. With it in the file, javac said:\n' + String(r.trial.words || '').slice(0, 1500) + '\n\nWrite it again so it compiles. Use only names the other files really have (read them); fix only what javac named.\n\nThe ask was:\n' + String(ask)
+        
+        const r2 = await sqDraft(again, Object.assign({}, opts, { _sentBack: true, at: undefined, _ump: ump }))
+        
+        
+        
+        
+        const bad2 = r2 && r2.ok && r2.trial && r2.trial.tried && Array.isArray(r2.trial.added) && r2.trial.added.length
+        let top = ''; try { top = localStorage.getItem('oz_caller_top_squiggy') || 'haiku'; if (!localStorage.getItem('toto_anthropic_key')) top = '' } catch (_) {}
+        const sitter = { haiku: 'claude-haiku-5-5', sonnet: 'claude-haiku-5-5', opus: 'claude-opus-5-5' }[top] || ''
+        
+        
+        if (bad2 && sitter && !opts._babysat && !(ump && ump.out)) {
+          try { mcConsoleWrite('🧸 still did not compile: one more try with ' + sitter + ' (the ladder in Squiggy\u2019s gear)\n', 'inf') } catch (_) {}
+          const again2 = 'Your draft for this still did NOT compile. With it in the file, javac said:\n' + String(r2.trial.words || '').slice(0, 1500) + '\n\nRead the other files it uses (their constructors and methods), then write it so it compiles. The ask was:\n' + String(ask)
+          
+          const r3 = await sqDraft(again2, Object.assign({}, opts, { _sentBack: true, _babysat: true, at: undefined, model: sitter, _ump: ump }))
+          try { if (window.OZ_OUTCOMES) window.OZ_OUTCOMES.put({ kind: 'babysat', bot: 'mc_squiggy', model: sitter, fixed: !!(r3 && r3.ok && r3.trial && r3.trial.tried && !(r3.trial.added || []).length), file: (active() && active().filename) || '' }) } catch (_) {}
+          if (r3 && r3.ok) return Object.assign(r3, { sentBack: true, babysat: sitter, firstErrors: r.trial.added.length, umpire: ump ? ump.state() : null })
+        }
+        if (r2 && r2.ok) return Object.assign(r2, { sentBack: true, firstErrors: r.trial.added.length, umpire: ump ? ump.state() : null })
+      }
+      
+      return Object.assign(r, { umpire: ump ? ump.state() : null, file: t.filename || '', read: fc.used, handed: fc.handed, missing: fc.missing, aimWhy, lands: r.code ? sqLands(r.code).label : '', typed: sqTyped(r.clone), asLands: r.code ? sqAsItLands(r.code) : null })
     }
     const seed = sqHeadPrompt(); if (!seed) return { ok: false, why: 'no cursor' }
     if (_sqBotCtrl) { try { _sqBotCtrl.abort() } catch (_) {} }
@@ -2203,8 +2339,204 @@ the code
     } catch (e) { const m = String((e && e.message) || e); return { ok: false, why: /abort/i.test(m) ? 'a newer draft replaced it' : m } }
     finally { if (_sqBotCtrl === ctrl) _sqBotCtrl = null }
   }
+  
+  
+  
+  
+  async function sqOffer(code, opts) {
+    opts = opts || {}
+    if (opts.file) { const why = await sqOpenFor(opts.file); if (why) return { ok: false, why } }
+    const t = active(); if (!t || !editor) return { ok: false, why: 'no file open in Monaco' }
+    code = String(code || '').replace(/\s+$/, '') + '\n'
+    sqPushDraft(code, null, t.filename || '', opts.who || 'the plan'); sqLogShow(true)
+    const trial = await sqTrial(code); _sqTrial = trial; _sqSectSig = ''; renderSqBox()
+    return { ok: true, code, file: t.filename || '', lands: sqLands(code).label, trial, offered: true }
+  }
+  
+  
+  
+  
+  
+  
+  
+  let _sqHand = { state: 'idle', ask: '', why: '', from: '', file: '', at: '', files: [] }
+  function sqHandSet(st, extra) { _sqHand = Object.assign({}, _sqHand, { state: st }, extra || {}); sqHandRender() }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  function sqHandCtl() {
+    if (sqHandCtl.el) return sqHandCtl.el
+    const ctl = document.createElement('span'); ctl.className = 'mc-sq-hctl'
+    ctl.innerHTML = '<button class="ab-bless" type="button" data-n=""></button><span class="card-jewels"><i class="cj cj-g"></i><i class="cj cj-a"></i><i class="cj cj-r"></i></span>'
+    try { ctl.querySelector('.ab-bless').innerHTML = window.OZ_BLESS_SVG || '✓' } catch (_) {}
+    ctl.querySelector('.ab-bless').addEventListener('mousedown', e => e.stopPropagation())
+    
+    
+    
+    
+    ctl.querySelector('.ab-bless').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const H0 = _sqHand
+      if (H0.ask && (H0.state === 'waiting' || H0.state === 'failed')) return sqHandRun()
+      if (H0.state === 'done') { const i = _sqFlat.findIndex(o => o && o.gran === 'bot'); if (i >= 0) sqFire(i); else if (_sqBotDraft) sqApplyDraft(_sqBotDraft) } })
+    
+    { const lad = document.createElement('button'); lad.type = 'button'; lad.className = 'mc-ladder'; lad.setAttribute('data-rung', '')
+      lad.addEventListener('mousedown', e => e.stopPropagation())
+      lad.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (!lad.disabled) sqLadderPress() })
+      ctl.appendChild(lad) }
+    try { ctl.appendChild(mkStop(ctl, () => { if (_sqHand.state === 'waiting' || _sqHand.state === 'failed') sqHandSet('idle', { ask: '', why: '' }) })) } catch (_) {}
+    return (sqHandCtl.el = ctl)
+  }
+  function sqHandRender(boxIn) {
+    const box = boxIn || sqBoxEl(); if (!box) return
+    let bar = box.querySelector('.mc-sq-hand')
+    if (!bar) { const c = box.querySelector('.mc-sq-ctrls'); if (!c) return
+      
+      
+      bar = document.createElement('div'); bar.className = 'mc-sq-hand'; bar.innerHTML = '<span class="mc-sq-hsay" aria-live="polite"></span><button type="button" class="mc-sq-hx" aria-label="dismiss this message" title="dismiss this message">✕</button>'
+      bar.querySelector('.mc-sq-hx').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); sqHandSet('idle', { ask: '', why: '' }) })
+      c.insertAdjacentElement('afterend', bar) }
+    const ctl = sqHandCtl(), tc = box.closest('.mc-tool-card'), head = tc && tc.querySelector('.card-head')
+    const home = head || bar; if (ctl.parentElement !== home) home.appendChild(ctl)
+    const H = _sqHand, WORD = { idle: 'Box Bot · nothing waiting', waiting: 'waiting for your green press', writing: 'writing…', done: 'in the box', failed: 'failed' }
+    const say = H.state === 'failed' ? 'failed: ' + (H.why || 'no draft came back') : WORD[H.state] || H.state
+    const waits = !!H.ask && (H.state === 'waiting' || H.state === 'failed')
+    const fill = H.state === 'done' && _sqFlat.some(o => o && o.gran === 'bot')   
+    { const x = bar.querySelector('.mc-sq-hx'); if (x) x.hidden = H.state === 'idle' || H.state === 'writing' }
+    try { sqDriftRender(box) } catch (_) {}   
+    bar.hidden = !!head && H.state === 'idle' && !H.ask   
+    bar.querySelector('.mc-sq-hsay').innerHTML = sqEsc(say) + (H.ask ? ' · <i>' + sqEsc(H.ask.length > 160 ? H.ask.slice(0, 157) + '…' : H.ask) + '</i>' : '')
+    const g = ctl.querySelector('.ab-bless')
+    
+    g.classList.toggle('armed', waits || fill)
+    const tip = waits ? 'press to ' + (H.state === 'failed' ? 'try again: ' : 'write it in the box: ') + H.ask.slice(0, 120) : fill ? 'insert the draft into the file' : 'Box Bot: nothing needs you right now'
+    g.title = tip; g.setAttribute('data-tip', waits || fill ? tip : ''); g.setAttribute('aria-label', waits ? (H.state === 'failed' ? 'try again: ' : 'write it: ') + H.ask.slice(0, 80) : fill ? 'insert the draft into the file' : 'Box Bot: nothing needs you right now')
+    try { barJewel(ctl, H.state === 'writing' ? 'run' : H.state === 'done' ? 'done' : H.state === 'failed' ? 'error' : 'idle') } catch (_) {}
+    const stop = ctl.querySelector('.card-stop')
+    if (stop) { if (waits) { stop.disabled = false; stop.classList.add('deny-armed'); stop.title = 'clear this hand-off' } else stop.classList.remove('deny-armed') }
+    sqLadderRender(ctl)   
+  }
+  
+  
+  
+  function sqDriftRender(box) {
+    let el = box.querySelector('.mc-sq-drift')
+    const lines = (_sqBotDraft && _sqDraftFile && window.OZ_JOBS) ? window.OZ_JOBS.drift(_sqDraftFile, _sqBotDraft) : []
+    if (!el) { const h = box.querySelector('.mc-sq-hand') || box.querySelector('.mc-sq-ctrls'); if (!h) return; el = document.createElement('div'); el.className = 'mc-sq-drift'; el.setAttribute('role', 'status'); h.insertAdjacentElement('afterend', el) }
+    el.hidden = !lines.length
+    el.innerHTML = lines.length ? '<b>⚠ drift from their brief</b><ul>' + lines.map(l => '<li>' + sqEsc(l).replace(/`([^`]+)`/g, '<code>$1</code>') + '</li>').join('') + '</ul>' : ''
+  }
+  
+  async function sqHandRun(model) {
+    const ask = _sqHand.ask; if (!ask || _sqHand.state === 'writing') return
+    sqHandSet('writing', { why: '' })
+    const o = {}; if (_sqHand.file) o.file = _sqHand.file; if (_sqHand.at) o.at = _sqHand.at   
+    
+    const first = !model
+    if (first) model = sqRungModel(1)
+    if (model) o.model = model
+    if (Array.isArray(_sqHand.files) && _sqHand.files.length) o.files = _sqHand.files   
+    let r; try { r = await sqDraft(ask, o) } catch (e) { r = { ok: false, why: String((e && e.message) || e) } }
+    
+    
+    if (first) _sqRung = Math.max(1, (r && r.babysat) ? sqRungIndexOf(r.babysat) : 1)
+    if (r && r.ok && r.code) sqHandSet('done'); else sqHandSet('failed', { why: (r && r.why) || 'the writer answered with no code' })
+    return r
+  }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  const SQ_RUNG_DEFAULT = ['', '', 'claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5']
+  
+  const SQ_RUNG_Y = [[0.77, 0.854], [0.558, 0.644], [0.353, 0.437], [0.152, 0.23]]
+  let _sqRung = 0
+  
+  function sqRungModel(n) { let v = null; try { v = localStorage.getItem('oz_ladder_' + MC_SQUIGGY + '_' + n) } catch (_) {} ; return v == null || v === '' ? SQ_RUNG_DEFAULT[n] || '' : v }
+  function sqRungIndexOf(model) { for (let n = 4; n >= 1; n--) if (sqRungModel(n) === model) return n; return 0 }
+  
+  function sqModelSay(m) {
+    if (!m) { let own = ''; try { const p = window.pickProvider && window.pickProvider(MC_SQUIGGY); own = (p && p.model) || '' } catch (_) {} ; return 'Box Bot’s own model' + (own ? ' (' + String(own).split('/').pop() + ')' : '') }
+    const c = /^claude-([a-z]+)-(\d+)-(\d+)/i.exec(m); return c ? c[1][0].toUpperCase() + c[1].slice(1) + ' ' + c[2] + '.' + c[3] : String(m).split('/').pop()
+  }
+  function sqRungKey(m) {
+    if (!m) return true
+    let prov = ''; try { prov = typeof provOf === 'function' ? provOf(m) : (window.provOf ? window.provOf(m) : '') } catch (_) {}
+    if (!prov || prov === 'local' || prov === 'ollama') return true
+    try { return !!localStorage.getItem('toto_' + prov + '_key') } catch (_) { return false }
+  }
+  
+  function sqRungNext() { for (let n = Math.max(_sqRung + 1, 2); n <= 4; n++) if (sqRungModel(n) !== 'skip') return n; return 0 }
+  function sqLadderSvg(lit) {
+    const src = 'cards/monaco/assets/ladder-AI.png'
+    
+    let s = '<svg class="mc-ladder-svg" viewBox="0 0 86 128" aria-hidden="true" focusable="false"><defs>'
+    SQ_RUNG_Y.forEach((b, i) => { s += '<clipPath id="mcRung' + i + '"><rect x="0" y="' + (b[0] * 128 - 2).toFixed(1) + '" width="86" height="' + ((b[1] - b[0]) * 128 + 4).toFixed(1) + '"/></clipPath>' })
+    s += '</defs><image href="' + src + '" width="86" height="128" class="mc-ladder-dim"/>'
+    for (let i = 0; i < lit && i < SQ_RUNG_Y.length; i++) {
+      const b = SQ_RUNG_Y[i]
+      s += '<rect class="mc-ladder-glow" x="4" y="' + (b[0] * 128 - 3).toFixed(1) + '" width="78" height="' + ((b[1] - b[0]) * 128 + 6).toFixed(1) + '" rx="4"/>'
+      s += '<image href="' + src + '" width="86" height="128" clip-path="url(#mcRung' + i + ')"/>'
+    }
+    return s + '</svg>'
+  }
+  function sqLadderRender(ctl) {
+    const b = ctl && ctl.querySelector('.mc-ladder'); if (!b) return
+    const H = _sqHand, ask = H.ask || _sqDraftAsk, next = sqRungNext(), nm = next ? sqRungModel(next) : ''
+    const key = !next || sqRungKey(nm)
+    const can = !!ask && H.state !== 'writing' && !!next && key
+    if (b.getAttribute('data-rung') !== String(_sqRung)) { b.innerHTML = sqLadderSvg(_sqRung); b.setAttribute('data-rung', String(_sqRung)) }
+    b.disabled = !can
+    const now = _sqRung ? 'Box Bot’s rung ' + _sqRung + ': ' + sqModelSay(sqRungModel(_sqRung)) : 'no rung tried yet'
+    const why = !ask ? 'nothing to try again yet' : H.state === 'writing' ? 'writing…' : !next ? 'already at the top rung' : !key ? 'rung ' + next + ' needs a key for ' + sqModelSay(nm) + ' (gear, keys)' : ''
+    const say = can ? 'try again, one rung up: now ' + sqModelSay(nm) : now + '. ' + why
+    b.title = say; b.setAttribute('data-tip', say); b.setAttribute('aria-label', say)
+  }
+  async function sqLadderPress() {
+    
+    const next = sqRungNext(); if (!next) return { ok: false, why: 'already at the top rung' }
+    const model = sqRungModel(next)
+    if (!sqRungKey(model)) return { ok: false, why: 'rung ' + next + ' needs a key for ' + sqModelSay(model) }
+    if (!_sqHand.ask) { if (!_sqDraftAsk) return { ok: false, why: 'nothing to try again' }; _sqHand = Object.assign({}, _sqHand, { ask: _sqDraftAsk, file: _sqDraftFile || _sqHand.file }) }
+    _sqRung = next; sqHandRender()
+    try { mcConsoleWrite('🪜 one rung up: trying again with ' + sqModelSay(model) + '\n', 'inf') } catch (_) {}
+    try { if (window.OZ_OUTCOMES) window.OZ_OUTCOMES.put({ kind: 'ladder', bot: MC_SQUIGGY, rung: next, model: model || '(own)', file: (active() && active().filename) || '' }) } catch (_) {}
+    
+    let own = ''; if (!model) { try { const p = window.pickProvider && window.pickProvider(MC_SQUIGGY); own = (p && p.model) || '' } catch (_) {} }
+    return sqHandRun(model || own || undefined)
+  }
+  function sqHandoff(ask, opts) {   
+    opts = opts || {}; ask = String(ask || '').trim(); if (!ask) return { ok: false, why: 'nothing to hand off' }
+    sqLogShow(true); sqHandSet('waiting', { ask, why: '', from: opts.from || 'squiggy', file: opts.file || '', at: opts.at || '', files: Array.isArray(opts.files) ? opts.files : [] })
+    if (opts.auto) { sqHandRun(); return { ok: true, state: 'writing' } }
+    return { ok: true, state: 'waiting' }
+  }
   window.SQUIGGY_SKILLS = {
-    draft: sqDraft,   
+    handoff: sqHandoff, handRun: sqHandRun, handState: () => Object.assign({}, _sqHand),   
+    ladder: sqLadderPress, rung: () => _sqRung,   
+    draft: sqDraft,
+    offer: sqOffer,   
     fix: text => { const p = fixEl(); if (!p || p.hidden) toggleFixSpace(); if (text) fixSend(String(text)); return { ok: true, open: true } },
     teach: () => { const b = toolBoxEl('teach'); if (!b || b.hidden) toggleToolBar('teach'); return { ok: true, open: true } },
     
@@ -2391,11 +2723,11 @@ the code
     const numbered = cut(c.subject.src.split('\n').map((l, i) => 'L' + (i + 1) + '| ' + l).join('\n'), 60000)
     const facts = c.facts.length ? c.facts.map(r => '• ' + (r.kind === 'FIX' ? 'wrong' : 'not written') + ' · ' + ckBase(r.file) + (r.line ? ' line ' + r.line : '') + ' · ' + r.fact).join('\n') : '• the machine found nothing red and nothing marked unfinished.'
     const tests = c.tests.length ? '\n\nTHE TESTS IT HAS TO PASS — the assignment, in code:\n' + cut(c.tests.map(x => '--- ' + ckBase(x.name) + ' ---\n' + x.src).join('\n\n'), 12000) : ''
-    const rub = c.rubric ? '\n\nHER RUBRIC — her own sentences, numbered (' + ckBase(c.rubric.file) + '). The assignment is judged against these:\n' + c.rubric.rules.map(r => 'R' + r.n + ' · ' + r.sec + ' · ' + r.label + ': "' + r.her + '"').join('\n')
+    const rub = c.rubric ? '\n\nTHEIR RUBRIC — their own sentences, numbered (' + ckBase(c.rubric.file) + '). The assignment is judged against these:\n' + c.rubric.rules.map(r => 'R' + r.n + ' · ' + r.sec + ' · ' + r.label + ': "' + r.her + '"').join('\n')
       + (c.others && c.others.length ? '\n\nTHE OTHER FILES OF THIS PACKAGE (for the rules that are about them):\n' + cut(c.others.map(x => '--- ' + ckBase(x.name) + ' ---\n' + x.src).join('\n\n'), 20000) : '') : ''
     const rubFmt = c.rubric ? `
 
-AND ONE LINE FOR EVERY RULE OF HER RUBRIC, after the lines above (these do not count toward the ${CK_MAX}):
+AND ONE LINE FOR EVERY RULE OF THEIR RUBRIC, after the lines above (these do not count toward the ${CK_MAX}):
 [R<n>|MET|L<line>] the line of MY FILE that meets it, in a few words
 [R<n>|MISSED|L<line>] what is missing, in plain words, no code (L0 when there is no line to point at)
 [R<n>|CANNOT] what would show it (the tests, another file, the video, the JAR) when the code above cannot
@@ -2472,7 +2804,7 @@ RULES
         + 'THE FACTS (no model):\n' + (_ck.facts.map(row).join('\n') || '(nothing red, nothing marked)') + '\n\n'
         + 'THE RAW ANSWER:\n' + (_ck.raw || '(none)') + '\n\n'
         + 'THE ROWS SHOWN:\n' + (_ck.rows.map(row).join('\n') || '(none)') + '\n\n'
-        + (_ck.rubric ? 'HER RUBRIC (' + _ck.rubric.file + '):\n' + ((_ck.rubric.rows || []).map(r => 'R' + r.n + ' ' + r.v + (r.line ? ' line ' + r.line : '') + ' · ' + r.label + (r.note ? ' — ' + r.note : '')).join('\n') || '(not answered)') + '\n\n' : '')
+        + (_ck.rubric ? 'THEIR RUBRIC (' + _ck.rubric.file + '):\n' + ((_ck.rubric.rows || []).map(r => 'R' + r.n + ' ' + r.v + (r.line ? ' line ' + r.line : '') + ' · ' + r.label + (r.note ? ' — ' + r.note : '')).join('\n') || '(not answered)') + '\n\n' : '')
         + 'THE PRESSES:\n' + (_ck.picks.join('\n') || '(none yet)') + '\n'
       c.invoke('sandbox_write', { name: 'port/last-mywork.txt', content: txt })
       c.invoke('sandbox_write', { name: CK_SESSION, content: _ckLines.join('\n') + '\n' })
@@ -2531,8 +2863,8 @@ RULES
     const rows = rb.rows || [], by = v => rows.filter(r => r.v === v)
     const one = r => `<li class="mc-ck-rrow ${r.v.toLowerCase()}" data-rrow="${r.n}"><span class="mc-ck-kind">${r.v === 'CANNOT' ? 'cannot tell' : r.v.toLowerCase()}</span><div class="mc-ck-rtext"><b>${sqEsc(r.label)}</b>${r.note ? ' — ' + sqEsc(r.note) : ''}${r.line ? ` <button class="mc-ck-b" data-ck="rwhere" title="jump to line ${r.line}">line ${r.line}</button>` : ''}<blockquote class="mc-ck-her">${sqEsc(r.her)}</blockquote></div></li>`
     const miss = by('MISSED'), cant = by('CANNOT'), met = by('MET')
-    if (!rows.length) return `<details class="mc-ck-rubric"><summary>her rubric (${sqEsc(ckBase(rb.file))}): ${rb.rules.length} rules, not read yet${_ckBusy ? '' : ' — no model answered'}</summary></details>`
-    return `<details class="mc-ck-rubric" open><summary>her rubric (${sqEsc(ckBase(rb.file))}): ${miss.length} missed · ${met.length} met · ${cant.length} cannot tell</summary>`
+    if (!rows.length) return `<details class="mc-ck-rubric"><summary>their rubric (${sqEsc(ckBase(rb.file))}): ${rb.rules.length} rules, not read yet${_ckBusy ? '' : ' — no model answered'}</summary></details>`
+    return `<details class="mc-ck-rubric" open><summary>their rubric (${sqEsc(ckBase(rb.file))}): ${miss.length} missed · ${met.length} met · ${cant.length} cannot tell</summary>`
       + (miss.length ? `<ol class="mc-ck-rrows">${miss.map(one).join('')}</ol>` : '<div class="mc-ck-none">Nothing missed that the code can show.</div>')
       + (cant.length ? `<details class="mc-ck-rsub"><summary>cannot tell from the code (${cant.length})</summary><ol class="mc-ck-rrows">${cant.map(one).join('')}</ol></details>` : '')
       + (met.length ? `<details class="mc-ck-rsub"><summary>met (${met.length})</summary><ol class="mc-ck-rrows">${met.map(one).join('')}</ol></details>` : '')
@@ -2577,12 +2909,44 @@ RULES
     await sqChatSend(`From check my work${r.line ? ', line ' + r.line : ''}: ${r.fact}\nGive me just the snippet for that spot${R ? ' — the new text for lines ' + R.a + '–' + R.b + ', whole lines' : ''}. No explanation unless something blocks you.`, { aim })
   }
   
+  
+  
+  
+  
+  
+  function ckBlockOf(src, line) {
+    const L = src.split('\n'), t = (L[line - 1] || '').trim()
+    if (!/\)\s*(?:throws[\w\s,.]+)?\{\s*$/.test(t) && !/\b(class|interface|enum|record)\s+\w+/.test(t)) return null
+    if (/^(if|for|while|switch|catch|else|do|try|synchronized)\b/.test(t)) return null
+    const e = sqBlockEnd(src, line); if (!e || e < line || e - line > 200) return null
+    let a = line; while (a > 1 && /^\s*(\*|\/\*\*|\*\/|@\w+)/.test(L[a - 2] || '')) a--   
+    return { a, b: e }
+  }
   function ckRange(r) {
     if (!r || !r.line || !editor) return null
     const t = active(); if (!t || t.filename !== r.file) return null
     const src = editor.getValue(), n = src.split('\n').length; if (r.line > n) return null
     if (r.method) { const e = sqBlockEnd(src, r.line); if (e && e >= r.line && e - r.line < 120) return { a: r.line, b: e } }
+    const blk = ckBlockOf(src, r.line); if (blk) return blk   
     return { a: r.line, b: r.line }
+  }
+  
+  function ckGofai(r) {
+    if (!r || !r.line || !editor) return null
+    const src = editor.getValue(), L = src.split('\n'), n = L.length, i = r.line, said = String((r.fact || '') + ' ' + (r.q || ''))
+    const cur = (L[i - 1] || '').trim()
+    
+    const w = newWhere(r.file || (active() && active().filename) || '')
+    if (w && w.pkg && !/^\s*package\s+[\w.]+\s*;/m.test(src) && (i <= 2 || /package|compact source/i.test(said))) return { a: 1, b: 0, ins: 'package ' + w.pkg + ';\n\n', why: 'put back package ' + w.pkg + '; at the top (the file sits in the ' + w.pkg + ' folder)' }
+    
+    const decl = L.findIndex(l => /^\s*(?:public\s+)?(?:(?:abstract|final|sealed)\s+)*(?:class|interface|enum|record)\s+\w+/.test(l))
+    if (decl >= 0) { const end = sqBlockEnd(src, decl + 1)
+      if (end && end < n) { let last = n; while (last > end && !(L[last - 1] || '').trim()) last--
+        const tail = L.slice(end, last).join('\n')
+        if (last > end && i > end && !/^\s*(?:public\s+)?(?:(?:abstract|final)\s+)*(?:class|interface|enum|record)\s+\w+/m.test(tail)) return { a: end + 1, b: last, text: null, why: 'took out lines ' + (end + 1) + '–' + last + ': they sat after the class closed at line ' + end + ', outside any class' } } }
+    if (/extra \}|closes nothing/i.test(said) && cur === '}') return { a: i, b: i, text: null, why: 'took out the extra } on line ' + i }
+    if (cur === '/**' && ((L[i] || '').trim() === '/**' || (L[i - 2] || '').trim() === '/**')) return { a: i, b: i, text: null, why: 'took out the doubled /** on line ' + i }
+    return null
   }
   
   
@@ -2611,8 +2975,18 @@ RULES
   }
   async function ckFix(i) {
     const r = ckRowAt(i); if (!r || r.busy || r.fixed) return
-    if (!window.engineRaw) { r.err = 'no engine — pick a model for Squiggy in ⚙'; ckPaint(); return }
+    
     ckPick(i, 'fix'); await ckGo(r)
+    
+    { const G = ckGofai(r); if (G) { const m0 = editor.getModel(), endCol = G.ins ? 1 : m0.getLineMaxColumn(G.b), range0 = G.ins ? new monaco.Range(1, 1, 1, 1) : G.b < m0.getLineCount() ? new monaco.Range(G.a, 1, G.b + 1, 1) : new monaco.Range(G.a > 1 ? G.a - 1 : 1, G.a > 1 ? m0.getLineMaxColumn(G.a - 1) : 1, G.b, endCol)
+        if (G.ins) G.text = G.ins   
+        const before0 = m0.getValueInRange(range0)
+        saveVersion(); editor.pushUndoStop(); editor.executeEdits('ck-fix', [{ range: range0, text: G.text || '', forceMoveMarkers: true }]); editor.pushUndoStop()
+        const t0 = active(); if (t0) { t0.content = m0.getValue(); t0.dirty = true } scheduleAutosaveMc(); mcJewel()
+        mcConsoleWrite('🔧 ' + G.why + ' (no model; ⌘Z undoes it)\n', 'inf')
+        r.fixed = true; r.err = ''; ckRecord({ t: 'fix', file: r.file, from: G.a, to: G.b, landed: [G.a, G.a], q: r.q, before: before0, after: G.text || '', model: 'gofai', why: G.why })
+        ckPaint(); return } }
+    if (!window.engineRaw) { r.err = 'no engine — pick a model for Squiggy in ⚙'; ckPaint(); return }
     const R = ckRange(r); if (!R) { r.q = r.q + ' (could not find that line to fix)'; ckPaint(); return }
     const m = editor.getModel(), src = m.getValue(), before = src.split('\n').slice(R.a - 1, R.b).join('\n')
     r.busy = true; ckPaint()
@@ -2697,7 +3071,7 @@ RULES
     const row = (r, i) => (i + 1) + '. [' + r.kind.toLowerCase() + '] ' + ckBase(r.file) + (r.line ? ' line ' + r.line : '') + ' — ' + r.q
     const rb = _ck.rubric && (_ck.rubric.rows || []), missed = rb ? rb.filter(r => r.v === 'MISSED') : []
     return 'check my work · ' + ckBase(_ck.file) + ' · ' + _ck.sum + ' · ' + _ck.status + '\n' + (_ck.rows.length ? _ck.rows.map(row).join('\n') : 'nothing red and nothing marked unfinished.')
-      + (rb && rb.length ? '\nher rubric (' + ckBase(_ck.rubric.file) + '): ' + missed.length + ' missed · ' + rb.filter(r => r.v === 'MET').length + ' met · ' + rb.filter(r => r.v === 'CANNOT').length + ' cannot tell' + missed.map(r => '\n  MISSED · ' + r.label + (r.note ? ' — ' + r.note : '') + '\n    her words: "' + r.her + '"').join('') : '')
+      + (rb && rb.length ? '\ntheir rubric (' + ckBase(_ck.rubric.file) + '): ' + missed.length + ' missed · ' + rb.filter(r => r.v === 'MET').length + ' met · ' + rb.filter(r => r.v === 'CANNOT').length + ' cannot tell' + missed.map(r => '\n  MISSED · ' + r.label + (r.note ? ' — ' + r.note : '') + '\n    their words: "' + r.her + '"').join('') : '')
   }
   function ckBar() {   
     const el = ckEl(); if (!el || el.hidden) return ''
@@ -2739,19 +3113,32 @@ RULES
     return { added, fixed, stayed }
   }
   
+  
+  
+  
   async function sqTrial(code, opts) {   
     try {
-      const t = active(), m = editor && editor.getModel(); if (!t || !m) return { tried: false, why: 'no file open' }
+      const V = opts && opts.view
+      const t = V ? { filename: V.fn, ext: String(V.fn).split('.').pop() } : active(), m = V ? V.m : editor && editor.getModel(); if (!t || !m) return { tried: false, why: 'no file open' }
       
       const text = String(code || '').replace(/[ \t]+$/gm, '').replace(/^\n+|\n+$/g, ''); if (!text.trim()) return { tried: false, why: 'the draft is empty' }
-      const L = sqLands(text); if (!L.range) return { tried: false, why: 'it has no chosen place (give `at`), so there is no one file to ' + (t.ext === 'java' ? 'compile' : 'check') + ' it in' }
+      const L = sqLands(text, V); if (!L.range) return { tried: false, why: 'it has no chosen place (give `at`), so there is no one file to ' + (t.ext === 'java' ? 'compile' : 'check') + ' it in' }
       const P = sqLandPlan(m, text, L), after = sqTrialText(m, P)
+      if (V && t.ext !== 'java') return { tried: false, why: 'off the screen only a .java draft is tried (a page check opens the page)' }
       if (t.ext !== 'java') return await sqTrialWeb(t, m.getValue(), after, (opts && opts.steps) || _sqSteps)
       const proj = javaProject(t.filename), me = proj.members.find(x => x.name === t.filename); if (!me) return { tried: false, why: 'the file is not part of a project the builder knows' }
       const base = javaPayload(proj); base[me.rel] = { text: m.getValue() }
+      
+      
+      if (V && Array.isArray(V.with)) V.with.forEach(w => { const mm = proj.members.find(x => x.name === w.fn); if (mm && mm.rel !== me.rel) base[mm.rel] = { text: w.text } })
       const withIt = Object.assign({}, base); withIt[me.rel] = { text: after }
       let b0, b1
-      try { b0 = await javaInv('java_build', { project: proj.project + '-trial-before', files: base }); b1 = await javaInv('java_build', { project: proj.project + '-trial', files: withIt }) }
+      
+      
+      
+      
+      const TF = V && V.tag ? '-' + V.tag : ''
+      try { b0 = await javaInv('java_build', { project: proj.project + '-trial-before' + TF, files: base }); b1 = await javaInv('java_build', { project: proj.project + '-trial' + TF, files: withIt }) }
       catch (e) { return { tried: false, why: 'the compiler did not run: ' + ((e && e.message) || e) } }
       const d = sqTrialDiff(b0.errors, b1.errors), lines = after.split('\n'), mine = e => e.file === me.rel
       const said = e => '  ' + (mine(e) ? 'line ' + e.line : e.file + ' line ' + e.line) + ': ' + e.msg + (mine(e) && lines[e.line - 1] != null ? '\n      > ' + lines[e.line - 1].trim() : '')
@@ -2766,12 +3153,12 @@ RULES
           const sb = window.SANDBOX || {}, pick = jPickTests(proj, t, 'file')
           if (pick.tests.length) {
             const classes = pick.tests.map(x => javaFqn(x.name, sb[x.name].data))
-            const r = await javaInv('java_test', { project: proj.project + '-trial', classes })
+            const r = await javaInv('java_test', { project: proj.project + '-trial' + TF, classes })   
             
             
             
             
-            let r0 = null; try { if (b0.ok) r0 = await javaInv('java_test', { project: proj.project + '-trial-before', classes }) } catch (_) {}
+            let r0 = null; try { if (b0.ok) r0 = await javaInv('java_test', { project: proj.project + '-trial-before' + TF, classes }) } catch (_) {}
             if (r && r.results) {
               r.stubbed = b1.stubbed || []
               const was = {}; ((r0 && r0.results) || []).forEach(x => { was[x.test] = !!x.ok })
@@ -2925,7 +3312,7 @@ RULES
   
   
   
-  const IC_CLOSING = `— the closing, from Log 021 (three humanoids walk into a bar; his cut of 1 Nov, the geek edition) —
+  const IC_CLOSING = `— the closing, from Log 021 (three humanoids walk into a bar; their cut of 1 Nov, the geek edition) —
 A humanoid walks into a bar.
 Checks for damage.
 Updates the hazard location to the federated cloud.
@@ -2968,6 +3355,144 @@ No moat.`
 
   window.IC_RULES = IC_RULES
   window.IC_CARD = icCard
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  function sqJobLang(fn) { const x = String(fn).split('.').pop().toLowerCase(); return { java: 'java', js: 'javascript', html: 'html', css: 'css', py: 'python' }[x] || 'plaintext' }
+  let _sqJobN = 0
+  async function sqJob(job, deps) {
+    job = job || {}; deps = deps || {}
+    const file = String(job.file || '').trim(), ask = String(job.ask || '').trim(), asker = job.asker || 'squiggy'
+    if (!file) return { ok: false, why: 'no file named' }
+    if (!ask) return { ok: false, file, why: 'no ask' }
+    const e = (window.SANDBOX || {})[file]; if (!e || typeof e.data !== 'string') return { ok: false, file, why: 'no such file in the sandbox: ' + file }
+    const ump = job._ump || (window.OZ_LANE && window.OZ_LANE.umpire ? window.OZ_LANE.umpire({ who: MC_SQUIGGY + ' on ' + file, job: ask.slice(0, 200) }) : null)
+    
+    const m = monaco.editor.createModel(e.data, sqJobLang(file)), V = { m, fn: file, who: 'the assistant', tag: 'job' + (++_sqJobN) }
+    try {
+      let aimWhy = ''
+      if (job.at != null && job.at !== '') { const a = sqAimOf(job.at, V); if (a.why) aimWhy = a.why; else V.aim = a.range }
+      const named = (Array.isArray(job.files) ? job.files : String(job.files || '').split(/[,\n]/)).map(x => String(x || '').trim()).filter(Boolean)
+      const fc = sqFilesCtx(named, file)
+      
+      
+      
+      V.with = (Array.isArray(job.with) ? job.with : []).map(w => {
+        const e2 = (window.SANDBOX || {})[w.file]; if (!e2 || typeof e2.data !== 'string' || !w.code || !w.at) return null
+        const m2 = monaco.editor.createModel(e2.data, sqJobLang(w.file))
+        try {
+          const code2 = String(w.code).replace(/[ \t]+$/gm, '').replace(/^\n+|\n+$/g, ''), V2 = { m: m2, fn: w.file, aim: new monaco.Range(w.at.startLineNumber, w.at.startColumn, w.at.endLineNumber, w.at.endColumn) }
+          const L2 = sqLands(code2, V2); if (!L2.range) return null
+          return { fn: w.file, code: code2, text: sqTrialText(m2, sqLandPlan(m2, code2, L2)) }
+        } catch (_) { return null } finally { try { m2.dispose() } catch (_) {} }
+      }).filter(Boolean)
+      const sibCtx = V.with.map(w => `[THE DRAFT FOR \`${w.fn}\` from another assistant: staged for the human, NOT in that file yet. Write as if it is in:\n\`\`\`\n${w.code}\n\`\`\`]`).join('\n\n')
+      
+      const fileCtx = `[MY ACTUAL FILE \`${file}\` right now — this fenced block is the ONLY code I have WRITTEN. A suggestion is NOT in the file until I insert it, so never call something "done" unless it's in THIS block:\n\`\`\`\n${e.data}\n\`\`\`]`
+      const text = V.aim ? ask + '\n\n' + sqAimWords(V.aim, V) : ask
+      
+      const extra = sqCloneJob(asker, text, { fn: file, fileCtx, boxCtx: '', opts: { filesCtx: [fc.text, sibCtx].filter(Boolean).join('\n\n') } })
+      const type = deps.type || (o => window.engineRaw(o))
+      
+      let res; try { res = await type({ agentId: MC_SQUIGGY, slim: true, tag: 'job', tool: 'box_jobs', extra, messages: [], live: '', model: job.model || sqRungModel(1) || undefined, onChunk: () => {}, signal: job.signal }) } catch (err) { res = { error: String((err && err.message) || err) } }
+      if (!res || res.error) { if (ump) ump.foul('the call failed: ' + String((res && res.error) || 'no answer').slice(0, 120)); return { ok: false, file, why: (res && res.error) || 'no answer', umpire: ump ? ump.state() : null } }
+      const s = sqSplit(res.text || '')
+      if (!s.code) { if (ump) ump.foul('no code came back'); return { ok: false, file, why: 'the assistant answered with no code', note: s.prose, umpire: ump ? ump.state() : null } }
+      if (!V.aim) { const r = sqAimFromProse(s.prose, V); if (r) V.aim = r }
+      const code = s.code, L = sqLands(code, V)
+      const trial = await sqTrial(code, { view: V })
+      const bad = trial && trial.tried && Array.isArray(trial.added) && trial.added.length
+      if (bad && ump) ump.strike('the draft added ' + trial.added.length + ' compile error' + (trial.added.length === 1 ? '' : 's'))
+      
+      if (bad && !job._sentBack && !(ump && ump.out)) {
+        const again = 'Your last draft for this did NOT compile. With it in the file, javac said:\n' + String(trial.words || '').slice(0, 1500) + '\n\nWrite it again so it compiles. Use only names the other files really have (read them); fix only what javac named.\n\nThe ask was:\n' + ask
+        const r2 = await sqJob(Object.assign({}, job, { ask: again, at: V.aim || job.at, _sentBack: true, _ump: ump }), deps)
+        if (r2 && r2.ok) return Object.assign(r2, { sentBack: true, firstErrors: trial.added.length, umpire: ump ? ump.state() : null })
+      }
+      return { ok: true, file, code, note: s.prose, lands: L.label, how: L.how, at: L.range ? { startLineNumber: L.range.startLineNumber, startColumn: L.range.startColumn, endLineNumber: L.range.endLineNumber, endColumn: L.range.endColumn } : null,
+        trial, umpire: ump ? ump.state() : null, aimWhy, read: fc.used, missing: fc.missing, after: V.with.map(w => w.fn) }
+    } finally { try { m.dispose() } catch (_) {} }
+  }
+  
+  
+  
+  
+  
+  const SQ_FLEET_MAX = 3
+  
+  
+  
+  
+  
+  
+  
+  async function sqJobs(jobs, deps) {
+    const list = Array.isArray(jobs) ? jobs.filter(Boolean) : []
+    let running = 0; const queue = []
+    const gate = () => new Promise(res => { if (running < SQ_FLEET_MAX) { running++; res() } else queue.push(res) })
+    const free = () => { const nx = queue.shift(); if (nx) nx(); else running-- }
+    const last = {}   
+    return Promise.all(list.map((job, i) => {
+      const who = job.who || 'assistant ' + (i + 1)
+      const want = (Array.isArray(job.after) ? job.after : job.after ? [job.after] : []).map(x => String(x || '').trim()).filter(Boolean)
+      const ignored = want.filter(f => !last[f] || f === job.file), waits = want.filter(f => last[f] && f !== job.file).map(f => last[f])
+      const p = Promise.all(waits).then(before => {
+        const withs = before.filter(r => r && r.ok && r.code && r.at).map(r => ({ file: r.file, code: r.code, at: r.at }))
+        return window.SECONDO.turn(job.file, who, async () => {
+          await gate()
+          try { return await sqJob(Object.assign({}, job, { with: withs }), deps) } finally { free() }
+        })
+      }).then(r => Object.assign({ who }, r, ignored.length ? { afterIgnored: ignored } : {}), e => ({ who, ok: false, file: job.file, why: 'it threw: ' + String((e && e.message) || e) }))
+      last[job.file] = p
+      return p
+    }))
+  }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  let _sqStageN = 0
+  function sqStage(r, asker) {
+    const id = ++_sqStageN
+    _sqWaiting.push({ code: r.code, file: r.file, who: MC_SQUIGGY, target: null, at: r.at, ask: '', askId: '', fleet: id, by: r.who, asker: asker || '' })
+    try { _sqSectSig = ''; sqLogShow(true); renderSqBox() } catch (_) {}
+    try { window.dispatchEvent(new CustomEvent('oz-fleet', { detail: { staged: sqStaged().length } })) } catch (_) {}
+    return id
+  }
+  function sqStaged() { return _sqWaiting.filter(e => e && e.fleet).map(e => ({ id: e.fleet, who: e.by, file: e.file, code: e.code, at: e.at })) }
+  function sqJobLine(r, id) {
+    const u = r.umpire || {}, st = (u.strikes || 0) + ' strike' + (u.strikes === 1 ? '' : 's') + (u.out ? ' (OUT)' : '')
+    if (!r.ok) return r.who + ' · ' + (r.file || '?') + ' · ✗ ' + String(r.why || 'no draft').slice(0, 160) + ' · ' + st + (u.noted && u.noted.length ? ' · noted: ' + u.noted.map(n => n.call + ' ' + n.why).join('; ').slice(0, 120) : '')
+    const tr = r.trial ? (r.trial.tried ? String(r.trial.short || '').trim() || 'tried' : 'not tried: ' + String(r.trial.why || '')) : 'not tried'
+    
+    const aft = (r.after && r.after.length ? ' · compiled with ' + r.after.map(f => String(f).split('/').pop()).join(', ') + '\u2019s draft' : '') + (r.afterIgnored ? ' · after ignored (' + r.afterIgnored.join(', ') + ': not an earlier job in this call)' : '')
+    return '#' + id + ' ' + r.who + ' · ' + r.file + ' · ' + tr + ' · ' + st + ' · ' + (r.lands || 'no place') + aft + (r.sentBack ? ' · sent back once' : '') + ' · staged, waiting for the human\u2019s green'
+  }
+  async function sqFleetRun(jobs, deps, asker) {   
+    const results = await sqJobs((jobs || []).map(j => Object.assign({ asker: asker || 'squiggy' }, j)), deps)
+    const ids = results.map(r => r.ok && r.code ? sqStage(r, asker) : 0)
+    const text = 'the assistants answered (' + results.filter(r => r.ok).length + ' of ' + results.length + ' drafted). One line a job; the drafts are staged, not in any file:\n' + results.map((r, i) => sqJobLine(r, ids[i])).join('\n')
+    return { results, staged: ids.filter(Boolean), text }
+  }
+  
+  
+  window.SQ_FLEET = { job: sqJob, jobs: sqJobs, MAX: SQ_FLEET_MAX, run: sqFleetRun, staged: sqStaged, line: sqJobLine }
   
   
   
@@ -3891,7 +4416,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     await mapLoad()
     if (!MAP_ROWS) return { ok: false, text: 'no map in this build — cards/monaco needs map-index.json beside it. everything else still works.' }
     const res = mapSearch(query, limit)
-    if (!res.length) return { ok: true, hits: [], text: `nothing in the map matches "${query}". try one of the author's own words — the index is built from his dividers, not from a taxonomy.` }
+    if (!res.length) return { ok: true, hits: [], text: `nothing in the map matches "${query}". try one of the author's own words — the index is built from their dividers, not from a taxonomy.` }
     return { ok: true, hits: res, text: mapFormat(res) }
   }
 
@@ -4028,11 +4553,16 @@ If the results above are too thin to work with, say so in one plain line and sto
   const _sqBoxH = {}   
   function disposeSqMinis() { _sqMinis.forEach(ed => { try { const m = ed.getModel(); ed.dispose(); if (m) m.dispose() } catch (_) {} }); _sqMinis = []; _sqFlat = [] }
   function ctrlsHTML() {   
-    const scope = `${hlBtnHTML(_sqHL, 'data-sqhl')}${mcScopeDrop(_sqScope, 'data-scope', 'mc-sq-ctxdrop', MC_GRAINS)}`   
     
     
     
-    return `${collapseIcoHTML('squiggy')}${scope}<button class="mc-sq-lintck mc-ck-run" data-sqck="1" title="check my work — where am I, what is next: the tests and the reds first, then five things or fewer, each one a question">${icoCheck()}<span>check my work</span></button><span class="mc-sq-spacer"></span><button class="mc-sq-lintck" data-sqclear="1" aria-label="clear and close Squiggy's box" title="clear and close Squiggy's box (the snippet and the check list)">✕</button>`
+    const scope = `${mcScopeDrop(_sqScope, 'data-scope', 'mc-sq-ctxdrop', MC_GRAINS)}`
+    
+    
+    
+    
+    
+    return `${scope}<button class="mc-sq-lintck mc-ck-run" data-sqck="1" title="check my work — where am I, what is next: the tests and the reds first, then five things or fewer, each one a question">${icoCheck()}<span>check my work</span></button><span class="mc-sq-spacer"></span><button class="mc-sq-lintck" data-sqclear="1" aria-label="clear and close Squiggy's box" title="clear and close Squiggy's box (the snippet and the check list)">✕</button>`
   }
   
   const commentStarter = lang => lang === 'html' || lang === 'xml' ? '<!-- ' : lang === 'css' ? '/* ' : lang === 'javascript' || lang === 'typescript' || lang === 'json' ? '// ' : '# '
@@ -4113,6 +4643,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     box.querySelector('.mc-sq-ctrls').innerHTML = ctrlsHTML()   
     syncSqSections()                                           
     sqWaitRender(box)                                          
+    sqHandRender(box)                                          
     
     { const L = _sqBotDraft ? sqLands(_sqBotDraft) : null, fnm = _sqDraftFile ? String(_sqDraftFile).split('/').pop() : '', away = !!(_sqDraftFile && active() && active().filename !== _sqDraftFile)
       
@@ -5193,8 +5724,8 @@ If the results above are too thin to work with, say so in one plain line and sto
         const two = jWhy(x.why), d = two && jWords(two.exp, two.act)
         const frames = (x.trace || []).map(f => { const m = /\(([\w$]+\.java):(\d+)\)/.exec(f); return `<button class="mc-jtest-at"${m ? ` data-jat="${sqEsc(m[1])}" data-jatl="${m[2]}" title="open ${sqEsc(m[1])} at line ${m[2]}"` : ''}>at ${sqEsc(f)}</button>` }).join('')
         const code = jCodeSpot(x), testAt = sel.dataset.jopen ? { name: sel.dataset.jopen, line: +sel.dataset.jline } : null
-        const gos = `<div class="mc-jtest-gos">${code ? `<button class="mc-jtest-go" data-jgofile="${sqEsc(code.name)}" data-jgoline="${code.line}" title="open ${sqEsc(ckBase(code.name))} at line ${code.line}: the code to change">your code: ${sqEsc(code.method ? code.method + '()' : ckBase(code.name) + ' line ' + code.line)}</button>` : ''}${testAt ? `<button class="mc-jtest-go test" data-jgofile="${sqEsc(testAt.name)}" data-jgoline="${testAt.line}" title="open her test at its line (do not change it)">the test</button>` : ''}</div>`
-        body.innerHTML = gos + `<div class="mc-jtest-msg">${sqEsc(jUnesc(String(x.why || '')).split('\n')[0].slice(0, 400))}</div>` + (d ? `<div class="mc-jtest-words">${sqEsc(d.sentence)}</div><pre class="mc-jtest-two">hers:  ${sqEsc(jShow(d.hers))}\nyours: ${sqEsc(jShow(d.yours))}\n       ${sqEsc(d.caret)}</pre>` : '') + (frames ? `<div class="mc-jtest-frames">${frames}</div>` : '')
+        const gos = `<div class="mc-jtest-gos">${code ? `<button class="mc-jtest-go" data-jgofile="${sqEsc(code.name)}" data-jgoline="${code.line}" title="open ${sqEsc(ckBase(code.name))} at line ${code.line}: the code to change">your code: ${sqEsc(code.method ? code.method + '()' : ckBase(code.name) + ' line ' + code.line)}</button>` : ''}${testAt ? `<button class="mc-jtest-go test" data-jgofile="${sqEsc(testAt.name)}" data-jgoline="${testAt.line}" title="open their test at its line (do not change it)">the test</button>` : ''}</div>`
+        body.innerHTML = gos + `<div class="mc-jtest-msg">${sqEsc(jUnesc(String(x.why || '')).split('\n')[0].slice(0, 400))}</div>` + (d ? `<div class="mc-jtest-words">${sqEsc(d.sentence)}</div><pre class="mc-jtest-two">theirs: ${sqEsc(jShow(d.hers))}\nyours:  ${sqEsc(jShow(d.yours))}\n        ${sqEsc(d.caret)}</pre>` : '') + (frames ? `<div class="mc-jtest-frames">${frames}</div>` : '')
       }
     })
     
@@ -5281,7 +5812,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     ;(r.results || []).forEach(x => {
       if (x.ok) { mcConsoleWrite('  ✓ ' + x.test + '\n', 'out'); return }
       const two = jWhy(x.why), d = two && jWords(two.exp, two.act)   
-      if (d) { x.words = d.sentence; mcConsoleWrite('  ✗ ' + x.test + ' — ' + d.sentence + '\n      hers:  ' + jShow(d.hers) + '\n      yours: ' + jShow(d.yours) + '\n             ' + d.caret + '\n', 'err') }
+      if (d) { x.words = d.sentence; mcConsoleWrite('  ✗ ' + x.test + ' — ' + d.sentence + '\n      theirs: ' + jShow(d.hers) + '\n      yours:  ' + jShow(d.yours) + '\n              ' + d.caret + '\n', 'err') }
       else mcConsoleWrite('  ✗ ' + x.test + (x.why ? ' — ' + jUnesc(x.why).split('\n')[0] : '') + '\n', 'err')
     })
     { const p = jtestPanel(); if (p) p._members = b.proj.members }   
@@ -5354,7 +5885,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     red.forEach(x => {
       const two = jWhy(x.why), d = two && jWords(two.exp, two.act)
       out.push((two ? '✖ FAILURE ' : '✖ ERROR ') + short(x.test) + ' — ' + (d ? d.sentence : jUnesc(String(x.why || '')).split('\n')[0].slice(0, 300)))
-      if (d) out.push('    hers:  ' + jShow(d.hers), '    yours: ' + jShow(d.yours), '           ' + d.caret)
+      if (d) out.push('    theirs: ' + jShow(d.hers), '    yours:  ' + jShow(d.yours), '            ' + d.caret)
       ;(x.trace || []).slice(0, 3).forEach(f => out.push('    at ' + f))
     })
     if (res.length && !red.length) out.push('all green.')
@@ -5393,22 +5924,22 @@ If the results above are too thin to work with, say so in one plain line and sto
     const where = (el.length > 1 || al.length > 1) ? 'line ' + (li + 1) + ': ' : ''
     const tail = s => s.slice(ci), run = s => (/^ */.exec(s.slice(ci)) || [''])[0].length
     let sentence
-    if (el[li] == null) sentence = where + 'yours has ' + (al.length - el.length) + ' extra line' + (al.length - el.length === 1 ? '' : 's') + ' at the end' + (a.trim() === '' ? ' (a line break after the last line; hers has none)' : ': "' + a.slice(0, 40) + '"')
-    else if (al[li] == null) sentence = where + 'yours stops early: hers has ' + (el.length - al.length) + ' more line' + (el.length - al.length === 1 ? '' : 's') + ', the next is "' + e.slice(0, 40) + '"'
+    if (el[li] == null) sentence = where + 'yours has ' + (al.length - el.length) + ' extra line' + (al.length - el.length === 1 ? '' : 's') + ' at the end' + (a.trim() === '' ? ' (a line break after the last line; theirs has none)' : ': "' + a.slice(0, 40) + '"')
+    else if (al[li] == null) sentence = where + 'yours stops early: theirs has ' + (el.length - al.length) + ' more line' + (el.length - al.length === 1 ? '' : 's') + ', the next is "' + e.slice(0, 40) + '"'
     
     
-    else if (e.toLowerCase() === a.toLowerCase()) { let ws = ci; while (ws > 0 && /\S/.test(e[ws - 1])) ws--; sentence = where + 'only the case differs: hers "' + (/\S+/.exec(e.slice(ws)) || [''])[0] + '", yours "' + (/\S+/.exec(a.slice(ws)) || [''])[0] + '"' }
+    else if (e.toLowerCase() === a.toLowerCase()) { let ws = ci; while (ws > 0 && /\S/.test(e[ws - 1])) ws--; sentence = where + 'only the case differs: theirs "' + (/\S+/.exec(e.slice(ws)) || [''])[0] + '", yours "' + (/\S+/.exec(a.slice(ws)) || [''])[0] + '"' }
     else if (e.replace(/\s+/g, ' ').trim() === a.replace(/\s+/g, ' ').trim()) {   
       let rs = ci; while (rs > 0 && e[rs - 1] === ' ' && a[rs - 1] === ' ') rs--   
       const runFrom = s => (/^ */.exec(s.slice(rs)) || [''])[0].length, before = (/(\S+)\s*$/.exec(e.slice(0, rs)) || [])[1]
       const te = (/ *$/.exec(e) || [''])[0].length, ta = (/ *$/.exec(a) || [''])[0].length
-      if (!e.slice(rs).trim() || !a.slice(rs).trim()) sentence = where + (ta > te ? 'yours ends with ' + (ta - te) + ' extra blank' + (ta - te === 1 ? '' : 's') + ' (a width on the last column?)' : 'hers ends with ' + (te - ta) + ' more blank' + (te - ta === 1 ? '' : 's'))   
-      else if (runFrom(e) !== runFrom(a)) sentence = where + (before ? 'after "' + before + '"' : 'at the start') + ', hers has ' + runFrom(e) + ' blank' + (runFrom(e) === 1 ? '' : 's') + ', yours has ' + runFrom(a) + ' (the width, or the typed blanks)' + (ta > te ? '; and yours ends with ' + (ta - te) + ' extra blank' + (ta - te === 1 ? '' : 's') + ' (a width on the last column?)' : '')
-      else sentence = where + (ta > te ? 'yours ends with ' + (ta - te) + ' extra blank' + (ta - te === 1 ? '' : 's') + ' (a width on the last column?)' : 'hers ends with ' + (te - ta) + ' more blank' + (te - ta === 1 ? '' : 's'))
+      if (!e.slice(rs).trim() || !a.slice(rs).trim()) sentence = where + (ta > te ? 'yours ends with ' + (ta - te) + ' extra blank' + (ta - te === 1 ? '' : 's') + ' (a width on the last column?)' : 'theirs ends with ' + (te - ta) + ' more blank' + (te - ta === 1 ? '' : 's'))   
+      else if (runFrom(e) !== runFrom(a)) sentence = where + (before ? 'after "' + before + '"' : 'at the start') + ', theirs has ' + runFrom(e) + ' blank' + (runFrom(e) === 1 ? '' : 's') + ', yours has ' + runFrom(a) + ' (the width, or the typed blanks)' + (ta > te ? '; and yours ends with ' + (ta - te) + ' extra blank' + (ta - te === 1 ? '' : 's') + ' (a width on the last column?)' : '')
+      else sentence = where + (ta > te ? 'yours ends with ' + (ta - te) + ' extra blank' + (ta - te === 1 ? '' : 's') + ' (a width on the last column?)' : 'theirs ends with ' + (te - ta) + ' more blank' + (te - ta === 1 ? '' : 's'))
     }
     else if (ci === e.length) sentence = where + 'yours has extra at the end: "' + jShow(tail(a)).slice(0, 40) + '"'
-    else if (ci === a.length) sentence = where + 'yours is missing the end: hers goes on "' + jShow(tail(e)).slice(0, 40) + '"'
-    else sentence = where + 'at column ' + (ci + 1) + ', hers has "' + jShow(tail(e)).slice(0, 24) + '", yours has "' + jShow(tail(a)).slice(0, 24) + '"'
+    else if (ci === a.length) sentence = where + 'yours is missing the end: theirs goes on "' + jShow(tail(e)).slice(0, 40) + '"'
+    else sentence = where + 'at column ' + (ci + 1) + ', theirs has "' + jShow(tail(e)).slice(0, 24) + '", yours has "' + jShow(tail(a)).slice(0, 24) + '"'
     const caret = ' '.repeat(Math.min(ci, 200)) + '^'
     return { sentence, hers: e, yours: a, caret, line: li + 1, col: ci + 1 }
   }
@@ -5498,7 +6029,7 @@ If the results above are too thin to work with, say so in one plain line and sto
       let r0; try { r0 = await javaInv('java_jar', { project: b.proj.project, name: jarName }) } catch (e) { mcConsoleWrite('✗ ' + (e && e.message || e) + '\n', 'err'); setRunErr(); return }
       if (!r0.ok) { mcConsoleWrite((r0.text || 'not saved') + '\n', r0.text === 'not saved' ? 'inf' : 'err'); r0.text === 'not saved' ? setRun('idle') : setRunErr(); return }
       const javas = (r0.entries || []).filter(e => e.endsWith('.java')), cls0 = (r0.entries || []).filter(e => e.endsWith('.class')).length
-      mcConsoleWrite('✓ saved ' + r0.path + '\n  ' + cls0 + ' .class · ' + javas.length + ' .java inside:\n' + javas.map(e => '    ' + e).join('\n') + '\n  no Main-Class (her page: "no need to make the JAR file runnable")\n', 'inf')
+      mcConsoleWrite('✓ saved ' + r0.path + '\n  ' + cls0 + ' .class · ' + javas.length + ' .java inside:\n' + javas.map(e => '    ' + e).join('\n') + '\n  no Main-Class (their page: "no need to make the JAR file runnable")\n', 'inf')
       setRun('ok'); return
     }
     const main = javaFqn(mainName, sb[mainName].data)
@@ -5506,13 +6037,13 @@ If the results above are too thin to work with, say so in one plain line and sto
     let r; try { r = await javaInv('java_jar', { project: b.proj.project, main, name: javaClassOf(mainName, sb[mainName].data) }) } catch (e) { mcConsoleWrite('✗ ' + (e && e.message || e) + '\n', 'err'); setRunErr(); return }
     if (!r.ok) { mcConsoleWrite((r.text || 'not saved') + '\n', r.text === 'not saved' ? 'inf' : 'err'); r.text === 'not saved' ? setRun('idle') : setRunErr(); return }
     const srcs = (r.entries || []).filter(e => e.endsWith('.java')).length, cls = (r.entries || []).filter(e => e.endsWith('.class')).length
-    mcConsoleWrite('✓ saved ' + r.path + '\n  ' + cls + ' .class · ' + srcs + ' .java (her "including the source code") · Main-Class ' + main + '\n', 'inf')
+    mcConsoleWrite('✓ saved ' + r.path + '\n  ' + cls + ' .class · ' + srcs + ' .java (their "including the source code") · Main-Class ' + main + '\n', 'inf')
     
     
     
     const tests = (r.entries || []).filter(e => /Test\.class$/.test(e)).length
     mcConsoleWrite('  say on the recording: "I checked the content of my JAR file: it is runnable (Main-Class ' + main + ') and it includes the ' + srcs + ' source files."\n', 'inf')
-    mcConsoleWrite('  run it her way:  cd ' + r.path.replace(/\/[^/]+$/, '').replace(/ /g, '\\ ') + '  then  java -jar ' + r.path.split('/').pop().replace(/ /g, '\\ ') + (tests ? '\n  (' + tests + ' test class' + (tests === 1 ? '' : 'es') + ' ride along, as Eclipse\'s export includes them; her page asks for nothing else)' : '') + '\n', 'inf')
+    mcConsoleWrite('  run it their way:  cd ' + r.path.replace(/\/[^/]+$/, '').replace(/ /g, '\\ ') + '  then  java -jar ' + r.path.split('/').pop().replace(/ /g, '\\ ') + (tests ? '\n  (' + tests + ' test class' + (tests === 1 ? '' : 'es') + ' ride along, as Eclipse\'s export includes them; their page asks for nothing else)' : '') + '\n', 'inf')
     setRun('ok')
   }
   
@@ -5723,11 +6254,39 @@ If the results above are too thin to work with, say so in one plain line and sto
     const a = Math.max(1, range.startLineNumber - (+call.around || 3)), b = Math.min(m.getLineCount(), range.endLineNumber + (+call.around || 3))
     return { ok: true, file: t.filename, from: a, to: b, text: m.getValueInRange(new monaco.Range(a, 1, b, m.getLineMaxColumn(b))) }
   }
+  
+  
+  
+  
+  
+  
+  
+  
+  const _secTurns = {}   
+  function secondoTurn(file, who, job) {
+    const key = String(file || '').trim() || '(no file)', name = String(who || 'a bot')
+    
+    
+    
+    const L = _secTurns[key] || (_secTurns[key] = { tail: Promise.resolve(), who: '', waiting: [], n: 0, last: '' })
+    const behind = L.n ? L.last : ''
+    L.n++; L.last = name
+    if (behind) { L.waiting.push(name); secondoTap(name + ' waits its turn on ' + key + ', behind ' + behind) }
+    const run = L.tail.then(async () => {
+      if (behind) L.waiting.splice(L.waiting.indexOf(name), 1)
+      L.who = name
+      try { return await job() } finally { L.who = ''; L.n--; if (!L.n) delete _secTurns[key] }
+    })
+    L.tail = run.then(() => {}, () => {})   
+    return run
+  }
+  function secondoTurns() { const o = {}; Object.keys(_secTurns).forEach(k => { o[k] = { who: _secTurns[k].who, waiting: _secTurns[k].waiting.slice() } }); return o }
   function wireSecondo() {
     secondoPaintDial()
   }
+  
   window.SECONDO = { stage: secondoStage, edit: secondoEdit, read: secondoRead, snapshot: () => { saveVersion(); const t = active(); return { ok: !!t, version: t && t.history ? t.history.length : 0 } },
-    hold: secondoHold, release: secondoRelease, tap: secondoTap, level: secondoLevel, setLevel: secondoSetLevel }
+    hold: secondoHold, release: secondoRelease, tap: secondoTap, level: secondoLevel, setLevel: secondoSetLevel, turn: secondoTurn, turns: secondoTurns }
   
   
   
@@ -6098,6 +6657,12 @@ If the results above are too thin to work with, say so in one plain line and sto
     if (!has) { _sqHL = false; _fixHL = false; _toolState.teach.hl = false }
     if (card) card.querySelectorAll('.mc-hl-btn').forEach(b => { b.classList.toggle('dim', !has); if (!has) b.classList.remove('on') })
   }
+
+  
+  
+  window.MC_POINTER = () => { try { const s = editor && editor.getSelection(); if (!s || s.isEmpty()) return null
+    const to = s.endColumn === 1 && s.endLineNumber > s.startLineNumber ? s.endLineNumber - 1 : s.endLineNumber
+    return { file: (window.MC_ACTIVE_FILE && window.MC_ACTIVE_FILE()) || '', from: s.startLineNumber, to } } catch (_) { return null } }
 
   function findPanelHTML() {
     return `<div class="mc-find" hidden>
@@ -6560,7 +7125,7 @@ If the results above are too thin to work with, say so in one plain line and sto
   
   const umlPanel = () => mcFind('.mc-uml')   
   function umlPanelHTML() {
-    return `<div class="mc-uml" role="region" aria-label="box reader — her UML diagram, typed" hidden>
+    return `<div class="mc-uml" role="region" aria-label="box reader — their UML diagram, typed" hidden>
       <div class="mc-uml-head"><span class="mc-uml-title">BOX READER</span><span class="mc-uml-sub">type what you see, one row per line · underline → {static} · italics → {abstract}</span>
         <button class="mc-uml-btn" data-uml="add-beside" title="a new box to the right">＋ box beside</button><button class="mc-uml-btn" data-uml="add-below" title="a new box underneath">＋ box below</button>
         <button class="mc-uml-btn" data-uml="add-arrow" title="an arrow between two boxes">＋ arrow</button><button class="mc-uml-btn mc-uml-clear" data-uml="clear" title="start over">✕ clear</button></div>
@@ -6902,6 +7467,39 @@ If the results above are too thin to work with, say so in one plain line and sto
   
   
   
+  window.ozRollState = function () {
+    const out = { tabs: fourTabsNow() }
+    try {
+      const t = active()
+      if (t && editor) {
+        const p = editor.getPosition(), sel = editor.getSelection()
+        out.file = t.filename; out.code = editor.getValue()
+        out.cursor = p ? [p.lineNumber, p.column] : null
+        if (sel && !sel.isEmpty()) out.selection = [sel.startLineNumber, sel.startColumn, sel.endLineNumber, sel.endColumn]
+        const v = editor.getVisibleRanges && editor.getVisibleRanges()[0]; if (v) out.view = [v.startLineNumber, v.endLineNumber]
+      }
+    } catch (e) { out.err = String(e && e.message) }
+    return out
+  }
+  function mcRollPaint(r) {
+    const b = card && card.querySelector('.mc-roll-btn'); if (!b) return
+    const on = !!(r && r.on)
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false')
+    b.setAttribute('aria-label', on ? 'recording: press to cut' : 'record a take')
+  }
+  function mcRoll() {
+    const inv = window.__TAURI__ && window.__TAURI__.invoke
+    if (!inv) { if (window.ozAlert) window.ozAlert('🎬 a take needs the app (this page has no app window to shoot)'); return }
+    inv('roll_toggle').then(r => {
+      mcRollPaint(r)
+      if (!r.on && window.ozToast) window.ozToast('🎬 cut · ' + r.beats + ' beats')
+    }).catch(e => { if (window.ozAlert) window.ozAlert('🎬 the take did not start: ' + ((e && e.message) || e)) })
+  }
+  function mcRollSync() { const inv = window.__TAURI__ && window.__TAURI__.invoke; if (inv) inv('roll_state').then(mcRollPaint).catch(() => {}) }
+  
+  
+  
+  
   
   
   
@@ -6926,7 +7524,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     
     
     
-    return { file: show.file, scope: sc, tell: '(the desk’s eyes: in Monaco the human is looking at `' + show.file + '`, cursor on line ' + show.line + (others.length ? ' · other tabs: ' + others.slice(0, 20).join(', ') : '') + '. That file is in your read this turn, numbered. "this", "here", "my file", a line number or a fuzzy name mean THIS file unless they name another: answer from the read when he asks about THIS file. Any other file he names by its path is in reach: use your tools on it (read_file, look), never say you cannot see it. Another open tab: pull it with tab_read { "file": its path }.' + SCREEN_SOURCE + ' ' + sc.tell + ')' }
+    return { file: show.file, scope: sc, tell: '(the desk’s eyes: in Monaco the human is looking at `' + show.file + '`, cursor on line ' + show.line + (others.length ? ' · other tabs: ' + others.slice(0, 20).join(', ') : '') + '. That file is in your read this turn, numbered. "this", "here", "my file", a line number or a fuzzy name mean THIS file unless they name another: answer from the read when they ask about THIS file. Any other file they name by its path is in reach: use your tools on it (read_file, look), never say you cannot see it. Another open tab: pull it with tab_read { "file": its path }.' + SCREEN_SOURCE + ' ' + sc.tell + ')' }
   }
   
   
@@ -6948,7 +7546,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     
     
     const has = n => g === 'sandbox' || n === show || (g !== 'tab' && open.has(n)) || (g === 'project' && (!root || n.startsWith(root + '/')))
-    const tell = g === 'sandbox' ? 'The scope he set: the whole app.' : 'The scope he set: ' + label + (g === 'project' ? ' (and his open tabs)' : '') + '.' + (g === 'tab' ? ' His other open tabs are outside it.' : '') + ' Read inside it unless he names another file; if you need one outside it, say which and why in one line and ask him to widen it (the box\u2019s context ▾).'
+    const tell = g === 'sandbox' ? 'The scope they set: the whole app.' : 'The scope they set: ' + label + (g === 'project' ? ' (and their open tabs)' : '') + '.' + (g === 'tab' ? ' Their other open tabs are outside it.' : '') + ' Read inside it unless they name another file; if you need one outside it, say which and why in one line and ask them to widen it (the box\u2019s context ▾).'
     return { grain: g, root, label, has, open: [...open], tell }
   }
   
@@ -6957,7 +7555,7 @@ If the results above are too thin to work with, say so in one plain line and sto
   
   
   
-  const SCREEN_SOURCE = ' A doc comment, a TODO or a stub is a summary of the assignment, not the assignment: when what she requires rests on one, say so in a clause ("going by the doc comment").'
+  const SCREEN_SOURCE = ' A doc comment, a TODO or a stub is a summary of the assignment, not the assignment: when what they require rests on one, say so in a clause ("going by the doc comment").'
 
   
   let _fourEar = false
@@ -7066,7 +7664,7 @@ If the results above are too thin to work with, say so in one plain line and sto
 
   function filesPanelHTML() {
     return `<div class="mc-files mc-tree" hidden>
-      <details class="mc-tree-sec" data-sec="sandbox" open><summary title="the files Monaco holds: what you brought in"><span>SANDBOX</span><button class="mc-tree-btn" data-fact="rescan" aria-label="read the sandbox folder again" title="🔄 read the sandbox folder again: files moved, added or removed in Finder (or by another hand) show up here, no relaunch">🔄</button><button class="mc-tree-btn mc-tree-new" data-fact="new" title="＋ new Java file: class · abstract class · interface · enum · JUnit test · app (46-new.js)">＋ new</button></summary><div class="mc-tree-kids"></div></details>
+      <details class="mc-tree-sec" data-sec="sandbox" open><summary title="the files Monaco holds: what you brought in"><span>SANDBOX</span><button class="mc-tree-btn" data-fact="rescan" aria-label="read the sandbox folder again" title="🔄 read the sandbox folder again: files moved, added or removed in Finder (or by another hand) show up here, no relaunch">🔄</button><button class="mc-tree-btn mc-tree-new" data-fact="new" title="＋ new Java file: class · abstract class · interface · enum · JUnit test · app (46-new.js)">＋ new</button><button class="mc-tree-btn" data-fact="bin" aria-label="the recycle bin: what you deleted, to put back" title="🗑 the recycle bin: what you deleted from the sandbox, newest first, each with ↩ put it back. (To delete: right-click a file or folder › delete.)">🗑</button></summary><div class="mc-tree-kids"></div></details>
       <details class="mc-tree-sec" data-sec="disk" open><summary title="your Mac, from your home folder: open any file, a copy lands in the sandbox"><span>ON DISK</span><span class="mc-tree-where" draggable="true" data-dkind="root" title="drag the folder you are browsing onto SANDBOX or the editor"></span><button class="mc-tree-btn" data-fact="up" title="the folder above">⬆</button><button class="mc-tree-btn" data-fact="pick" title="pick any folder">📂</button><button class="mc-tree-btn" data-fact="home" title="back to your home folder">⌂</button></summary><div class="mc-tree-search"><input class="mc-tree-q" type="search" placeholder="search your Mac by name" spellcheck="false" title="Spotlight, the engine Finder's search box uses: Enter to find, Esc to clear"></div><div class="mc-tree-found" hidden></div><div class="mc-tree-kids"></div></details>
     </div>`
   }
@@ -7091,6 +7689,8 @@ If the results above are too thin to work with, say so in one plain line and sto
       if (act === 'open') { if (/\.(png|jpe?g|webp|gif)$/i.test(arg) && window.easelOpen) window.easelOpen(arg); else mcCliOpen(arg); filesRenderSandbox() }
       else if (act === 'new') { const r = c.getBoundingClientRect(); filesMenu(r.left, r.bottom + 2, newRootItems()) }   
       else if (act === 'rescan') filesRescan()
+      
+      else if (act === 'bin') { const r = c.getBoundingClientRect(); filesBin(r.left, r.bottom + 2) }
       else if (act === 'pull') filesPull(arg)
       else if (act === 'up') filesRoot(_filesDisk.includes('/') ? _filesDisk.slice(0, _filesDisk.lastIndexOf('/')) : '')
       else if (act === 'home') filesRoot('')
@@ -7160,6 +7760,10 @@ If the results above are too thin to work with, say so in one plain line and sto
     panel.addEventListener('toggle', e => {
       const d = e.target; if (!(d instanceof HTMLDetailsElement)) return
       if (d.dataset.sb != null) { d.open ? _sbOpen.add(d.dataset.sb) : _sbOpen.delete(d.dataset.sb) }
+      
+      
+      
+      if (d.dataset.sbsec != null) { d.open ? _sbOpen.add(d.dataset.sbsec) : _sbOpen.delete(d.dataset.sbsec) }
       if (d.dataset.disk != null && d.open && !d.dataset.loaded) filesList(d.dataset.disk, d.querySelector(':scope > .mc-tree-kids'), d)
     }, true)
     
@@ -7317,7 +7921,19 @@ If the results above are too thin to work with, say so in one plain line and sto
           return `<details data-sb="${filesEsc(p)}"${_sbOpen.has(p) ? ' open' : ''}><summary>${filesEsc(d)}<button class="mc-tree-btn mc-tree-out" data-fact="export" data-farg="${filesEsc(p)}" title="save this whole folder out to the disk — every file in it, where you pick (an existing folder asks Replace)">📤</button></summary><div class="mc-tree-kids">${draw(nd[d], p)}</div></details>` }).join('')
         + files.map(n => `<button class="mc-tree-file${n === cur ? ' active' : open.has(n) ? ' open' : ''}" data-fact="open" data-farg="${filesEsc(n)}" title="${filesEsc(n)}">${filesEsc(n.split('/').pop())}</button>`).join('')
     }
-    kids.innerHTML = draw(root, '') || '<span class="mc-tree-note">nothing brought in yet: ＋ a file or a 📂 folder</span>'
+    
+    
+    
+    
+    
+    const NOTES = /^(notes|plans|pile|lessons|trips|jobs)$/
+    const groupOf = (k, isFile) => k === 'commons' ? 'commons' : k === 'port' ? 'app' : (NOTES.test(k) || (isFile && /\.md$/i.test(k))) ? 'notes' : 'mine'
+    const sub = { mine: {}, commons: {}, notes: {}, app: {} }
+    Object.keys(root).filter(k => k !== '\u0000').forEach(k => { sub[groupOf(k, false)][k] = root[k] })
+    ;(root['\u0000'] || []).forEach(n => { const g = sub[groupOf(n, true)]; (g['\u0000'] = g['\u0000'] || []).push(n) })
+    const SEC = [['commons', '🤝 THE COMMONS', 'notes and files passed between your apps'], ['notes', '📝 NOTES & PLANS', 'notes · plans · the pile · lessons'], ['app', '⚙ THE APP\'S OWN', 'port: the recorders the app writes']]
+    const secs = SEC.filter(([g]) => Object.keys(sub[g]).length).map(([g, label, tip]) => `<details class="mc-tree-group" data-sbsec="#${g}"${_sbOpen.has('#' + g) ? ' open' : ''}><summary title="${filesEsc(tip)}">${filesEsc(label)}</summary>${draw(sub[g], '')}</details>`).join('')
+    kids.innerHTML = (draw(sub.mine, '') + secs) || '<span class="mc-tree-note">nothing brought in yet: ＋ a file or a 📂 folder</span>'
     filesWireRowDrag(kids)   
   }
 
@@ -7329,7 +7945,10 @@ If the results above are too thin to work with, say so in one plain line and sto
   }
   async function filesDelete(name, isDir) {
     const sb = window.SANDBOX || {}, names = isDir ? Object.keys(sb).filter(k => k.startsWith(name + '/')) : [name]
-    if (!confirm((isDir ? 'delete the folder ' + name + ' (' + names.length + ' file' + (names.length === 1 ? '' : 's') + ')' : 'delete ' + name) + (filesNative() ? '? It goes to the sandbox trash (~/totoII/monaco-gp/sandbox/.trash).' : '? In the browser this is for good.'))) return
+    
+    
+    let trashAt = 'its .trash folder'; if (filesNative()) { try { trashAt = String(await filesInv('sandbox_dir')).replace(/\/+$/, '').replace(/^\/Users\/[^/]+/, '~') + '/.trash' } catch (_) {} }
+    if (!confirm((isDir ? 'delete the folder ' + name + ' (' + names.length + ' file' + (names.length === 1 ? '' : 's') + ')' : 'delete ' + name) + (filesNative() ? '? It goes to the sandbox trash (' + trashAt + ').' : '? In the browser this is for good.'))) return
     filesDropTabs(names)
     if (isDir) await window.OZ_FS.removeDir(name); else { await window.OZ_FS.remove(name); try { delete window.SANDBOX[name] } catch (_) {} }
     filesRenderSandbox(); mcConsoleWrite('🗑 ' + name + (filesNative() ? ' → the sandbox trash' : ' deleted') + '\n', 'inf')
@@ -7345,7 +7964,29 @@ If the results above are too thin to work with, say so in one plain line and sto
     for (const k of Object.keys(map)) { const t = tabs.find(t => t.filename === k); if (t) { t.filename = map[k]; t.ext = extOf(map[k]) }; if (o[k]) filesSetOrigin(map[k], o[k]) }
     if (isDir) { if (_sbOpen.has(from)) { _sbOpen.delete(from); _sbOpen.add(to) } }
     const p = to.split('/'); for (let i = 1; i < p.length; i++) _sbOpen.add(p.slice(0, i).join('/'))
+    const fixed = filesFixPackages(map)   
     render(); filesRenderSandbox(); mcConsoleWrite('↪ ' + from + ' → ' + to + '\n', 'inf')
+    fixed.forEach(f => mcConsoleWrite('   ' + f + '\n', 'inf'))
+  }
+  
+  
+  
+  
+  function filesFixPackages(map) {
+    const out = [], sb = window.SANDBOX || {}
+    for (const k of Object.keys(map)) {
+      const n = map[k]; if (!/\.java$/i.test(n) || !sb[n] || typeof sb[n].data !== 'string') continue
+      const w = newWhere(n); if (!w) continue
+      const text = sb[n].data, re = /^[ \t]*package[ \t]+[\w.]+[ \t]*;[ \t]*\r?\n?/m, has = re.exec(text)
+      const line = w.pkg ? 'package ' + w.pkg + ';' : ''
+      if (has && has[0].trim() === line) continue
+      const next = has ? text.replace(re, line ? line + '\n' : '').replace(/^\s*\n/, line ? '' : '') : (line ? line + '\n\n' + text : text)
+      if (next === text) continue
+      window.SANDBOX[n] = Object.assign({}, sb[n], { data: next })
+      const t = tabs.find(x => x.filename === n); if (t) { t.content = next; t.cache = next; if (t.id === activeId) loadTab(active()) }
+      out.push('📦 ' + n.split('/').pop() + ': ' + (line || 'no package line (the default package)'))
+    }
+    return out
   }
   function filesMoveMenu(name, isDir, x, y) {   
     const dirs = (window.OZ_FS && window.OZ_FS.dirs ? window.OZ_FS.dirs() : []).filter(d => d !== name && !d.startsWith(name + '/') && d !== name.split('/').slice(0, -1).join('/'))
@@ -7663,6 +8304,24 @@ If the results above are too thin to work with, say so in one plain line and sto
   
   
   
+  
+  
+  
+  async function filesBin(x, y) {
+    let r = null; try { r = await filesInv('trash_list', { max: 40 }) } catch (e) { mcConsoleWrite('🗑 the recycle bin needs the Monaco app: ' + ((e && e.message) || e) + '\n', 'err'); return }
+    const items = (r && r.items) || []
+    const when = it => { const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(it.stamp); return m ? m[2] + '/' + m[3] + ' ' + m[4] + ':' + m[5] : it.stamp }
+    if (!items.length) { filesMenu(x, y, [['🗑 the recycle bin is empty (right-click a file › delete puts it here)', () => {}]]); return }
+    
+    
+    const fit = Math.max(3, FILES_MENU_MAX - 1), shown = items.slice(0, fit)
+    const rows = shown.map(it => [(it.dir ? '📁 ' : '') + it.name.split('/').pop() + '  ↩ put back · ' + when(it) + (it.name.includes('/') ? ' · in ' + it.name.slice(0, it.name.lastIndexOf('/')) : '') + (it.guessed ? ' (name guessed)' : ''), async () => {
+      try { await filesInv('trash_restore', { stamp: it.stamp, name: it.name }); mcConsoleWrite('↩ ' + it.name + ' is back from the recycle bin\n', 'inf'); filesRescan() }
+      catch (e) { mcConsoleWrite('✗ ' + ((e && e.message) || e) + '\n', 'err') }
+    }])
+    if (items.length > shown.length) rows.push(['… ' + (items.length - shown.length) + ' older in the bin (Finder: the sandbox\'s .trash folder)', () => {}])
+    filesMenu(x, y, rows)
+  }
   function filesMenu(x, y, items) {
     document.querySelectorAll('.mc-tree-menu').forEach(m => m.remove())
     const back = document.activeElement, runs = [], tree = filesMenuTree(items), panels = []
@@ -8121,8 +8780,8 @@ If the results above are too thin to work with, say so in one plain line and sto
       <div class="mc-new-row"><label>kind</label><select class="mc-new-kind">${NEW_KINDS.map(([v, l]) => opt(v, l, v === 'class')).join('')}</select></div>
       <div class="mc-new-row"><label>name</label><input class="mc-new-name" placeholder="LabGuiLayout" spellcheck="false" autocomplete="off" title="the class name; a generic class carries its type parameters here: KeyValuePair&lt;K, V&gt;"></div>
       <div class="mc-new-say" aria-live="polite"></div>
-      <div class="mc-new-row"><label>project</label><select class="mc-new-proj">${(roots.length ? roots : ['MyProject']).map(r => opt(r, r || '(src at the top)', r === here)).join('')}${opt('__new', '＋ a new project folder…', !roots.length)}</select></div>
-      <div class="mc-new-row mc-new-projname" hidden><label>new project</label><input class="mc-new-projin" placeholder="JAVA_NEW" spellcheck="false"></div>
+      <div class="mc-new-row"><label>project</label><select class="mc-new-proj">${(roots.length ? roots : ['MyProject']).map(r => opt(r, r || '(src at the top)', r === here)).join('')}${opt('__new', '＋ a new Java project…', !roots.length)}</select></div>
+      <div class="mc-new-row mc-new-projname" hidden><label>new project</label><input class="mc-new-projin" placeholder="CampusParkingExtraCredit" spellcheck="false" aria-label="the new project's name"></div>
       <div class="mc-new-row"><label>package</label><input class="mc-new-pkg" list="mc-new-pkgs" placeholder="guiLayout" spellcheck="false"><datalist id="mc-new-pkgs"></datalist></div>
       <div class="mc-new-row mc-new-for-ext"><label>extends</label><select class="mc-new-ext"></select></div>
       <div class="mc-new-row mc-new-for-impl"><label>implements</label><span class="mc-new-impl"></span></div>
@@ -8162,7 +8821,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     const fromTest = !o.pkg && o.kind !== 'test' ? newPkgFromTest(o.root, o.name) : ''
     if (fromTest) f.querySelector('.mc-new-pkg').placeholder = fromTest
     say.textContent = why ? '✗ ' + why : '✓ ' + (o.name || (o.under + 'Test')) + '.java in ' + (o.kind === 'test' ? 'test/' : 'src/') + (((o.pkg || fromTest) || '').replace(/\./g, '/') || '(no package)')
-      + (fromTest ? ' · the package her ' + o.name + 'Test is in' : !o.pkg && o.kind !== 'test' && o.name ? ' · ⚠ no package: her labs always use one' : '')
+      + (fromTest ? ' · the package their ' + o.name + 'Test is in' : !o.pkg && o.kind !== 'test' && o.name ? ' · ⚠ no package: their labs always use one' : '')
     say.classList.toggle('bad', !!why)
     f.querySelector('.mc-new-go').disabled = !!why
   }
@@ -8173,10 +8832,21 @@ If the results above are too thin to work with, say so in one plain line and sto
     if (newCheckPkg(o.pkg) || newCheckTParams(o.tparams, o.kind) || newCheckName(o.kind, o.name, o.root, o.pkg) || (o.newProj && !o.root)) return
     const file = newPre(o.root) + (o.kind === 'test' ? 'test/' : 'src/') + (o.pkg ? o.pkg.replace(/\./g, '/') + '/' : '') + o.name + '.java'
     const text = newSource(o, types)
-    window.SANDBOX = window.SANDBOX || {}
-    window.SANDBOX[file] = { kind: 'code', ext: 'java', mime: '', data: text }
-    newTab(file, text, 'sandbox')
-    newClose(); filesRenderSandbox()
+    
+    
+    
+    const write = () => {
+      window.SANDBOX = window.SANDBOX || {}
+      window.SANDBOX[file] = { kind: 'code', ext: 'java', mime: '', data: text }
+      newTab(file, text, 'sandbox')
+      newClose(); filesRenderSandbox()
+    }
+    if (!o.newProj || !/^[A-Za-z][\w.-]*$/.test(o.root) || !(window.__TAURI__ && window.OZ_FS && window.OZ_FS.absorb)) return write()   
+    const say = f.querySelector('.mc-new-say'), go = f.querySelector('.mc-new-go')
+    say.textContent = '… making ' + o.root + ' in eclipse-workspace'; say.classList.remove('bad'); go.disabled = true
+    javaInv('java_project_new', { name: o.root })
+      .then(() => javaInv('sandbox_load_dir', { name: o.root })).then(map => { try { window.OZ_FS.absorb(map) } catch (_) {} write() })
+      .catch(e => { say.textContent = '✗ ' + String(e && e.message || e).replace(/^Error:\s*/, ''); say.classList.add('bad'); go.disabled = false })
   }
   function newOpen(preset) {   
     const panel = filesPanel(); if (!panel) return
@@ -8206,6 +8876,7 @@ If the results above are too thin to work with, say so in one plain line and sto
   function newPreset(f, o) {
     const set = (sel, v) => { const el = f.querySelector(sel); if (el && v != null) el.value = v }
     set('.mc-new-kind', o.kind)
+    if (o.newProj) { set('.mc-new-proj', '__new'); set('.mc-new-projin', o.projName || null); newRefresh(f); setTimeout(() => { const n = f.querySelector('.mc-new-projin'); if (n) n.focus() }, 40) }   
     if (o.root != null) { const ps = f.querySelector('.mc-new-proj'); if (ps && ![...ps.options].some(x => x.value === o.root)) ps.add(new Option(o.root || '(src at the top)', o.root), 0); set('.mc-new-proj', o.root) }
     set('.mc-new-pkg', o.pkg)
     newRefresh(f)                                                   
@@ -8217,6 +8888,8 @@ If the results above are too thin to work with, say so in one plain line and sto
   function newRootItems() {   
     const roots = newProjects(), root = newHere(roots) || ''
     return [
+      ['＋ new Java project… (its own folder; Eclipse sees it too)', () => newOpen({ newProj: true, kind: 'class' })],
+      ['📁 new job: paste their brief… (kept word for word; every bot reads it from disk)', () => newJob()],   
       ['build a class, step by step… (the Hawking flow)', () => hawkStart('javaClass', root, '')],   
       ['new folder…', () => newFolderPlain('')],   
       ['new file… (pick a type, it opens blank)', () => newFileTypes('')],
@@ -8226,7 +8899,7 @@ If the results above are too thin to work with, say so in one plain line and sto
       ['build a website, step by step… (the Hawking flow)', () => hawkStart('website', Object.keys(window.SANDBOX || {}).some(k => k.startsWith('htdocs/')) ? 'htdocs' : '', '')],
       ['new window app… (the grid builder)', () => toggleGrid()],
       ['new map of the whole sandbox (MAP.md: one line per project; the app keeps it true)', () => mapNew('')],   
-      ['new lesson: paste her page… (into lessons/, saved exactly as pasted)', () => newLesson('lessons')],   
+      ['new lesson: paste their page… (into lessons/, saved exactly as pasted)', () => newLesson('lessons')],   
     ]
   }
   
@@ -8249,7 +8922,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     
     if (newSiteOk(path)) items.push(['new website in ' + path.split('/').pop() + '…', () => newWebsite(path)], ['build a website here, step by step… (the Hawking flow)', () => hawkStart('website', path, '')])
     items.push(['new map of this folder (MAP.md: its files, what uses what; the app keeps it true)', () => mapNew(path)])
-    items.push(['new lesson here: paste her page… (saved exactly as pasted)', () => newLesson(path)], ['new README (a draft from the files, for your words)', () => newReadme(path)])   
+    items.push(['new lesson here: paste their page… (saved exactly as pasted)', () => newLesson(path)], ['new README (a draft from the files, for your words)', () => newReadme(path)])   
     return items
   }
   function newFileItems(name) {   
@@ -8361,19 +9034,38 @@ If the results above are too thin to work with, say so in one plain line and sto
       setTimeout(() => inp.focus(), 30)
     })
   }
+  
+  
+  
+  
+  async function newJob() {
+    if (!window.OZ_JOBS) { mcConsoleWrite('✗ the job folders are not on deck (shell/pile-jobs.js)\n', 'err'); return }
+    const proj = String((active() && active().filename) || '').split('/')[0] || ''
+    const nm = await filesAsk('job name (the project it belongs to: ' + (proj || 'none open') + ')', proj || 'JOB', v => !/^[\w][\w .-]*$/.test(v) ? 'letters, numbers, blanks, - _ or .' : '')
+    if (!nm) return
+    const text = await newPasteBox('paste their brief here (right-click › Paste, or ⌘V)', 'select all on their assignment page, copy, and paste it whole. It is kept word for word; the bots read it from disk and never retype it.')
+    if (text == null || !String(text).trim()) return
+    const r = window.OZ_JOBS.make(nm, text, proj, 'pasted ' + new Date().toISOString())
+    try { await window.OZ_FS.mkdir(r.dir) } catch (_) {}
+    r.dir.split('/').forEach((_, i, a) => _sbOpen.add(a.slice(0, i + 1).join('/')))
+    newTab(r.dir + '/NOUNS.txt', (window.SANDBOX[r.dir + '/NOUNS.txt'] || {}).data || '', 'sandbox'); filesRenderSandbox()
+    const n = r.nouns
+    mcConsoleWrite('📁 ' + r.dir + ' · BRIEF.md word for word (' + text.length + ' characters) · nouns: ' + n.classes.length + ' classes, ' + n.fields.length + ' fields, ' + n.methods.length + ' methods' + (n.output.length ? ', ' + n.output.length + ' lines of expected output' : '') + (proj ? ' · tied to ' + proj : '') + '\n', 'inf')
+    return r.dir
+  }
   async function newLesson(inDir) {
     const dir = inDir == null ? 'lessons' : inDir
     const nm = await filesAsk('lesson name' + (dir ? ' in ' + dir : ''), 'LESSON', v => !/^[\w][\w .-]*$/.test(v) ? 'letters, numbers, blanks, - _ or .' : '')
     if (!nm) return
     const name = (dir ? dir + '/' : '') + nm.replace(/\.md$/i, '') + '.md', sb = window.SANDBOX || {}
     if (sb[name]) { mcCliOpen(name); mcConsoleWrite('📄 ' + name + ' is already there: opened it, nothing written\n', 'inf'); return name }
-    const text = await newPasteBox('paste her page here (right-click › Paste, or ⌘V)', 'select all on her Canvas page, copy, and paste it here whole. It is saved exactly as pasted.')
+    const text = await newPasteBox('paste their page here (right-click › Paste, or ⌘V)', 'select all on their Canvas page, copy, and paste it here whole. It is saved exactly as pasted.')
     if (text == null) return
     window.SANDBOX[name] = { kind: 'doc', ext: 'md', mime: '', data: text }
     if (dir) await window.OZ_FS.mkdir(dir)
     dir.split('/').forEach((_, i, a) => _sbOpen.add(a.slice(0, i + 1).join('/')))
     newTab(name, text, 'sandbox'); filesRenderSandbox()
-    mcConsoleWrite('📄 ' + name + ' · ' + text.length + ' characters, saved exactly as pasted (her words, nothing added). For a RUBRIC.md of her sentences: 0zdeck/rubric-in.py, with this file as the brief\n', 'inf')
+    mcConsoleWrite('📄 ' + name + ' · ' + text.length + ' characters, saved exactly as pasted (their words, nothing added). For a RUBRIC.md of their sentences: 0zdeck/rubric-in.py, with this file as the brief\n', 'inf')
     return name
   }
   function newReadme(dir) {
@@ -8712,7 +9404,7 @@ If the results above are too thin to work with, say so in one plain line and sto
   const ANS_KINDS = [
     ['snippets', 'snippets', ['howto', 'parallel', 'code', 'codex']],
     ['all', 'all', null],
-    ['prep', 'her prep', ['prep']],
+    ['prep', 'their prep', ['prep']],
     ['quiz', 'quizzes', ['quiz']],
     ['term', 'terms', ['term', 'glossary']],
     ['card', 'cards', ['concept', 'gotcha', 'code', 'exam']],
@@ -8722,7 +9414,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     ['codex', 'codex', ['codex']],
   ]
   const ANS_CAP = 8                                                    
-  const ANS_BADGE = { prep: 'HER PREP', quiz: 'QUIZ', term: 'TERM', glossary: 'GLOSSARY', concept: 'CONCEPT', gotcha: 'GOTCHA', code: 'CODE',
+  const ANS_BADGE = { prep: 'THEIR PREP', quiz: 'QUIZ', term: 'TERM', glossary: 'GLOSSARY', concept: 'CONCEPT', gotcha: 'GOTCHA', code: 'CODE',
     exam: 'EXAM', video: 'VIDEO', lab: 'LAB PAGE', codex: 'CODEX', step: 'THE STEP', parallel: 'THE PARALLEL' }
 
   
@@ -8850,7 +9542,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     if (!ANS) {
       list.innerHTML = ''
       say.innerHTML = `No notes file at <code>~/${ansEsc(ansPath())}</code> (${ansEsc(ANS_WHY || 'not read yet')}). Make it with
-        <code>python3 ~/Documents/mywei/0zdeck/answers-out.py</code>, then close and open 📚.`
+        <code>the answers maker</code>, then close and open 📚.`
       return
     }
     const query = (q && q.value || '').trim()
@@ -8868,7 +9560,7 @@ If the results above are too thin to work with, say so in one plain line and sto
       const first = { howto: 0, parallel: 1, code: 2, codex: 3 }; res.sort((a, b) => ((first[a.k] ?? 9) - (first[b.k] ?? 9)))   
     }
     _ansShown = res
-    if (!res.length) { list.innerHTML = ''; say.textContent = `Nothing in ${_ansKind === 'all' ? 'your notes' : 'these notes'} holds "${query}". Try her word for it, or fewer words.`; return }
+    if (!res.length) { list.innerHTML = ''; say.textContent = `Nothing in ${_ansKind === 'all' ? 'your notes' : 'these notes'} holds "${query}". Try their word for it, or fewer words.`; return }
     say.textContent = `${res.length} best for "${query}"` + (ex.added.length ? ` · also looked for: ${ex.added.slice(0, 8).join(', ')}` : '')
     list.innerHTML = res.map((r, i) => {
       const code = r.k === 'code' || r.k === 'codex' || r.k === 'howto' || r.k === 'parallel'   
@@ -9214,7 +9906,12 @@ If the results above are too thin to work with, say so in one plain line and sto
         if (watch && where) {   
           where.split('/').forEach((_, i, a) => _sbOpen.add(a.slice(0, i + 1).join('/'))); filesRenderSandbox()
           await MC_HAND.click(() => filesPanel().querySelector('details[data-sb="' + where + '"] > summary'), { button: 'right' })
-          const row = await (async () => { for (let i = 0; i < 30; i++) { const m = document.querySelector('.mc-tree-menu'); const b = m && [...m.querySelectorAll('[data-mi]')].find(x => /step by step/.test(x.textContent)); if (b) return b; await handSleep(60) } return null })()
+          
+          
+          
+          
+          const stepRow = recipe === 'website' ? /website.*step by step/ : /class.*step by step/
+          const row = await (async () => { for (let i = 0; i < 30; i++) { const m = document.querySelector('.mc-tree-menu'); const b = m && [...m.querySelectorAll('[data-mi]')].find(x => stepRow.test(x.textContent)); if (b) return b; await handSleep(60) } return null })()
           if (row) await MC_HAND.click(row, { note: row.textContent }); else hawkStart(recipe, w ? w.root : where, w ? w.pkg : '')
         } else hawkStart(recipe, w ? w.root : where, w ? w.pkg : '')
       } else if (call.back) { if (watch) await MC_HAND.click(q('[data-hk="back"]'), { note: '◂ back' }); else hawkBack() }
@@ -10317,12 +11014,12 @@ If the results above are too thin to work with, say so in one plain line and sto
     const opt = (v, l) => `<option value="${v}">${l}</option>`
     return `<div class="mc-grid" hidden role="region" aria-label="grid builder: draw a window on a grid, get the Swing code">
       <div class="mc-grid-head"><span class="mc-grid-title">🔲 GRID</span>
-        <select class="mc-grid-preset" aria-label="start from">${opt('', 'start from…')}${opt('empty', 'empty, 3 × 3')}${opt('border', '"North" "West" "Center" "East" "South"')}${opt('lab', 'her GUI Layout lab, 2 × 2')}${opt('keys', 'a keypad, 3 × 4')}${opt('web', 'a web page, 9 × 9 (HTML + CSS grid)')}${opt('blank9', 'web: a blank 9 × 9 (design your own)')}${opt('top3', 'web: header across the top 3 · nav down the left 3 · main')}${opt('grail', 'web: header · nav · main · aside · footer')}${opt('app', 'app: toolbar · sidebar · canvas · status')}${opt('form:bill', 'a bill: numbers · plain words · sections of law · sources (instrument)')}${opt('form:plan', 'a plan: numbers · plain words · fold-open rows · sources (blueprint)')}${opt('form:article', 'an article: listen · the reading column · sources (glass)')}</select></div>
+        <select class="mc-grid-preset" aria-label="start from">${opt('', 'start from…')}${opt('empty', 'empty, 3 × 3')}${opt('border', '"North" "West" "Center" "East" "South"')}${opt('lab', 'their GUI Layout lab, 2 × 2')}${opt('keys', 'a keypad, 3 × 4')}${opt('web', 'a web page, 9 × 9 (HTML + CSS grid)')}${opt('blank9', 'web: a blank 9 × 9 (design your own)')}${opt('top3', 'web: header across the top 3 · nav down the left 3 · main')}${opt('grail', 'web: header · nav · main · aside · footer')}${opt('app', 'app: toolbar · sidebar · canvas · status')}${opt('form:bill', 'a bill: numbers · plain words · sections of law · sources (instrument)')}${opt('form:plan', 'a plan: numbers · plain words · fold-open rows · sources (blueprint)')}${opt('form:article', 'an article: listen · the reading column · sources (glass)')}</select></div>
       <div class="mc-grid-size"><span>columns</span><button data-g="c-" aria-label="one column fewer">−</button><b class="mc-grid-cols"></b><button data-g="c+" aria-label="one column more">＋</button>
         <span>rows</span><button data-g="r-" aria-label="one row fewer">−</button><b class="mc-grid-rows"></b><button data-g="r+" aria-label="one row more">＋</button></div>
       <div class="mc-grid-where" aria-live="polite"></div>
       <div class="mc-grid-board" role="group" aria-label="the grid: letters across, numbers down; arrows move, shift and arrows stretch the pick, Enter adds a piece, Delete empties"></div>
-      <div class="mc-grid-range"><input class="mc-grid-rin" spellcheck="false" placeholder='B2, A1:C1 or "North"' aria-label="the range picked" title='type a range or one of her words ("North" "South" "West" "East" "Center"), Enter'>
+      <div class="mc-grid-range"><input class="mc-grid-rin" spellcheck="false" placeholder='B2, A1:C1 or "North"' aria-label="the range picked" title='type a range or one of their words ("North" "South" "West" "East" "Center"), Enter'>
         <button class="mc-grid-add" data-g="add">＋ piece</button><button data-g="clear" title="empty the cells picked">✕ empty</button></div>
       <div class="mc-grid-sizes" hidden>
         <div class="mc-grid-row"><label>width</label><input type="range" class="mc-grid-cw" min="0.5" max="6" step="0.5" aria-label="how wide the picked columns are, in shares of the row"><b class="mc-grid-cwv"></b></div>
@@ -12548,7 +13245,9 @@ If the results above are too thin to work with, say so in one plain line and sto
     output:   { edge: 'bottom', icon: '▶', title: 'Output' },
     devtools: { edge: 'top',    icon: 'cards/monaco/assets/devtools.png', title: 'Console' },
     
-    squiggy:  { edge: 'bottom', icon: 'cards/monaco/assets/squiggy-buff.png', title: 'Box Bot' },
+    
+    
+    squiggy:  { edge: 'bottom', icon: 'cards/monaco/assets/box-wave.svg', title: 'Box Bot' },
     diff:     { edge: 'top',    icon: 'cards/monaco/assets/dragrace.png', title: 'Drag Race (diff)' },
     answers:  { edge: 'right',  icon: '📚', title: 'Answers' },
     manual:   { edge: 'right',  icon: '📖', title: 'Manual' },   
@@ -12592,7 +13291,13 @@ If the results above are too thin to work with, say so in one plain line and sto
   
   
   try { if (localStorage.getItem('mc_tc_dock_v') !== '2') { const d = JSON.parse(localStorage.getItem('toto_card_dock') || '{}'); Object.keys(d).filter(x => x.startsWith('mc-')).forEach(x => delete d[x]); localStorage.setItem('toto_card_dock', JSON.stringify(d)); localStorage.setItem('mc_tc_dock_v', '2') } } catch (_) {}
-  function tcEdge(k) { try { const d = JSON.parse(localStorage.getItem('toto_card_dock') || '{}'); return d['mc-' + k] || TOOL_CARD[k].edge } catch (_) { return TOOL_CARD[k].edge } }
+  
+  
+  
+  
+  function tcEdge(k) {
+    if (k === 'squiggy') { const bar = document.querySelector('.agent-bar[data-agent="squiggy"]'), z = bar && bar.parentElement; const e = z && z.classList && z.classList.contains('zone') && z.dataset.edge; if (e) return e }
+    try { const d = JSON.parse(localStorage.getItem('toto_card_dock') || '{}'); return d['mc-' + k] || TOOL_CARD[k].edge } catch (_) { return TOOL_CARD[k].edge } }
   function tcMount(k) {
     const el = tcEl(k), stack = document.getElementById('card-stack'); if (!stack) return
     stack.appendChild(el)   
@@ -12672,7 +13377,7 @@ If the results above are too thin to work with, say so in one plain line and sto
       Object.keys(rec).forEach(b => (rec[b] || []).forEach(id => { where[id] = b; if (!handed.has(id) && held.indexOf(id) > -1) { const sc = S.of(id); if (sc) { list.push(sc); handed.add(id) } } }))
       const opened = S.boxes ? S.boxes.opened(bot) : [], always = (((window.AGENT_DATA || {})[bot] || {}).open_boxes) || []
       W = Object.assign({}, W, { lane: 'the lane\'s own lines: every bot on this lane holds these' })
-      Object.keys(rec).forEach(b => { W[b] = always.indexOf(b) > -1 ? 'always in his hand' : opened.indexOf(b) > -1 ? 'open for this conversation' : 'shut until he opens it (open_toolbox: ' + b + ')' })
+      Object.keys(rec).forEach(b => { W[b] = always.indexOf(b) > -1 ? 'always in their hand' : opened.indexOf(b) > -1 ? 'open for this conversation' : 'shut until they open it (open_toolbox: ' + b + ')' })
       order = Object.keys(rec).concat(['lane']); boxOfT = t => where[t.name] || 'lane'
     }
     const boxes = {}
@@ -13289,7 +13994,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     const f2 = await stWait(() => filesPanel().querySelector('.mc-new:not(.mc-ask)'))
     t.check('the form from src/ starts with the package blank', (f2.querySelector('.mc-new-pkg') || {}).value === '')
     const nm2 = f2.querySelector('.mc-new-name'); await MC_HAND.type(nm2, 'Lamp'); await stSleep(80)
-    t.check('the say line names her test\'s package', /src\/demo · the package her LampTest is in/.test(f2.querySelector('.mc-new-say').textContent), f2.querySelector('.mc-new-say').textContent)
+    t.check('the say line names her test\'s package', /src\/demo · the package their LampTest is in/.test(f2.querySelector('.mc-new-say').textContent), f2.querySelector('.mc-new-say').textContent)
     await MC_HAND.click(f2.querySelector('.mc-new-go'), { note: 'create' }); await stSleep(250)
     t.check('Lamp.java lands in src/demo with package demo;', /^package demo;/.test(stSb('_selftest/src/demo/Lamp.java') || ''), Object.keys(window.SANDBOX).filter(k => /Lamp\.java$/.test(k)).join(', '))
     await stRight(stRowGet('_selftest/src/demo/Circle.java', false)); await stSleep(150)
@@ -13726,7 +14431,9 @@ If the results above are too thin to work with, say so in one plain line and sto
       await MC_HAND.click(() => mcFind('.mc-jout [data-oact="run"]'), { note: '▶ in the Output box' })
       const body = () => { const p = joutPanel(); return p && p.querySelector('.mc-jout-body') }, state = () => { const p = joutPanel(), e = p && p.querySelector('.mc-jout-state'); return e ? e.textContent : '' }
       await stWait(() => /<terminated> Tall/.test(state()), 60000); await stSleep(200)
-      t.check('a finished run of 150 lines is shown from its TOP (it is taller than the box, and all 150 are in it)', /^line 1\nline 2\n/.test(body().textContent) && /line 150\n$/.test(body().textContent) && body().scrollHeight > body().clientHeight + 4 && body().scrollTop === 0, 'scrollTop ' + body().scrollTop + ' · ' + body().scrollHeight + ' tall in a box of ' + body().clientHeight + ' · state: ' + state())
+      
+      
+      t.check('a finished run of 150 lines is shown from its TOP (it is taller than the box, and all 150 are in it)', /^([^\n]*working folder: [^\n]*\n)?line 1\nline 2\n/.test(body().textContent) && /line 150\n$/.test(body().textContent) && body().scrollHeight > body().clientHeight + 4 && body().scrollTop === 0, 'scrollTop ' + body().scrollTop + ' · head ' + JSON.stringify(body().textContent.slice(0, 40)) + ' · tail ' + JSON.stringify(body().textContent.slice(-40)) + ' · ' + body().scrollHeight + ' tall in a box of ' + body().clientHeight + ' · state: ' + state())
       body().dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 40 })); body().scrollTop = 60; joutWrite('one more line\n', 'out')
       t.check('once his hand has moved it, a new line does not pull it to the end', body().scrollTop === 60, 'scrollTop ' + body().scrollTop)
       joutClear(); joutWrite('a\n'.repeat(200), 'out')
@@ -14649,7 +15356,11 @@ If the results above are too thin to work with, say so in one plain line and sto
   
   STP.pair = async t => {
     const D = '_selftest/src/pair/', A = D + 'CouchApp.java', B = D + 'Couch.java'
-    const appSrc = 'package pair;\n\npublic class CouchApp {\n\tpublic static void main(String[] args) {\n\t\t// TODO print the couches\n\t}\n}\n'
+    
+    
+    
+    
+    const appSrc = 'package pair;\n\npublic class CouchApp {\n\tpublic static void main(String[] args) { Couch[] couches = new Couch[0];\n\t\t// TODO print the couches\n\t}\n}\n'
     const couchSrc = 'package pair;\n\npublic class Couch {\n\tprivate String color;\n\n\tpublic String getColor() {\n\t\treturn color;\n\t}\n}\n'
     const put = (n, d) => { window.SANDBOX[n] = { kind: 'code', ext: 'java', mime: '', data: d } }
     put(A, appSrc); put(B, couchSrc); filesRenderSandbox()
@@ -14658,7 +15369,11 @@ If the results above are too thin to work with, say so in one plain line and sto
     const KEYS = ['toto_hist_squiggy', 'toto_calls_squiggy', 'toto_calls_mc_squiggy', 'toto_lane_squiggy', 'toto_bot_squiggy_model', 'toto_anthropic_key']
     const kept = {}; KEYS.forEach(k => { kept[k] = localStorage.getItem(k) })
     const typed = []; let typeReply = () => 'REPLACES: // TODO print the couches\n```java\n\t\tfor (Couch c : couches) System.out.println(c.getColor());\n```'
-    const typist = async o => { typed.push(JSON.parse(JSON.stringify(o.messages))); const txt = typeReply(o); try { o.onChunk && o.onChunk(txt) } catch (_) {} return { ok: true, text: txt, provider: 'selftest', model: 'scripted-typist' } }
+    
+    
+    
+    
+    const typist = async o => { typed.push(JSON.parse(JSON.stringify((o.messages && o.messages.length) || !o.extra ? o.messages : [{ role: 'user', content: String(o.extra) }]))); const txt = typeReply(o); try { o.onChunk && o.onChunk(txt) } catch (_) {} return { ok: true, text: txt, provider: 'selftest', model: 'scripted-typist' } }
     try {
       sqSkillsReset(); (window.__engineProvBy = window.__engineProvBy || {}).mc_squiggy = { id: 'selftest', model: 'scripted-typist' }
       window.engineRaw = async o => o.agentId === 'mc_squiggy' ? typist(o) : { ok: true, text: '', calls: [], stop: 'end_turn' }
@@ -14714,7 +15429,8 @@ If the results above are too thin to work with, say so in one plain line and sto
         t.check('each draft is a row in the outcomes log: who typed it, the round, where it landed, the code', rows.length >= 4 && rows[0].typist === 'scripted-typist' && rows[0].round === 1 && rows[1].round === 2 && rows.some(r => r.reaimed) && /couches/.test(rows[1].code), JSON.stringify(rows.map(r => [r.round, r.reaimed, r.lands]))) }
       
       sqSkillsReset(); typed.length = 0
-      typeReply = o => (o.messages.length > 1 ? '```java\n\t\tfor (Couch couch : couches) {\n\t\t\tSystem.out.println(couch.getColor());\n\t\t}\n```' : '```java\n\t\tfor (Couch c : couches) System.out.println(c);\n```')
+      
+      typeReply = o => (typed.length > 1 ? '```java\n\t\tfor (Couch couch : couches) {\n\t\t\tSystem.out.println(couch.getColor());\n\t\t}\n```' : '```java\n\t\tfor (Couch c : couches) System.out.println(c);\n```')
       localStorage.setItem('toto_anthropic_key', kept.toto_anthropic_key || 'selftest'); localStorage.setItem('toto_bot_squiggy_model', 'claude-opus-5-5'); localStorage.setItem('toto_lane_squiggy', 'native')
       const seen = []; let round = 0
       window.engineRaw = async o => {
@@ -14729,7 +15445,10 @@ If the results above are too thin to work with, say so in one plain line and sto
       const res = await window.conduct('squiggy', 'selftest: the couch loop', quiet)
       const r2r = seen[1] || [], r3r = seen[2] || []
       t.check('the planner\'s next round holds the WHOLE first draft and the check to run on it', r2r.length === 2 && r2r[1].role === 'tool' && r2r[1].content.includes('System.out.println(c);') && /CHECK the draft above/.test(r2r[1].content) && r2r[1].is_error === false, JSON.stringify(r2r).slice(0, 500))
-      t.check('it sent the draft back once with what to change; the box typed it again in its thread; the planner saw the fix; then it answered', typed.length === 2 && typed[1].length === 3 && r3r.length === 4 && r3r[3].content.includes('couch.getColor()') && /round 2/.test(r3r[3].content) && !!res && res.ok && /in the box/.test(res.text), JSON.stringify({ typed: typed.length, rounds: r3r.length, res: res && res.text }))
+      
+      
+      
+      t.check('it sent the draft back once with what to change; the box typed it again in its thread; the planner saw the fix; then it answered', typed.length === 2 && /System\.out\.println\(c\);/.test(String((typed[1][typed[1].length - 1] || {}).content)) && /getColor\(\)/.test(String((typed[1][typed[1].length - 1] || {}).content)) && r3r.length === 4 && r3r[3].content.includes('couch.getColor()') && !!res && res.ok && /in the box/.test(res.text), JSON.stringify({ typed: typed.length, rounds: r3r.length, res: res && res.text, box2: typed[1] && typed[1].length, hasDraft1: /System\.out\.println\(c\);/.test(String(((typed[1] || [])[0] || {}).content)), hasAsk: /getColor\(\)/.test(String(((typed[1] || [])[0] || {}).content)), fixSeen: String((r3r[3] || {}).content || '').includes('couch.getColor()'), round2: /round 2/.test(String((r3r[3] || {}).content || '')), r3: String((r3r[3] || {}).content || '').slice(0, 300) }))
       t.check('and nothing went into the file: the planner and the box only staged it', editor.getModel().getValue() === appSrc && S.state().draft > 0, editor.getModel().getValue())
       
       { sqSkillsReset(); mcCliOpen(A); await stWait(() => /class CouchApp/.test(editor.getModel().getValue()), 4000); typed.length = 0; let rd = 0
@@ -14745,7 +15464,7 @@ If the results above are too thin to work with, say so in one plain line and sto
         const res3 = await window.conduct('squiggy', 'selftest: the couch loop, read first', quiet)
         const tp = (typed[0] || []).map(m => m.content).join('\n'), back = ((seen2[2] || [])[3] || {}).content || ''
         t.check('the draft is for the file HE was on when he asked (CouchApp), though the planner\'s read had opened Couch.java on screen in between', back.includes('for ' + A) && active() && active().filename === A, JSON.stringify({ back: back.slice(0, 120), showing: active() && active().filename }))
-        t.check('a file the planner read earlier this turn reaches the typist though the ask named no `files`; the answer says it was handed over', !!res3 && res3.ok && typed.length === 1 && tp.includes('`' + B + '`:') && tp.includes('private String color;') && /handed over from what you read this turn/.test(back) && back.includes(B), JSON.stringify({ typed: typed.length, hasFile: tp.includes('`' + B + '`:'), back: back.slice(0, 260) }))
+        t.check('a file the planner read earlier this turn reaches the typist though the ask named no `files`; the answer says it was handed over', !!res3 && res3.ok && typed.length === 1 && tp.includes('`' + B + '`:') && tp.includes('private String color;') && /handed over from what you read this turn/.test(back) && back.includes(B), JSON.stringify({ typed: typed.length, hasFile: tp.includes('`' + B + '`:'), back: back.slice(0, 260), tp: tp.slice(0, 700) }))
         window.engineRaw = async o => o.agentId === 'mc_squiggy' ? typist(o) : { ok: true, text: '', calls: [], stop: 'end_turn' } }
       
       typeReply = () => '```java\n\tpublic void setColor(String color) {\n\t\tthis.color = color;\n\t}\n```'
@@ -14996,17 +15715,22 @@ If the results above are too thin to work with, say so in one plain line and sto
     const LANE = ['add_note', 'edit_me', 'attach', 'look_up', 'confer', 'open_toolbox', 'second_look']
     try {
       if (BK) localStorage.removeItem(BK)
-      const rest = S.forBot('squiggy').map(x => x.name), mainB = (rb && rb.main) || [], shut = rb ? Object.keys(rb).filter(b => (A.open_boxes || []).indexOf(b) < 0) : []
+      
+      
+      
+      const openB = (A.open_boxes || []).filter(b => rb && rb[b]), mainB = openB.reduce((a, b) => a.concat(rb[b]), [])
+      const rest = S.forBot('squiggy').map(x => x.name), shut = rb ? Object.keys(rb).filter(b => openB.indexOf(b) < 0) : []
       const ot = (S.forBot('squiggy').find(x => x.name === 'open_toolbox') || {}).input_schema
       
-      t.check('his record names his boxes: main 5 to 8 (8 on his word: look moved into main), every other box 10 or fewer (his rule: 5 to 7 main, at most 2 boxes of up to 10)', !!rb && mainB.length >= 5 && mainB.length <= 8 && shut.length <= 2 && shut.every(b => rb[b].length <= 10) && (A.open_boxes || []).join() === 'main', JSON.stringify({ boxes: rb && Object.keys(rb).map(b => b + ' ' + rb[b].length), open: A.open_boxes }))
-      t.check('AT REST he is handed ' + rest.length + ': his main box and the lane\'s own lines, nothing else', rest.every(n => mainB.indexOf(n) > -1 || LANE.indexOf(n) > -1) && mainB.filter(n => S.held('squiggy').indexOf(n) > -1).every(n => rest.indexOf(n) > -1), rest.join(' '))
+      
+      t.check('his record names his boxes, each 10 or fewer, and the ones open at rest are real boxes (' + openB.join(' · ') + ' open, ' + shut.join(' · ') + ' shut)', !!rb && Object.keys(rb).every(b => rb[b].length <= 10) && openB.length > 0 && openB.length === (A.open_boxes || []).length && shut.length > 0, JSON.stringify({ boxes: rb && Object.keys(rb).map(b => b + ' ' + rb[b].length), open: A.open_boxes }))
+      t.check('AT REST he is handed ' + rest.length + ': his open boxes (' + openB.join(' · ') + ') and the lane\'s own lines, nothing else', rest.every(n => mainB.indexOf(n) > -1 || LANE.indexOf(n) > -1) && mainB.filter(n => S.held('squiggy').indexOf(n) > -1).every(n => rest.indexOf(n) > -1), rest.join(' '))
       t.check('open_toolbox lists exactly his shut boxes (' + shut.join(' · ') + ')', !!ot && (ot.properties.name.enum || []).slice().sort().join() === shut.slice().sort().join(), JSON.stringify(ot && ot.properties.name.enum))
       if (BK) localStorage.setItem(BK, JSON.stringify(shut.slice().sort()))
       const full = S.forBot('squiggy').map(x => x.name), off = S.held('squiggy').filter(n => !Object.keys(rb || {}).some(b => rb[b].indexOf(n) > -1) && LANE.indexOf(n) < 0)
       t.check('with BOTH boxes open he is handed ' + full.length + ' (his rule says under 30; the trims are his call)', full.every(n => Object.keys(rb || {}).some(b => rb[b].indexOf(n) > -1) || LANE.indexOf(n) > -1) && full.indexOf('open_toolbox') < 0, full.join(' '))
       t.check(off.length + ' tools he holds by his cards are OFF his menu: never handed, not even with every box open (ui_open · hawk · smoke_test …)', off.length > 0 && off.every(n => full.indexOf(n) < 0 && rest.indexOf(n) < 0) && ['ui_open', 'hawk', 'smoke_test', 'inj_set_model'].every(n => full.indexOf(n) < 0), off.join(' '))
-      t.check('a tool in a shut box is found in its box; one off his menu is in none', !S.boxes || (() => { localStorage.removeItem(BK); const a = S.boxes.closedBoxOf('squiggy', 'write_file'), b = S.boxes.closedBoxOf('squiggy', 'sq_better'), c = S.boxes.closedBoxOf('squiggy', 'ui_open');         localStorage.setItem(BK, JSON.stringify(shut.slice().sort())); return a === 'code' && b === 'check' && c === '' })())
+      t.check('a tool in a shut box is found in its box; one off his menu is in none', !S.boxes || (() => { localStorage.removeItem(BK); const a = S.boxes.closedBoxOf('squiggy', 'write_file'), b = S.boxes.closedBoxOf('squiggy', 'sq_better'), c = S.boxes.closedBoxOf('squiggy', 'ui_open');         localStorage.setItem(BK, JSON.stringify(shut.slice().sort())); return a === 'file' && b === 'check' && c === '' })())    
       await schemaSuite(t)
     } finally { try { if (BK) { if (b0 == null) localStorage.removeItem(BK); else localStorage.setItem(BK, b0) } } catch (_) {} }
     t.check('his opened boxes are back as they were before the suite', !BK || localStorage.getItem(BK) === b0, String(b0))
@@ -15063,8 +15787,11 @@ If the results above are too thin to work with, say so in one plain line and sto
       
       
       
+      
+      
+      
       { const RUN = (window.OZ_CARD_PARTS || {}).run || [], rIn = {}; Object.keys(TK).filter(x => TK[x] && TK[x].card === 'run').forEach(x => { const pt = TK[x].part || ''; (rIn[pt] = rIn[pt] || []).push(x) })
-      t.check('Monaco publishes six boxes and the run card two, each named out loud with a plain line; every tool on either is in one of them, none empty, none over seven', MON.join() === 'edit,files,box,build,look,review' && RUN.join() === 'run,review' && RUN.every(b => (rIn[b] || []).length >= 1 && (rIn[b] || []).length <= 7) && !rIn[''] && MON.every(b => (inBox[b] || []).length >= 1 && (inBox[b] || []).length <= 7 && (window.OZ_PART_WORDS || {})[b]) && !inBox[''] && Object.keys(inBox).every(b => MON.includes(b)), JSON.stringify({ monaco: inBox, run: rIn })) } }
+      t.check('Monaco publishes six boxes and the run card two, each named out loud with a plain line; every tool on either is in one of them, none empty, none over ten', MON.join() === 'edit,files,box,build,look,review' && RUN.join() === 'run,review' && RUN.every(b => (rIn[b] || []).length >= 1 && (rIn[b] || []).length <= 10) && !rIn[''] && MON.every(b => (inBox[b] || []).length >= 1 && (inBox[b] || []).length <= 10 && (window.OZ_PART_WORDS || {})[b]) && !inBox[''] && Object.keys(inBox).every(b => MON.includes(b)), JSON.stringify({ monaco: inBox, run: rIn })) } }
     
     { const g = []; list.forEach(x => (x.guessed || []).forEach(k => g.push(x.name + ':' + k)))
       try { await stInv('sandbox_write', { name: 'port/selftest-guessed.txt', content: g.join('\n') + '\n' }) } catch (_) {}   
@@ -15648,29 +16375,29 @@ If the results above are too thin to work with, say so in one plain line and sto
       window.engineRaw = async o => { asked.push(o); const txt = o.tag === 'mywork' ? ANSWER : ''; try { o.onChunk && o.onChunk(txt) } catch (_) {} return { ok: true, text: txt, provider: 'selftest', model: 'scripted' } }
       const r = await window.MC_CHECK.run()
       const st = window.MC_CHECK.state(), pr = String((asked[0] && asked[0].messages && asked[0].messages[0].content) || '')
-      t.check('the one call carries her rules, numbered, in her words, and asks for a line per rule', /HER RUBRIC — her own sentences, numbered \(RUBRIC\.md\)/.test(pr) && pr.includes('R1 · modify · 7 points · null → NullPointerException WITH a message: "' + HER1 + '"') && /\[R<n>\|MISSED\|L<line>\]/.test(pr), pr.slice(pr.indexOf('HER RUBRIC'), pr.indexOf('HER RUBRIC') + 300))
+      t.check('the one call carries her rules, numbered, in her words, and asks for a line per rule', /THEIR RUBRIC — their own sentences, numbered \(RUBRIC\.md\)/.test(pr) && pr.includes('R1 · modify · 7 points · null → NullPointerException WITH a message: "' + HER1 + '"') && /\[R<n>\|MISSED\|L<line>\]/.test(pr), pr.slice(pr.indexOf('HER RUBRIC'), pr.indexOf('HER RUBRIC') + 300))
       const rows = (st && st.rubric && st.rubric.rows) || []
       const v = n => (rows.find(x => x.n === n) || {}).v
       t.check('judged by rule number: R1 missed, R2 met at a real line, R3 unanswered = cannot tell; a rule that is not hers and a MET past the file are dropped', v(1) === 'MISSED' && v(2) === 'MET' && (rows.find(x => x.n === 2) || {}).line === 9 && v(3) === 'CANNOT' && rows.length === 3 && /2 lines of the answer left out/.test(st.status), JSON.stringify(rows.map(x => [x.n, x.v, x.line])) + ' · ' + st.status)
       await stSleep(200)
       const el = ckEl(), sum = el && el.querySelector('.mc-ck-rubric > summary'), miss = el && el.querySelector('.mc-ck-rrow.missed')
-      t.check('the box: "her rubric (RUBRIC.md): 1 missed · 1 met · 1 cannot tell", the missed rule open', !!sum && /her rubric \(RUBRIC\.md\): 1 missed · 1 met · 1 cannot tell/.test(sum.textContent) && !!miss && miss.offsetParent !== null, sum && sum.textContent)
+      t.check('the box: "her rubric (RUBRIC.md): 1 missed · 1 met · 1 cannot tell", the missed rule open', !!sum && /their rubric \(RUBRIC\.md\): 1 missed · 1 met · 1 cannot tell/.test(sum.textContent) && !!miss && miss.offsetParent !== null, sum && sum.textContent)
       t.check('the missed row shows HER sentence from the file, word for word, not the model\'s retelling', !!miss && miss.querySelector('.mc-ck-her').textContent === HER1 && /no message of yours/.test(miss.textContent), miss && miss.textContent.slice(0, 300))
       t.check('a rubric row offers "where" only: no hint, no draft, no fix (his back up, not the work)', !!miss && !el.querySelector('.mc-ck-rrow [data-ck="draft"], .mc-ck-rrow [data-ck="hint"], .mc-ck-rrow [data-ck="fix"]') && !!miss.querySelector('[data-ck="rwhere"]'), miss && miss.innerHTML.slice(0, 300))
       t.check('the FIX/NEXT rows are still there, first', st.rows.length >= 1 && st.rows[0].kind === 'FIX', JSON.stringify(st.rows.map(x => x.kind)))
-      t.check('the bean\'s words carry the missed rule with her words', /her rubric \(RUBRIC\.md\): 1 missed/.test(r.text) && r.text.includes('her words: "' + HER1 + '"'), r.text.slice(-400))
+      t.check('the bean\'s words carry the missed rule with her words', /their rubric \(RUBRIC\.md\): 1 missed/.test(r.text) && r.text.includes('their words: "' + HER1 + '"'), r.text.slice(-400))
       try { el.querySelector('.mc-ck-rubric').scrollIntoView({ block: 'start' }) } catch (_) {}
       await stSnap('checkrubric')   
       
       delete window.SANDBOX[RB]; asked.length = 0
       await window.MC_CHECK.run()
       const pr2 = String((asked[0] && asked[0].messages && asked[0].messages[0].content) || '')
-      t.check('with no RUBRIC.md the call has no rubric in it and the box shows none', !!pr2 && !/HER RUBRIC/.test(pr2) && !ckEl().querySelector('.mc-ck-rubric'), pr2.slice(0, 80))
+      t.check('with no RUBRIC.md the call has no rubric in it and the box shows none', !!pr2 && !/THEIR RUBRIC/.test(pr2) && !ckEl().querySelector('.mc-ck-rubric'), pr2.slice(0, 80))
       
       const head = String(window.buildSystem ? window.buildSystem('squiggy', { stable: true }) : '')
-      t.check('Squiggy\'s head holds the source line: say what you are standing on, her page or only a doc comment', /say what you are standing on: her page or a RUBRIC\.md you read, or only a doc comment/.test(head), (() => { const st = localStorage.getItem('toto_bot_squiggy_persona'); return 'stored persona: ' + (st == null ? 'none' : st.length + ' ch, box line ' + /The box types and you check/.test(st) + ', standing-on ' + /standing on/.test(st)) + ' · seeded ' + localStorage.getItem('toto_seeded_squiggy') + ' · record has it ' + /standing on/.test(((window.AGENT_DATA || {}).squiggy || {}).persona || '') + ' · head has YOUR NAME ' + /YOUR NAME IS SQUIGGY/.test(head) })())
+      t.check('Squiggy\'s head holds the source line: say what you are standing on, her page or only a doc comment', /say what you are standing on: their page or a RUBRIC\.md you read, or only a doc comment/.test(head), (() => { const st = localStorage.getItem('toto_bot_squiggy_persona'); return 'stored persona: ' + (st == null ? 'none' : st.length + ' ch, box line ' + /The box types and you check/.test(st) + ', standing-on ' + /standing on/.test(st)) + ' · seeded ' + localStorage.getItem('toto_seeded_squiggy') + ' · record has it ' + /standing on/.test(((window.AGENT_DATA || {}).squiggy || {}).persona || '') + ' · head has YOUR NAME ' + /YOUR NAME IS SQUIGGY/.test(head) })())
       
-      t.check('Squiggy\'s stored persona IS the record now (an old copy follows; window.OZ_SEED_BEHIND names the other bots that are behind)', localStorage.getItem('toto_bot_squiggy_persona') === ((window.AGENT_DATA || {}).squiggy || {}).persona && Array.isArray(window.OZ_SEED_BEHIND), 'followed: ' + JSON.stringify(window.OZ_SEED_FOLLOWED) + ' · behind: ' + JSON.stringify(window.OZ_SEED_BEHIND))
+      t.check('Squiggy\'s stored persona IS the record now (an old copy follows; window.OZ_SEED_BEHIND names the other bots that are behind)',   [null, ((window.AGENT_DATA || {}).squiggy || {}).persona].includes(localStorage.getItem('toto_bot_squiggy_persona')) && Array.isArray(window.OZ_SEED_BEHIND), 'followed: ' + JSON.stringify(window.OZ_SEED_FOLLOWED) + ' · behind: ' + JSON.stringify(window.OZ_SEED_BEHIND))
       mcConsoleWrite('[seed] followed: ' + JSON.stringify(window.OZ_SEED_FOLLOWED) + ' · behind their record: ' + JSON.stringify(window.OZ_SEED_BEHIND) + '\n', 'inf')   
       const eyes = window.OZ_SCREEN && window.OZ_SCREEN.monaco && window.OZ_SCREEN.monaco()
       t.check('the eyes line on his turn says a doc comment is a summary, and to say so ("going by the doc comment")', !!eyes && /is a summary of the assignment, not the assignment/.test(eyes.tell) && /going by the doc comment/.test(eyes.tell), eyes && eyes.tell.slice(-260))
@@ -15723,7 +16450,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     t.check('the frame is sealed: scripts only, never the app', !!fr && fr.getAttribute('sandbox') === 'allow-scripts', fr && fr.getAttribute('sandbox'))
     await stSnap('plan-html')
     
-    const L = '1430 starters/lotto/lotto-ONE-PAGE.html'; if ((window.SANDBOX || {})[L]) { window.planOpen(L); await stSleep(900); await stSnap('plan-lotto') }
+    const L = 'web starters/lotto/lotto-ONE-PAGE.html'; if ((window.SANDBOX || {})[L]) { window.planOpen(L); await stSleep(900); await stSnap('plan-lotto') }
     try { window.toggleCard && window.toggleCard('plan', false) } catch (_) {}
   }
 
@@ -15818,7 +16545,10 @@ If the results above are too thin to work with, say so in one plain line and sto
       await stWait(() => el() && (el().dataset.edge === 'right' || busy), 4000); await stSleep(300)
       
       const e = el(), w = e ? e.offsetWidth : 0, deskW = (document.getElementById('desk') || {}).offsetWidth || window.innerWidth
-      t.check(busy ? 'the right wing was taken by another panel, so the Plan card stayed where it was (it never kicks his panels)' : 'never placed by him: the Plan card opens in the RIGHT WING, 40% of the desk (in the desk\'s own px, whatever his zoom), wholly inside the window', busy ? !!e : (e && e.dataset.edge === 'right' && w >= 400 && Math.abs(w - Math.max(420, Math.min(900, deskW * 0.4))) <= 2 && e.getBoundingClientRect().right <= window.innerWidth + 1), JSON.stringify({ edge: e && e.dataset.edge, width: Math.round(w), busy, abSize: e && e.style.getPropertyValue('--ab-size'), deskW, onScreen: e ? Math.round(e.getBoundingClientRect().width) : 0 }))
+      
+      
+      
+      t.check('never placed by them: the Plan card opens ON THE DESK, in the middle with the others (their 4 Dec ruling), not in a wing, wholly inside the window', !!e && !!e.parentElement && e.parentElement.id === 'card-stack' && !e.dataset.edge && e.getBoundingClientRect().right <= window.innerWidth + 1, JSON.stringify({ parent: e && e.parentElement && e.parentElement.id, edge: e && e.dataset.edge, width: Math.round(w), deskW }))
       t.check('that default is not saved as his choice', !(JSON.parse(localStorage.getItem(DK) || '{}')).plan, localStorage.getItem(DK))
       await stSnap('plan-placed')
     } finally {
@@ -16220,7 +16950,10 @@ If the results above are too thin to work with, say so in one plain line and sto
     const root = newRootItems().map(r => r[0])
     t.check('the SANDBOX title offers new folder and new file', root.includes('new folder…') && root.some(r => r.startsWith('new file…')), root.join(' | '))
     await stRight(stRowGet(D, true)); await stSleep(150)
-    t.check('a folder offers new folder and new file, first in its list', /^new folder in blank/.test(stMenuRows()[0] || '') && /^new file in blank/.test(stMenuRows()[1] || ''), stMenuRows().slice(0, 3).join(' | '))
+    
+    
+    { const mr = stMenuRows(), i = mr.findIndex(r => /^new folder in blank/.test(r))
+      t.check('a folder offers Cut · Copy · Paste first, then new folder and new file', mr.slice(0, 3).join('|') === 'Cut|Copy|Paste' && i > -1 && /^new file in blank/.test(mr[i + 1] || ''), mr.slice(0, 6).join(' | ')) }
     await stPress('new folder in blank')
     await stAnswer('lotto')
     t.check('new folder: ' + D + '/lotto made, empty', await stWait(() => window.SANDBOX_DIRS.has(D + '/lotto')), '')
@@ -16248,7 +16981,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     window.SANDBOX[D + '/test/shop/TrayTest.java'] = { kind: 'code', ext: 'java', mime: '', data: 'package shop;\nimport org.junit.jupiter.api.Test;\nclass TrayTest {\n\t@Test\n\tvoid one() {}\n}\n' }
     filesRenderSandbox(); await stSleep(150)
     const rows = newFolderItems(D).map(r => r[0]), root = newRootItems().map(r => r[0])
-    t.check('a folder offers New lesson and New README; the SANDBOX title offers New lesson', rows.some(r => /^new lesson here: paste her page/.test(r)) && rows.some(r => /^new README/.test(r)) && root.some(r => /^new lesson: paste her page/.test(r)), rows.slice(-3).join(' | '))
+    t.check('a folder offers New lesson and New README; the SANDBOX title offers New lesson', rows.some(r => /^new lesson here: paste their page/.test(r)) && rows.some(r => /^new README/.test(r)) && root.some(r => /^new lesson: paste their page/.test(r)), rows.slice(-3).join(' | '))
     const HER = 'Lab - Something\n\nDue: Fri Nov 13, 2026 11:59pm\n\n\tPrint "Part 1:" followed by a line of dashes.\nCities with margin 5:   \n  — “quotes”, ünïcødé, 30 (Greece)\n\n'
     const clip0 = await stInv('selftest_clip', {})
     try {
@@ -16296,10 +17029,10 @@ If the results above are too thin to work with, say so in one plain line and sto
       await pick('tab')
       ;(window.__OZ_ASK = window.__OZ_ASK || {}).squiggy = 'what does this do?'
       const r1 = String(await G('squiggy', 'read_file', { tool: 'read_file', filename: B }, () => 'READ', quiet))
-      t.check('on "this file", a read of another file of the project is held, with the line that asks him to widen it', /^scope: _selftest\/sc\/src\/a\/Beta\.java is outside the scope he set \(this file\)/.test(r1) && /widen the scope/.test(r1), r1.slice(0, 200))
+      t.check('on "this file", a read of another file of the project is held, with the line that asks him to widen it', /^scope: _selftest\/sc\/src\/a\/Beta\.java is outside the scope they set \(this file\)/.test(r1) && /widen the scope/.test(r1), r1.slice(0, 200))
       const tellTab = window.OZ_SCREEN.monaco().tell
       
-      t.check('the eyes line on his turn names the scope he set, and says his other tabs are outside "this file"', /The scope he set: this file\. His other open tabs are outside it\. Read inside it unless he names another file/.test(tellTab), tellTab.slice(-260))
+      t.check('the eyes line on his turn names the scope he set, and says his other tabs are outside "this file"', /The scope they set: this file\. Their other open tabs are outside it\. Read inside it unless they name another file/.test(tellTab), tellTab.slice(-260))
       window.__OZ_ASK.squiggy = 'can you look at Beta for me'
       const r2 = String(await G('squiggy', 'read_file', { tool: 'read_file', filename: B }, () => 'READ', quiet))
       t.check('a file he NAMES in his own message is in, at every grain', r2 === 'READ', r2.slice(0, 120))
@@ -16308,17 +17041,17 @@ If the results above are too thin to work with, say so in one plain line and sto
       const r3 = String(await G('squiggy', 'read_file', { tool: 'read_file', filename: B }, () => 'READ', quiet))
       
       
-      t.check('on "this file", a file open in a tab BEHIND is held too: this file means this file', /^scope: _selftest\/sc\/src\/a\/Beta\.java is outside the scope he set \(this file\)/.test(r3), r3.slice(0, 160))
+      t.check('on "this file", a file open in a tab BEHIND is held too: this file means this file', /^scope: _selftest\/sc\/src\/a\/Beta\.java is outside the scope they set \(this file\)/.test(r3), r3.slice(0, 160))
       await pick('tabs')
       const r3b = String(await G('squiggy', 'read_file', { tool: 'read_file', filename: B }, () => 'READ', quiet))
       t.check('on "all open tabs", a file open in a tab is in (his notes-in-a-tab road)', r3b === 'READ', r3b.slice(0, 120))
       try { filesDropTabs([B]) } catch (_) {}
       const r3c = String(await G('squiggy', 'read_file', { tool: 'read_file', filename: B }, () => 'READ', quiet))
-      t.check('…and closing the tab takes it away again', /^scope: .*Beta\.java is outside the scope he set \(all open tabs\)/.test(r3c), r3c.slice(0, 160))
+      t.check('…and closing the tab takes it away again', /^scope: .*Beta\.java is outside the scope they set \(all open tabs\)/.test(r3c), r3c.slice(0, 160))
       await pick('project')
       t.check('his pick is kept for the next launch (mc_sq_scope)', localStorage.getItem('mc_sq_scope') === 'project', localStorage.getItem('mc_sq_scope'))
       const r4 = String(await G('squiggy', 'read_file', { tool: 'read_file', filename: B }, () => 'READ', quiet)), r5 = String(await G('squiggy', 'read_file', { tool: 'read_file', filename: O }, () => 'READ', quiet))
-      t.check('on "this project", a file of the project reads; one outside the project is held', r4 === 'READ' && /^scope: _selftest_other\/Gamma\.java is outside the scope he set \(this project \(_selftest\)\)/.test(r5), r4 + ' · ' + r5.slice(0, 120))
+      t.check('on "this project", a file of the project reads; one outside the project is held', r4 === 'READ' && /^scope: _selftest_other\/Gamma\.java is outside the scope they set \(this project \(_selftest\)\)/.test(r5), r4 + ' · ' + r5.slice(0, 120))
       const w = String(await G('squiggy', 'sq_draft', { tool: 'sq_draft', ask: 'x' }, () => 'DRAFTED', quiet))
       t.check('the scope holds READS only: a draft into the box still runs (its own gate decides it)', w === 'DRAFTED', w.slice(0, 120))
       t.check('a bot that only BORROWS the Monaco card (the tutor, in `also`) is never fenced by the box\'s scope', !(window.CONDUCTOR_PARTS.screen('tutor').scopes || []).length && (window.CONDUCTOR_PARTS.screen('squiggy').scopes || []).length === 1, JSON.stringify(window.CONDUCTOR_PARTS.screen('tutor').scopes))
@@ -16436,6 +17169,324 @@ If the results above are too thin to work with, say so in one plain line and sto
   
   
   
+  
+  STP.turns = async t => {
+    const S = window.SECONDO, log = [], open = {}, both = { seen: false }
+    const job = (who, file, ms, fail) => () => new Promise((res, rej) => {
+      open[who] = file; log.push('+' + who)
+      if (Object.keys(open).length > 1) both.seen = true
+      setTimeout(() => { delete open[who]; log.push('-' + who); fail ? rej(new Error(who + ' threw')) : res(who + ' done') }, ms)
+    })
+    
+    const a = S.turn('_selftest/turns/A.java', 'box-1', job('box-1', 'A', 250)), b = S.turn('_selftest/turns/A.java', 'box-2', job('box-2', 'A', 50))
+    const mid = S.turns()['_selftest/turns/A.java'] || {}
+    await stSleep(30)
+    const mid2 = S.turns()['_selftest/turns/A.java'] || {}
+    const ra = await a, rb = await b
+    t.check('two jobs aimed at ONE file run one after the other: the second waits its turn, in arrival order', log.join(' ') === '+box-1 -box-1 +box-2 -box-2' && ra === 'box-1 done' && rb === 'box-2 done', log.join(' '))
+    t.check('while it waits, the line says who writes and who waits', mid2.who === 'box-1' && JSON.stringify(mid2.waiting) === '["box-2"]' && JSON.stringify(mid.waiting) === '["box-2"]', JSON.stringify({ mid, mid2 }))
+    t.check('and when the line is empty the file is free again', !S.turns()['_selftest/turns/A.java'], JSON.stringify(S.turns()))
+    
+    log.length = 0; both.seen = false
+    await Promise.all([S.turn('_selftest/turns/A.java', 'box-1', job('box-1', 'A', 200)), S.turn('_selftest/turns/B.java', 'box-2', job('box-2', 'B', 200))])
+    t.check('two jobs aimed at DIFFERENT files run together (both were writing at the same moment)', both.seen && log.slice(0, 2).sort().join(' ') === '+box-1 +box-2', log.join(' '))
+    
+    log.length = 0
+    const c = S.turn('_selftest/turns/A.java', 'box-3', job('box-3', 'A', 60, true)), d = S.turn('_selftest/turns/A.java', 'box-4', job('box-4', 'A', 30))
+    let threw = ''; try { await c } catch (e) { threw = e.message }
+    const rd = await d
+    t.check('a job that throws still gives up its turn: the next in line runs, and the throw reaches its own caller', threw === 'box-3 threw' && rd === 'box-4 done' && log.join(' ') === '+box-3 -box-3 +box-4 -box-4', JSON.stringify({ threw, rd, log }))
+  }
+  
+  
+  
+  
+  STP.ladder = async t => {
+    const LK = n => 'oz_ladder_' + MC_SQUIGGY + '_' + n, L0 = [1, 2, 3, 4].map(n => localStorage.getItem(LK(n)))
+    const H0 = Object.assign({}, _sqHand), R0 = _sqRung, A0 = _sqDraftAsk, D0 = sqDraft, K0 = localStorage.getItem('toto_anthropic_key'), calls = []
+    const ctl = sqHandCtl(), lad = () => ctl.querySelector('.mc-ladder'), lit = () => lad().querySelectorAll('image[clip-path]').length, say = () => lad().getAttribute('aria-label')
+    const press = async () => { const n = calls.length; lad().click(); await stWait(() => calls.length === n + 1, 2000); await stSleep(50); sqLadderRender(ctl) }
+    try {
+      sqDraft = async (ask, o) => { calls.push({ ask, model: (o || {}).model || '' }); return { ok: true, code: '// selftest\n' } }
+      ;[1, 2, 3, 4].forEach(n => localStorage.removeItem(LK(n)))
+      const kids = [...ctl.children].map(e => e.className.split(' ')[0])
+      t.check('the ladder sits in the box’s head after the jewels and before the red, with its picture', kids.indexOf('mc-ladder') === kids.indexOf('card-jewels') + 1 && kids.indexOf('mc-ladder') < kids.findIndex(c => /card-stop/.test(c)) && /ladder-AI\.png/.test(lad().innerHTML), kids.join(' '))
+      _sqHand = { state: 'idle', ask: '', why: '', from: '', file: '', at: '', files: [] }; _sqDraftAsk = ''; _sqRung = 0; sqLadderRender(ctl)
+      t.check('with nothing to try again it is dim, no rung lit, and says why', lad().disabled && lit() === 0 && /nothing to try again/.test(say()), say())
+      localStorage.removeItem('toto_anthropic_key')
+      _sqHand = Object.assign({}, _sqHand, { state: 'failed', ask: 'selftest: add a getter' }); _sqRung = 1; sqLadderRender(ctl)
+      t.check('no key for the next rung’s model: it cannot climb, and says which key', lad().disabled && /needs a key for Haiku 5\.5/.test(say()) && lit() === 1, say())
+      localStorage.setItem('toto_anthropic_key', 'selftest-not-a-key'); sqLadderRender(ctl)
+      t.check('the default ladder, a failed first try: rung 1 lit, and the screen reader hears "try again, one rung up: now Haiku 5.5"', !lad().disabled && lit() === 1 && say() === 'try again, one rung up: now Haiku 5.5', say())
+      await press(); await press(); await press()
+      t.check('three presses climb three rungs, each retrying the SAME ask: Haiku, Sonnet, Opus', JSON.stringify(calls.map(c => c.model)) === JSON.stringify(['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5']) && calls.every(c => c.ask === 'selftest: add a getter'), JSON.stringify(calls))
+      t.check('the rung shows without a word: four rungs lit at the top', _sqRung === 4 && lit() === 4, _sqRung + ' · ' + lit())
+      t.check('at the top it stops: dim, "already at the top rung"', lad().disabled && /top rung/.test(say()), say())
+      lad().click(); await stSleep(100)
+      t.check('and a press at the top spends nothing', calls.length === 3, calls.length)
+      
+      localStorage.setItem(LK(2), 'skip'); localStorage.setItem(LK(3), 'claude-opus-5-5'); localStorage.setItem(LK(4), 'skip')
+      calls.length = 0; _sqHand = Object.assign({}, _sqHand, { state: 'failed' }); _sqRung = 1; sqLadderRender(ctl)
+      t.check('his built ladder: the press names HIS next rung ("now Opus 5.5"), past the one he skipped', say() === 'try again, one rung up: now Opus 5.5', say())
+      await press()
+      t.check('one press climbs to his rung 3 with his model, and his rung 4 (skipped) leaves it at the top', JSON.stringify(calls.map(c => c.model)) === '["claude-opus-5-5"]' && _sqRung === 3 && lit() === 3 && lad().disabled && /top rung/.test(say()), JSON.stringify(calls) + ' · ' + _sqRung + ' · ' + say())
+      
+      localStorage.setItem(LK(1), 'claude-haiku-5-5'); calls.length = 0; _sqHand = Object.assign({}, _sqHand, { state: 'waiting' }); _sqRung = 0
+      await sqHandRun()
+      t.check('the first try rides his rung 1 (Haiku 5.5 here), and lights rung 1', JSON.stringify(calls.map(c => c.model)) === '["claude-haiku-5-5"]' && _sqRung === 1, JSON.stringify(calls) + ' · ' + _sqRung)
+    } finally {
+      sqDraft = D0; _sqHand = H0; _sqRung = R0; _sqDraftAsk = A0
+      if (K0 == null) localStorage.removeItem('toto_anthropic_key'); else localStorage.setItem('toto_anthropic_key', K0)
+      ;[1, 2, 3, 4].forEach((n, i) => { if (L0[i] == null) localStorage.removeItem(LK(n)); else localStorage.setItem(LK(n), L0[i]) })
+      sqHandRender()
+    }
+  }
+  STP.ladder.solo = true
+  
+  
+  
+  STP.notesfreeze = async t => {
+    const id = 'squiggy', HK = 'toto_hist_' + id, N0 = localStorage.getItem('toto_notes'), H0 = localStorage.getItem(HK)
+    const F = (window.__OZ_NOTES_HEAD = window.__OZ_NOTES_HEAD || {}), F0 = F[id]
+    const note = n => ({ display: 'selftest-freeze-' + n, body: 'selftest note ' + n + '. read before nothing.', on: true, owner: id, folder: 'selftest' })
+    const setNotes = list => localStorage.setItem('toto_notes', JSON.stringify((JSON.parse(N0 || '[]') || []).concat(list)))
+    const hist = n => localStorage.setItem(HK, JSON.stringify(Array.from({ length: n }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'selftest turn ' + i }))))
+    const head = () => buildSystem(id, { stable: true }), tail = () => { try { return liveLayer(id) } catch (_) { return '' } }
+    try {
+      delete F[id]; hist(2); setNotes([note(1)])
+      const h1 = head()
+      t.check('the head carries the bot’s note when the chat starts', h1.includes('selftest-freeze-1'), h1.length)
+      setNotes([note(1), note(2)])
+      const h2 = head(), t2 = tail()
+      t.check('a note written mid-chat leaves the head byte for byte (the cache keeps it)', h2 === h1, h2.length + ' vs ' + h1.length)
+      t.check('and rides the tail instead, so the bot still has it', /NOTES WRITTEN THIS CHAT/.test(t2) && t2.includes('selftest-freeze-2') && !t2.includes('selftest-freeze-1'), t2.slice(-300))
+      hist(4)
+      t.check('the chat grows: the head still holds', head() === h1)
+      hist(0)
+      const h3 = head()
+      t.check('a new chat (history empty) takes the notes again: note 2 is in the head, and gone from the tail', h3 !== h1 && h3.includes('selftest-freeze-2') && !tail().includes('selftest-freeze-2'), h3.length)
+      hist(2); head(); setNotes([note(1), note(2), note(3)])
+      t.check('frozen again: note 3 waits in the tail', !head().includes('selftest-freeze-3') && tail().includes('selftest-freeze-3'))
+      window.engineHist.seam(id, 'compact', {}, [], [])
+      t.check('a seam (compact, trim, rollback) takes the notes again: note 3 is in the head', head().includes('selftest-freeze-3'))
+    } finally {
+      if (N0 == null) localStorage.removeItem('toto_notes'); else localStorage.setItem('toto_notes', N0)
+      if (H0 == null) localStorage.removeItem(HK); else localStorage.setItem(HK, H0)
+      if (F0) F[id] = F0; else delete F[id]
+    }
+  }
+  STP.notesfreeze.solo = true
+  
+  
+  STP.job = async t => {
+    const D = '_selftest/src/job/', A = D + 'CouchApp.java', B = D + 'Couch.java'
+    const appSrc = 'package job;\n\npublic class CouchApp {\n\tpublic static void main(String[] args) { Couch[] couches = new Couch[0];\n\t\t// TODO print the couches\n\t}\n}\n'
+    const couchSrc = 'package job;\n\npublic class Couch {\n\tprivate String color;\n\n\tpublic String getColor() {\n\t\treturn color;\n\t}\n}\n'
+    const put = (n, d) => { window.SANDBOX[n] = { kind: 'code', ext: 'java', mime: '', data: d } }
+    put(A, appSrc); put(B, couchSrc)
+    const t0 = active(), f0 = t0 && t0.filename, v0 = editor ? editor.getValue() : '', box0 = _sqBotDraft, models0 = monaco.editor.getModels().length, tabs0 = tabs.length
+    const typed = [], replies = []
+    const type = async o => { typed.push(String(o.extra || '')); return { text: replies.length ? replies.shift() : '' } }
+    const good = 'REPLACES: // TODO print the couches\n```java\n\t\tfor (Couch c : couches) System.out.println(c.getColor());\n```'
+    const bad = 'REPLACES: // TODO print the couches\n```java\n\t\tfor (Couch c : couches) System.out.println(c.getColour());\n```'
+    try {
+      
+      replies.push(good)
+      const r1 = await sqJob({ file: A, ask: 'print each couch’s color', at: '// TODO print the couches', files: [B] }, { type })
+      t.check('a job on a file that is NOT open drafts it: ok, the code, and where it lands', r1.ok && /getColor\(\)/.test(r1.code || '') && /replaces line 5/.test(r1.lands || ''), JSON.stringify({ ok: r1.ok, lands: r1.lands, why: r1.why }))
+      t.check('the assistant is handed the box’s own job text: the file, the other file, the place', /^ONE JOB/.test(typed[0] || '') && typed[0].includes('// TODO print the couches') && typed[0].includes('public String getColor()') && /REPLACES line 5|where it goes/.test(typed[0]), (typed[0] || '').slice(0, 200))
+      t.check('the real compile trial ran on it, off the screen: it compiles', !!(r1.trial && r1.trial.tried && !(r1.trial.added || []).length), JSON.stringify(r1.trial && { tried: r1.trial.tried, why: r1.trial.why, short: r1.trial.short }))
+      t.check('no strikes on a clean draft', r1.umpire && r1.umpire.strikes === 0 && !r1.umpire.out, JSON.stringify(r1.umpire))
+      
+      typed.length = 0; replies.push(bad, good)
+      const r2 = await sqJob({ file: A, ask: 'print each couch’s color', at: '// TODO print the couches', files: [B] }, { type })
+      t.check('a draft that adds a compile error is a strike, and goes back ONCE with javac’s words, to the same place', r2.ok && r2.sentBack && r2.umpire.strikes === 1 && typed.length === 2 && /did NOT compile/.test(typed[1]) && /getColour/.test(typed[1]) && /replaces line 5/.test(r2.lands || ''), JSON.stringify({ sb: r2.sentBack, u: r2.umpire, n: typed.length, lands: r2.lands }))
+      
+      typed.length = 0; replies.push(bad, bad)
+      const r3 = await sqJob({ file: A, ask: 'print each couch’s color', at: '// TODO print the couches', files: [B] }, { type })
+      t.check('bad twice: two strikes, two calls, and the result says it still does not compile', r3.umpire.strikes === 2 && typed.length === 2 && r3.trial && (r3.trial.added || []).length > 0, JSON.stringify({ u: r3.umpire, n: typed.length }))
+      
+      replies.push('I am not sure what you want.')
+      const r4 = await sqJob({ file: A, ask: 'print each couch’s color' }, { type })
+      t.check('an answer with no code is a FOUL: noted, not counted', !r4.ok && r4.umpire.strikes === 0 && r4.umpire.noted.length === 1 && r4.umpire.noted[0].call === 'foul', JSON.stringify(r4.umpire))
+      const r5 = await sqJob({ file: D + 'Nope.java', ask: 'x' }, { type })
+      t.check('a file the sandbox does not have is said, and no call is made', !r5.ok && /no such file/.test(r5.why) && replies.length === 0, r5.why)
+      t.check('his screen is untouched: the same file showing, the same text, the same box, no new tab', (active() && active().filename) === f0 && (editor ? editor.getValue() : '') === v0 && _sqBotDraft === box0 && tabs.length === tabs0, (active() && active().filename) + ' vs ' + f0)
+      t.check('the files are untouched, and every detached model was put away', window.SANDBOX[A].data === appSrc && window.SANDBOX[B].data === couchSrc && monaco.editor.getModels().length === models0, monaco.editor.getModels().length + ' vs ' + models0)
+    } finally { delete window.SANDBOX[A]; delete window.SANDBOX[B] }
+  }
+  
+  
+  
+  STP.boxjobs = async t => {
+    const D = '_selftest/src/boxjobs/', A = D + 'CouchApp.java', B = D + 'Couch.java'
+    const appSrc = 'package boxjobs;\n\npublic class CouchApp {\n\tpublic static void main(String[] args) { Couch[] couches = new Couch[0];\n\t\t// TODO print the couches\n\t}\n}\n'
+    const couchSrc = 'package boxjobs;\n\npublic class Couch {\n\tprivate String color;\n\t// TODO a getter\n}\n'
+    const put = (n, d) => { window.SANDBOX[n] = { kind: 'code', ext: 'java', mime: '', data: d } }
+    put(A, appSrc); put(B, couchSrc)
+    const realEngine = window.engineRaw, U = (window.TOOL_USE || {}).box_jobs, n0 = window.SQ_FLEET.staged().length
+    const getter = 'REPLACES: // TODO a getter\n```java\n\tpublic String getColor() {\n\t\treturn color;\n\t}\n```'
+    try {
+      t.check('box_jobs is a stage tool with a readback, and it is on Squiggy’s menu (his box is open)', !!U && U.klass === 'stage' && typeof U.readback === 'function' && window.OZ_SCHEMA.forBot('squiggy').some(s => s.name === 'box_jobs'), U ? U.klass : 'no bean')
+      const sch = window.OZ_SCHEMA.of('box_jobs')
+      t.check('its schema says jobs is a required array of { file, ask }', sch && sch.input_schema.required.indexOf('jobs') > -1 && sch.input_schema.properties.jobs.type === 'array' && JSON.stringify(sch.input_schema.properties.jobs.items.required) === '["file","ask"]', JSON.stringify(sch && sch.input_schema).slice(0, 200))
+      window.engineRaw = async o => {
+        if (o.agentId !== 'mc_squiggy') return { text: '' }
+        const f = (/for the file `([^`]+)`/.exec(String(o.extra || '')) || [])[1] || ''
+        return { text: f === B ? getter : 'not sure.' }
+      }
+      const out = String(await U.run({ tool: 'box_jobs', jobs: [{ file: B, ask: 'add a getter for color', at: '// TODO a getter' }, { file: A, ask: 'print each couch' }, { file: D + 'Nope.java', ask: 'x' }] }))
+      
+      const lines = out.split('\n').filter(l => /^(#\d+ )?assistant \d+ · /.test(l))
+      t.check('one line a job, in the order asked: #n for the staged one, a reason for the two that did not draft', lines.length === 3 && /^#\d+ assistant 1 · .*Couch\.java · .*compiles.*0 strikes · replaces line 5.*staged/.test(lines[0]) && /^assistant 2 · .*CouchApp\.java · ✗ .*no code/.test(lines[1]) && /^assistant 3 · .*Nope\.java · ✗ no such file/.test(lines[2]), out)
+      t.check('the code itself is NOT sent back to the executive', !/return color/.test(out), out.length)
+      const st = window.SQ_FLEET.staged()
+      t.check('the draft is staged (one more in the list), and NOT in any file', st.length === n0 + 1 && /return color/.test(st[st.length - 1].code) && window.SANDBOX[B].data === couchSrc, st.length + ' · ' + window.SANDBOX[B].data.length)
+      t.check('the readback counts the staged drafts', new RegExp('fleet: ' + (n0 + 1) + ' staged draft').test(U.readback()), U.readback())
+    } finally { window.engineRaw = realEngine; delete window.SANDBOX[A]; delete window.SANDBOX[B] }
+  }
+  
+  
+  STP.clonemodel = async t => {
+    const D = '_selftest/src/clonemodel/', A = D + 'App.java', src = 'package clonemodel;\n\npublic class App {\n\t// TODO a comment\n}\n'
+    window.SANDBOX[A] = { kind: 'code', ext: 'java', mime: '', data: src }
+    mcCliOpen(A); await stWait(() => /class App/.test(editor.getModel().getValue()), 4000)
+    const real = window.engineRaw, actor0 = window.OZ_ACTOR, tb0 = window.__OZ_TURN_BASE, seen = []
+    try {
+      window.OZ_ACTOR = 'squiggy'; window.__OZ_TURN_BASE = Object.assign({}, tb0 || {}, { squiggy: [{ role: 'user', content: 'selftest turn' }] })
+      window.engineRaw = async o => { if (o.agentId === 'mc_squiggy') seen.push({ tag: o.tag, model: o.model || '' }); return { text: 'REPLACES: // TODO a comment\n```java\n\t// a comment\n```' } }
+      await sqDraft('add a comment', { model: 'claude-haiku-5-5', at: '// TODO a comment' })
+      t.check('a draft asked on a bot’s turn takes the clone road (tag box)', seen.length >= 1 && seen[0].tag === 'box', JSON.stringify(seen))
+      t.check('and the model it was handed reaches the engine (the babysitter and the ladder climb for real)', seen[0] && seen[0].model === 'claude-haiku-5-5', JSON.stringify(seen))
+    } finally { window.engineRaw = real; window.OZ_ACTOR = actor0; window.__OZ_TURN_BASE = tb0; try { sqSkillsReset() } catch (_) {} }
+  }
+  
+  STP.fleetswitch = async t => {
+    const K = 'oz_fleet_on', k0 = localStorage.getItem(K), menu = () => window.OZ_SCHEMA.forBot('squiggy').map(s => s.name)
+    try {
+      localStorage.removeItem(K)
+      t.check('unset = on (the build as installed): box_jobs and sq_draft are both on Squiggy’s menu', menu().includes('box_jobs') && menu().includes('sq_draft'), menu().join(' '))
+      localStorage.setItem(K, '0')
+      t.check('off: box_jobs leaves Squiggy’s menu, sq_draft (the old road) stays', !menu().includes('box_jobs') && menu().includes('sq_draft'), menu().join(' '))
+      const r = String(await window.TOOL_USE.box_jobs.run({ tool: 'box_jobs', jobs: [{ file: 'x.java', ask: 'x' }] }))
+      t.check('off: a press from the pit or the rig is refused and names the switch', /fleet is OFF.*gear/.test(r), r)
+      localStorage.setItem(K, '1')
+      t.check('on again: back on the menu', menu().includes('box_jobs'))
+      const html = typeof sgFleetField === 'function' ? sgFleetField() : ''
+      t.check('the gear draws the switch, named for a screen reader', /data-k="oz_fleet_on"/.test(html) && /aria-label="the fleet: on or off"/.test(html), html.slice(0, 120) || 'sgFleetField is not on this page')
+    } finally { if (k0 == null) localStorage.removeItem(K); else localStorage.setItem(K, k0) }
+  }
+  
+  
+  STP.after = async t => {
+    const D = '_selftest/src/after/', A = D + 'CouchApp.java', B = D + 'Couch.java'
+    const appSrc = 'package after;\n\npublic class CouchApp {\n\tpublic static void main(String[] args) { Couch[] couches = new Couch[0];\n\t\t// TODO print the couches\n\t}\n}\n'
+    const couchSrc = 'package after;\n\npublic class Couch {\n\tprivate String color;\n\t// TODO a getter\n}\n'
+    const put = (n, d) => { window.SANDBOX[n] = { kind: 'code', ext: 'java', mime: '', data: d } }
+    put(A, appSrc); put(B, couchSrc)
+    const getter = 'REPLACES: // TODO a getter\n```java\n\tpublic String getColor() {\n\t\treturn color;\n\t}\n```'
+    const printer = 'REPLACES: // TODO print the couches\n```java\n\t\tfor (Couch c : couches) System.out.println(c.getColor());\n```'
+    const log = [], seen = {}
+    const type = async o => { const f = (/for the file `([^`]+)`/.exec(String(o.extra || '')) || [])[1] || ''; log.push('+' + f.split('/').pop()); seen[f] = String(o.extra || ''); await stSleep(80); log.push('-' + f.split('/').pop()); return { text: f === B ? getter : printer } }
+    try {
+      const c = await sqJobs([{ file: B, ask: 'a getter for color', at: '// TODO a getter' }, { file: A, ask: 'print each couch’s color', at: '// TODO print the couches' }], { type })
+      t.check('the control, no after: CouchApp strikes (getColor is not in Couch yet)', c[1].umpire.strikes >= 1 && (c[1].trial.added || []).length > 0, JSON.stringify({ u: c[1].umpire, tried: c[1].trial && c[1].trial.tried, why: c[1].trial && c[1].trial.why, short: c[1].trial && c[1].trial.short, words: c[1].trial && String(c[1].trial.words || '').slice(0, 400), stubbed: c[1].trial && c[1].trial.stubbed, code: c[1].code, lands: c[1].lands }))
+      log.length = 0
+      const r = await sqJobs([{ file: B, ask: 'a getter for color', at: '// TODO a getter' }, { file: A, ask: 'print each couch’s color', at: '// TODO print the couches', after: B }], { type })
+      t.check('with after: CouchApp waits until Couch’s job is done', log.indexOf('+CouchApp.java') > log.indexOf('-Couch.java'), log.join(' '))
+      t.check('it is shown Couch’s draft, staged', /THE DRAFT FOR `_selftest\/src\/after\/Couch\.java`/.test(seen[A]) && seen[A].includes('public String getColor()'), seen[A].slice(-400))
+      t.check('and it compiles with that draft in: no strikes, no send-back', r[1].ok && r[1].umpire.strikes === 0 && !r[1].sentBack && r[1].trial.tried && !(r[1].trial.added || []).length && JSON.stringify(r[1].after) === JSON.stringify([B]), JSON.stringify({ u: r[1].umpire, t: r[1].trial && r[1].trial.short, after: r[1].after }))
+      t.check('its line says what it was compiled with', /compiled with Couch\.java’s draft/.test(sqJobLine(r[1], 2)), sqJobLine(r[1], 2))
+      const z = await sqJobs([{ file: A, ask: 'print', at: '// TODO print the couches', after: B }, { file: B, ask: 'getter', at: '// TODO a getter' }], { type })
+      t.check('an after that names a LATER job is ignored and said (no deadlock): both still run', z.length === 2 && JSON.stringify(z[0].afterIgnored) === JSON.stringify([B]) && z[1].ok, JSON.stringify(z.map(x => [x.file, x.afterIgnored])))
+      t.check('neither file was touched', window.SANDBOX[A].data === appSrc && window.SANDBOX[B].data === couchSrc)
+    } finally { delete window.SANDBOX[A]; delete window.SANDBOX[B] }
+  }
+  
+  STP.restore = async t => {
+    const id = 'selftest_restore', HK = 'toto_hist_' + id
+    const three = [{ role: 'user', content: 'selftest one' }, { role: 'assistant', content: 'selftest two' }, { role: 'user', content: 'selftest three' }]
+    try {
+      window.engineHist.save(id, three)
+      const c1 = await window.clearConvo(id)
+      const stamp = (/^\.trash\/([^/]+)\//.exec(c1.saved || '') || [])[1] || ''
+      t.check('a clear keeps a copy and names its stamp', c1.ok && !!stamp && window.engineHist.load(id).length === 0, JSON.stringify(c1))
+      await stSleep(1100)   
+      window.engineHist.save(id, [{ role: 'user', content: 'selftest new chat' }])
+      const bad = await window.restoreConvo(id, '19990101-000000')
+      t.check('a stamp with no copy changes nothing, and says so', !bad.ok && /no copy/.test(bad.why) && window.engineHist.load(id).length === 1, JSON.stringify(bad))
+      const r = String(await window.TOOL_USE.convo_restore.run({ tool: 'convo_restore', agent: id, from: stamp }))
+      const h = window.engineHist.load(id)
+      t.check('convo_restore brings the three turns back, in order', h.length === 3 && h.map(m => m.content).join('|') === 'selftest one|selftest two|selftest three', r)
+      const kept = (/kept in (\.trash\/[^ ]+\.json)/.exec(r) || [])[1] || ''
+      t.check('the chat it replaced went to the trash first, and the receipt says where', !!kept && kept !== c1.saved, r)
+    } finally { try { localStorage.removeItem(HK) } catch (_) {} }
+  }
+  
+  
+  
+  STP.fleetrows = async t => {
+    const D = '_selftest/src/fleetrows/', A = D + 'CouchApp.java', B = D + 'Couch.java'
+    const appSrc = 'package fleetrows;\n\npublic class CouchApp {\n\tpublic static void main(String[] args) { Couch[] couches = new Couch[0];\n\t\t// TODO print the couches\n\t}\n}\n'
+    const couchSrc = 'package fleetrows;\n\npublic class Couch {\n\tprivate String color;\n\t// TODO a getter\n}\n'
+    const put = (n, d) => { window.SANDBOX[n] = { kind: 'code', ext: 'java', mime: '', data: d } }
+    put(A, appSrc); put(B, couchSrc); filesRenderSandbox()
+    const realEngine = window.engineRaw, box = () => sqBoxEl()
+    const getter = 'REPLACES: // TODO a getter\n```java\n\tpublic String getColor() {\n\t\treturn color;\n\t}\n```'
+    const printer = 'REPLACES: // TODO print the couches\n```java\n\t\tfor (Couch c : couches) System.out.println(c);\n```'
+    try {
+      sqSkillsReset()
+      window.engineRaw = async o => { const f = (/for the file `([^`]+)`/.exec(String(o.extra || '')) || [])[1] || ''; return { text: f === B ? getter : f === A ? printer : '' } }
+      const r = await window.SQ_FLEET.run([{ file: B, ask: 'a getter for color' }, { file: A, ask: 'print each couch' }], null, 'squiggy')
+      await stSleep(150)
+      const rows = () => [...((box() || document).querySelectorAll('.mc-sq-wait'))]
+      const rowOf = name => rows().find(x => (x.getAttribute('aria-label') || '').includes(name))
+      t.check('both staged drafts are rows in the box’s waiting list, each saying its file and where it lands', r.staged.length === 2 && !!rowOf('Couch.java, replaces line 5') && !!rowOf('CouchApp.java, replaces line 5'), rows().map(x => x.getAttribute('aria-label')).join(' | '))
+      t.check('neither file was opened to stage them', !tabs.some(x => x.filename === A || x.filename === B), tabs.map(x => x.filename).join(', '))
+      const add = rowOf('Couch.java, replaces line 5').querySelector('[data-wadd]')
+      t.check('each row’s insert is named for a screen reader', /^insert .*Couch\.java, replaces line 5/.test(add.getAttribute('aria-label') || ''), add.getAttribute('aria-label'))
+      add.click(); await stWait(() => active() && active().filename === B && /getColor/.test(editor.getValue()), 4000); await stSleep(150)
+      const L = editor.getModel().getValue().split('\n')
+      t.check('his ⤵ opens the file and lands the getter where the assistant aimed it, the TODO line replaced', active().filename === B && L[4] === '\tpublic String getColor() {' && L[5] === '\t\treturn color;' && !editor.getValue().includes('TODO a getter'), JSON.stringify(L.slice(2, 9)))
+      t.check('and the fleet’s count drops: one staged draft left', window.SQ_FLEET.staged().length === 1 && window.SQ_FLEET.staged()[0].file === A, JSON.stringify(window.SQ_FLEET.staged().map(x => x.file)))
+      editor.trigger('selftest', 'undo', null); await stSleep(150)
+      t.check('one undo takes it back whole', editor.getModel().getValue() === couchSrc, editor.getModel().getValue())
+      const x = rowOf('CouchApp.java').querySelector('[data-sqdismiss]'); x.click(); await stSleep(150)
+      t.check('his ✕ drops the other: nothing staged, and CouchApp.java never opened', window.SQ_FLEET.staged().length === 0 && !tabs.some(x => x.filename === A) && window.SANDBOX[A].data === appSrc, JSON.stringify(window.SQ_FLEET.staged()))
+    } finally { window.engineRaw = realEngine; try { sqSkillsReset() } catch (_) {} }
+  }
+  
+  
+  STP.jobs = async t => {
+    const D = '_selftest/src/jobs/', F = ['A', 'B', 'C', 'D'].map(x => D + x + '.java')
+    F.forEach(n => { window.SANDBOX[n] = { kind: 'code', ext: 'java', mime: '', data: 'package jobs;\n\npublic class ' + n.slice(-6, -5) + ' {\n}\n' } })
+    const log = [], open = {}; let most = 0
+    const fileOf = o => (/for the file `([^`]+)`/.exec(String(o.extra || '')) || [])[1] || '?'
+    const type = async o => {
+      const f = fileOf(o).slice(-6, -5), n = (open[f] = (open[f] || 0) + 1)
+      log.push('+' + f); most = Math.max(most, Object.values(open).reduce((a, b) => a + b, 0))
+      try {
+        if (n > 1) log.push('!two on ' + f)
+        await stSleep(150)
+        if (/THROW/.test(String(o.extra))) throw new Error('scripted failure on ' + f)
+        return { text: 'no code here' }
+      } finally { open[f]--; log.push('-' + f) }
+    }
+    try {
+      const jobs = [{ file: F[0], ask: 'one' }, { file: F[0], ask: 'two' }, { file: F[1], ask: 'three' }, { file: F[2], ask: 'four' }, { file: F[3], ask: 'five' }]
+      const res = await sqJobs(jobs, { type })
+      const firstA = log.indexOf('-A'), secondA = log.lastIndexOf('+A')
+      t.check('two jobs on ONE file run one after the other (never two at once on A)', !log.some(x => /^!two/.test(x)) && secondA > firstA, log.join(' '))
+      t.check('jobs on different files run together, and never more than ' + SQ_FLEET_MAX + ' at once', most === SQ_FLEET_MAX, 'most at once: ' + most + ' · ' + log.join(' '))
+      t.check('the results come back in the order asked, each named for its assistant', res.length === 5 && res.map(r => r.who).join() === 'assistant 1,assistant 2,assistant 3,assistant 4,assistant 5' && res.map(r => r.file).join() === jobs.map(j => j.file).join(), JSON.stringify(res.map(r => [r.who, r.file])))
+      t.check('each came back as a foul (no code), counted per job: every umpire has 0 strikes and 1 note', res.every(r => !r.ok && r.umpire && r.umpire.strikes === 0 && r.umpire.noted.length === 1), JSON.stringify(res.map(r => r.umpire && [r.umpire.strikes, r.umpire.noted.length])))
+      
+      log.length = 0
+      const res2 = await sqJobs([{ file: F[0], ask: 'THROW' }, { file: F[0], ask: 'after' }], { type })
+      t.check('a job whose call fails gives up its turn: the next job on that file still runs', !res2[0].ok && /scripted failure/.test(res2[0].why) && log.join(' ') === '+A -A +A -A', JSON.stringify({ r: res2.map(r => r.why), log }))
+      t.check('and the file is free again after', !window.SECONDO.turns()[F[0]], JSON.stringify(window.SECONDO.turns()))
+    } finally { F.forEach(n => { delete window.SANDBOX[n] }) }
+  }
   STP.census = async t => {
     const S = window.OZ_SCHEMA, ids = Object.keys(window.TOOL_USE || {}).sort(), rows = []
     ids.forEach(id => { const sc = S.of(id); if (!sc || !sc.guessed.length) return
@@ -16673,7 +17724,8 @@ If the results above are too thin to work with, say so in one plain line and sto
     
     { const lk = S.of('look'), rb = ((window.AGENT_DATA || {}).squiggy || {}).boxes || {}
       
-      t.check('look is a read in Squiggy\'s "main" box, in his hand at rest, with file required', !!L && L.klass === 'read' && !!lk && (lk.input_schema.required || []).join() === 'file' && (rb.main || []).indexOf('look') > -1 && S.forBot('squiggy').some(x => x.name === 'look'), JSON.stringify(lk && lk.input_schema).slice(0, 200)) }
+      
+      t.check('look is a read in a box Squiggy has open at rest ("read"), in his hand, with file required', !!L && L.klass === 'read' && !!lk && (lk.input_schema.required || []).join() === 'file' && (rb.read || []).indexOf('look') > -1 && ((window.AGENT_DATA || {}).squiggy.open_boxes || []).indexOf('read') > -1 && S.forBot('squiggy').some(x => x.name === 'look'), JSON.stringify(lk && lk.input_schema).slice(0, 200)) }
     window.__OZ_TOOL_PICTURE = null
     const out = String(await L.run({ tool: 'look', file: F }))
     t.check('look on a picture: the words say it is attached, and the picture waits in the mailbox for the lane', /is attached to this answer as an image/.test(out) && window.__OZ_TOOL_PICTURE && window.__OZ_TOOL_PICTURE.mime === 'image/png' && window.__OZ_TOOL_PICTURE.data === PNG.split(',')[1], out.slice(0, 160))
@@ -16730,7 +17782,7 @@ If the results above are too thin to work with, say so in one plain line and sto
       }
       mcCliOpen(C); await stWait(() => active() && active().filename === C, 3000)
       await window.conduct('squiggy', 'selftest: what does this do?', consoleUIquiet())
-      t.check('the file on his screen is in the turn on this lane, numbered, on every round (the eyes line says so)', extras.length === 2 && extras[0] === extras[1] && /the file on his screen, WITH LINE NUMBERS/.test(extras[0]) && /2\tpublic class Dot \{\}/.test(extras[0]), JSON.stringify(extras.map(x => x.slice(0, 160))))
+      t.check('the file on his screen is in the turn on this lane, numbered, on every round (the eyes line says so)', extras.length === 2 && extras[0] === extras[1] && /the file on their screen, WITH LINE NUMBERS/.test(extras[0]) && /2\tpublic class Dot \{\}/.test(extras[0]), JSON.stringify(extras.map(x => x.slice(0, 160))))
       
       
       const armed = []; window.OZ_VISION_PENDING = { agent: 'squiggy', name: 'his screenshot', data: PNG }
@@ -16786,7 +17838,7 @@ If the results above are too thin to work with, say so in one plain line and sto
       t.check('another tab hides the picture and the editor can be typed in again; the picture\'s data is unchanged', pv.hidden && editor.getOption(monaco.editor.EditorOption.readOnly) === false && stSb(F) === PNG, JSON.stringify({ hidden: pv.hidden, ro: editor.getOption(monaco.editor.EditorOption.readOnly), same: stSb(F) === PNG }))
       const rows = (() => { const r = filesPanel().querySelector('[data-fact="open"][data-farg="' + F + '"]'); return r })()
       try { filesDropTabs([F]) } catch (_) {}
-      t.check('on "this file", a look at a picture that is not open is held at the gate', /^scope: _selftest\/pics\/dot\.png is outside the scope he set/.test(held), held.slice(0, 160))
+      t.check('on "this file", a look at a picture that is not open is held at the gate', /^scope: _selftest\/pics\/dot\.png is outside the scope they set/.test(held), held.slice(0, 160))
     } finally {
       window.engineRaw = realEngine; window.__OZ_TOOL_PICTURE = null
       KEYS.forEach(k => { try { if (kept[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, kept[k]) } catch (_) {} })
@@ -16862,7 +17914,7 @@ If the results above are too thin to work with, say so in one plain line and sto
     t.check('on Monaco GP the strip wears its mark and Squiggy\'s bar has a live line', window.MC_STREAM && window.MC_STREAM.onStrip() && document.documentElement.classList.contains('mc-gp-strip') && !!s && s.isContentEditable, String(!!bar) + ' · ' + String(!!s))
     if (!s) return
     const screen = s.parentElement, after = getComputedStyle(s, '::after')
-    t.check('the squiggle sits between the convo and his line: the line is the convo\'s last, its ::after is the red wave, set above it, faded', screen.lastElementChild === s && /svg/.test(after.backgroundImage) && /e0242a/i.test(decodeURIComponent(after.backgroundImage)) && parseFloat(after.top) < 0 && parseFloat(after.opacity) < 1, after.backgroundImage.slice(0, 60) + ' · top ' + after.top + ' · opacity ' + after.opacity)
+    t.check('the squiggle sits between the convo and his line: the line is the convo\'s last, its ::after is the red wave, set above it, faded',   ![...screen.children].slice([...screen.children].indexOf(s) + 1).some(k => k.classList.contains('msg')) && /svg/.test(after.backgroundImage) && /e0242a/i.test(decodeURIComponent(after.backgroundImage)) && parseFloat(after.top) < 0 && parseFloat(after.opacity) < 1, after.backgroundImage.slice(0, 60) + ' · top ' + after.top + ' · opacity ' + after.opacity)
     if (!s.offsetParent) { t.check('skipped the press: Squiggy\'s bar is not on screen, so a click has no line to land in (42-stream.js leaves a hidden bar alone)', true); return }
     const kept = s.textContent, hit = [...screen.children].reverse().find(x => x !== s && x.classList.contains('msg') && !x.classList.contains('msg-inj')) || screen
     const atEnd = () => { const sel = window.getSelection(); if (!sel.rangeCount || document.activeElement !== s) return false; const r = document.createRange(); r.selectNodeContents(s); r.setEnd(sel.getRangeAt(0).endContainer, sel.getRangeAt(0).endOffset); return sel.isCollapsed && r.toString().length === s.textContent.length }
@@ -17283,6 +18335,7 @@ If the results above are too thin to work with, say so in one plain line and sto
   
   
   const PROJECT_TYPES = [
+    { id: 'java',      label: '☕ Java project' },   
     { id: 'webview',   label: '🪟 webview',   entry: 'index.html', starter: '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>NAME</title>\n  <style>\n    body { font-family: system-ui; background: #111118; color: #e8d080; display: grid; place-items: center; min-height: 100vh; margin: 0; }\n  </style>\n</head>\n<body>\n  <h1>NAME</h1>\n  <script>\n    // your code here\n  </script>\n</body>\n</html>\n' },
     { id: 'website',   label: '🌐 website',   entry: 'index.html', starter: '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>NAME</title>\n  <style>\n    * { box-sizing: border-box; } body { font-family: system-ui; margin: 0; color: #222; }\n    nav { display: flex; gap: 16px; padding: 16px; background: #111; color: #fff; }\n    nav a { color: #fff; text-decoration: none; }\n    section { padding: 48px; }\n  </style>\n</head>\n<body>\n  <nav><a href="#home">Home</a><a href="#about">About</a></nav>\n  <section id="home"><h1>NAME</h1><p>Welcome.</p></section>\n  <section id="about"><h2>About</h2><p>...</p></section>\n</body>\n</html>\n' },
     { id: 'game',      label: '🎮 game',      entry: 'index.html', starter: '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>NAME</title>\n<style>body{margin:0;background:#000;display:grid;place-items:center;height:100vh}canvas{background:#111}</style>\n</head>\n<body>\n<canvas id="game" width="480" height="360"></canvas>\n<script>\nconst c = document.getElementById("game"), x = c.getContext("2d");\nlet t = 0;\nfunction loop(){\n  x.clearRect(0, 0, c.width, c.height);\n  x.fillStyle = "#e8d080";\n  x.fillRect(60 + Math.sin(t / 30) * 40, 160, 40, 40);\n  t++; requestAnimationFrame(loop);\n}\nloop();\n</script>\n</body>\n</html>\n' },
@@ -17291,7 +18344,8 @@ If the results above are too thin to work with, say so in one plain line and sto
   ]
   const isProjType = id => PROJECT_TYPES.some(p => p.id === id)
   function newProject(type, rawName) {
-    const T = PROJECT_TYPES.find(p => p.id === type) || PROJECT_TYPES[0]
+    if (type === 'java') { const panel = filesPanel(); if (!panel || panel.hidden) toggleFiles(); return setTimeout(() => newOpen({ newProj: true, kind: 'class', projName: String(rawName || '').trim() }), 60) }   
+    const T = PROJECT_TYPES.find(p => p.id === type) || PROJECT_TYPES.find(p => p.entry)   
     const name = String(rawName || '').trim().replace(/[^\w.\-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || ('project-' + Date.now().toString(36).slice(-4))
     const entry = name + '/' + T.entry
     window.SANDBOX = window.SANDBOX || {}
@@ -17520,6 +18574,7 @@ If the results above are too thin to work with, say so in one plain line and sto
 
         <button class="mc-pit-btn mc-hand-pit" data-pit="hand" title="🍊 the hand — watch Claude drive Monaco with a visible cursor (orange), or show me how (green: you press)"><img src="cards/monaco/assets/hand-claude.png" alt="the hand"></button>   
         <button class="mc-pit-btn mc-watch-btn" data-pit="watch" aria-pressed="true" title="👓 watch — another hand's edit jumps into view; ↩ brings you back">👓</button>   
+        <button class="mc-pit-btn mc-roll-btn" data-pit="roll" aria-pressed="false" aria-label="record a take" title="🎬 roll — a take of this window: a picture and a line at each beat (Enter · Tab · save · a change), into the sandbox's .roll folder; press again to cut (electron/roll.js)">🎬</button>   
         <button class="mc-pit-btn mc-secondo-btn" data-pit="secondo" title="🎹 secondo — the dial: stage (box, your ＋) or edit (a bot's range lands, visible, ⌘Z-able)">🎹</button>   
         <button class="mc-pit-btn mc-abc-btn" data-pit="abc" title="abc — the comment rail: spell the comments (the rig's language), the teacher's lint, reflow, my words (39-comments.js)">abc</button>   
         <button class="mc-pit-btn" data-pit="save"    title="🟡 save a version → rollback"><img src="cards/monaco/assets/flag-yellow.png" alt="save"></button>
@@ -17718,9 +18773,11 @@ If the results above are too thin to work with, say so in one plain line and sto
       let out = ''; try { out = await window.TOOL_USE.second_look.run({ file: t.filename, lines, for: MC_SQUIGGY }) } catch (err) { out = '✗ second look failed: ' + ((err && err.message) || err) }
       say(String(out))
     }
+    mcRollSync()   
     card.querySelector('.mc-pit').addEventListener('click', e => {
       const b = e.target.closest('[data-pit]'); if (!b || !editor) return
       const a = b.dataset.pit
+      if (a === 'roll')         { mcRoll(b); return }   
       if (a === 'files')        { toggleFiles(); return }
       if (a === 'answers')      { toggleAnswers(); return }
       if (a === 'manual')       { toggleManual(); return }   

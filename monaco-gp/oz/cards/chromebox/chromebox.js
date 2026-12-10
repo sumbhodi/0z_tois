@@ -403,7 +403,15 @@ addEventListener('message',function(m){var d=m.data&&m.data.__ozDo;if(!d)return;
     if (!cur || !cur.url || cur.kind === 'url' || cur.kind === 'jar' || !name) return
     if (cur.root && !(String(name) === cur.root || String(name).startsWith(cur.root + '/'))) return
     if (cur.kind === 'package' && cur.running) return   
-    clearTimeout(saveT); saveT = setTimeout(() => box('reload').catch(() => {}), 700)
+    
+    
+    
+    
+    if (state !== 'shown') { wantUrl = cur.url; last = ''; return }
+    
+    
+    
+    clearTimeout(saveT); saveT = setTimeout(() => { if (state === 'shown') box('reload').catch(() => {}); else if (cur && cur.url) { wantUrl = cur.url; last = '' } }, 700)
   }
   const prevRefresh = window.previewRefreshFile   
   window.previewRefreshFile = function (name) { try { if (prevRefresh) prevRefresh.apply(this, arguments) } catch (_) {} try { saved(name) } catch (_) {} }
@@ -436,7 +444,9 @@ addEventListener('message',function(m){var d=m.data&&m.data.__ozDo;if(!d)return;
         </div></div>`)
     
     const body = el('<div class="cb-body"><div class="cb-info" role="status" aria-live="polite"></div><div class="cb-pane" aria-label="the page, as Chrome shows it"><div class="cb-under">the page shows here</div><div class="cb-drop">⬇ drop it here: chromebox opens it</div></div></div>')
-    card = window.makeCard({ id: 'chromebox', icon: 'cards/chromebox/chromebox.svg', title: 'chromebox', skin: 'p-chromebox', topbar: [top], gear, body })
+    
+    
+    card = window.makeCard({ id: 'chromebox', icon: 'cards/chromebox/curtain.png', title: 'chromebox', skin: 'p-chromebox', topbar: [top], gear, body })
     { const hd = card.querySelector('.card-head'); if (hd) hd.insertBefore(go, card.querySelector('.card-gearbox') || null) }
     pane = card.querySelector('.cb-pane'); info = card.querySelector('.cb-info'); gearMenu = gear.querySelector('.cb-gear-menu')
     ;[top, go].forEach(n => n.addEventListener('mousedown', e => e.stopPropagation()))

@@ -210,7 +210,11 @@
     
     
     
-    const PORT_KNOBS = { ui_open: 1, factory_reset: 1, inj_set_model: 1, hil_press: 1, mc_stage: 1, mc_edit: 1, mc_read: 1, bh_menu: 1, bh_pick: 1, bd_stage: 1, hawk: 1, convo_clear: 1, ui_probe: 1, goalie_set: 1, esp_set: 1 }
+    
+    
+    
+    
+    const PORT_KNOBS = { ui_open: 1, factory_reset: 1, inj_set_model: 1, hil_press: 1, mc_stage: 1, mc_edit: 1, mc_read: 1, bh_menu: 1, bh_pick: 1, bd_stage: 1, hawk: 1, convo_clear: 1, ui_probe: 1, goalie_set: 1, esp_set: 1, convo_restore: 1 }
     const knobKey = (() => { try { const f = window.SANDBOX && window.SANDBOX['port/knob.key']; return f && typeof f.data === 'string' ? f.data.trim() : '' } catch (_) { return '' } })()
     const sentKey = typeof p.key === 'string' ? p.key : (p.say && typeof p.say.key === 'string' ? p.say.key : '')   
     const unlocked = !!knobKey && !!sentKey && sentKey.trim() === knobKey
@@ -221,7 +225,7 @@
     }
     if (p.tool === 'ui_probe' && unlocked && p.click != null) {   
       try { const c0 = window.__TAURI__ && (window.__TAURI__.core || window.__TAURI__)
-            c0 && c0.invoke && c0.invoke('sandbox_write', { name: 'port/receipt.json', content: JSON.stringify({ tool: p.tool, at: Date.now(), result: 'REFUSED — ui_probe through the port READS only (17 Nov 2026): "click" presses a button, and a press from outside is a hand he cannot see. Drop "click" and send "read". To press something, use the say road or ask him.' }) }) } catch (_) {}
+            c0 && c0.invoke && c0.invoke('sandbox_write', { name: 'port/receipt.json', content: JSON.stringify({ tool: p.tool, at: Date.now(), result: 'REFUSED — ui_probe through the port READS only (17 Nov 2026): "click" presses a button, and a press from outside is a hand they cannot see. Drop "click" and send "read". To press something, use the say road or ask them.' }) }) } catch (_) {}
       return
     }
     if (p.tool && PORT_KNOBS[p.tool] && window.TOOL_USE && window.TOOL_USE[p.tool] && window.TOOL_USE[p.tool].run) {

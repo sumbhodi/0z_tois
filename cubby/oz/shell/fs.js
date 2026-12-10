@@ -147,6 +147,8 @@
   
   const target = (window.SANDBOX && typeof window.SANDBOX === 'object') ? window.SANDBOX : {}
   const timers = {}
+  
+  const failed = {}
   function scheduleWrite(name, v) {
     if (!mirrorable(v)) return
     clearTimeout(timers[name])
@@ -154,7 +156,16 @@
     timers[name] = setTimeout(() => {
       delete timers[name]   
       const w = NATIVE ? inv('sandbox_write', { name, content: data }) : IDB.put('files', name, data)
-      w.catch(e => console.warn('[fs] write failed', name, e))
+      
+      
+      
+      
+      w.then(() => { delete failed[name] }, e => {
+        const why = String((e && e.message) || e || 'the write was refused')
+        failed[name] = why
+        console.warn('[fs] write failed', name, e)
+        try { window.dispatchEvent(new CustomEvent('oz-write-failed', { detail: { name, why } })) } catch (_) {}
+      })
     }, 250)
   }
   window.SANDBOX = new Proxy(target, {
@@ -228,6 +239,8 @@
   window.OZ_FS = {
     native: NATIVE,
     ready,
+    
+    failed: name => failed[name] || '',
     
     
     

@@ -17,6 +17,38 @@
 
 const fs = require('fs'), path = require('path'), os = require('os')
 const args = process.argv.slice(2), MISSES = args.includes('--misses'), where = args.filter(a => !a.startsWith('--'))[0]
+
+
+
+
+
+
+
+if (args.includes('--models')) {
+  const M = {}, cellM = k => (M[k] = M[k] || { turns: 0, tool: 0, shots: 0, dead: 0, errs: 0, made: 0, flagged: 0, tools: {} })
+  filesOf(where).forEach(f => {
+    const rows = []; fs.readFileSync(f, 'utf8').split('\n').forEach(l => { if (l.trim()) { try { rows.push(JSON.parse(l)) } catch (_) {} } })
+    const of = {}, hit = {}
+    rows.forEach(r => { if (r.kind === 'native' && r.model) of[r.bot + '|' + r.turn] = (r.prov === 'local' ? 'LOCAL ' : 'cloud ') + String(r.model).split('/').pop().slice(0, 24) })
+    rows.forEach(r => {
+      const k = of[r.bot + '|' + r.turn]; if (!k) return
+      const c = cellM(k), t = r.tool ? (c.tools[r.tool] = c.tools[r.tool] || { shots: 0, dead: 0, errs: 0 }) : null
+      if (r.kind === 'end') c.turns++
+      else if (r.kind === 'fire') { c.shots++; t && t.shots++; if (r.dead) { c.dead++; t && t.dead++ } else if (!hit[r.bot + '|' + r.turn]) { hit[r.bot + '|' + r.turn] = 1; c.tool++ } }
+      else if (r.kind === 'tool_error') { c.errs++; t && t.errs++ }
+      else if (r.kind === 'caller' && /^call/.test(String(r.decision || ''))) c.made++
+      else if (r.kind === 'note' && /^⚽/.test(String(r.text || ''))) c.made++
+      else if (r.kind === 'done_lint' && !r.dropped) c.flagged++
+    })
+  })
+  const padM = (v, n) => String(v).padEnd(n), pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '-'
+  console.log(padM('model', 32) + 'turns  tool landed  shots  died  errors  made for it  flagged done')
+  Object.keys(M).sort((a, b) => M[b].turns - M[a].turns).forEach(k => { const c = M[k]
+    console.log(padM(k, 32) + [padM(c.turns, 7), padM(c.tool + ' ' + pct(c.tool, c.turns), 13), padM(c.shots, 7), padM(c.dead, 6), padM(c.errs, 8), padM(c.made, 13), c.flagged].join(''))
+    const ts = Object.keys(c.tools).sort((a, b) => (c.tools[b].shots + c.tools[b].errs) - (c.tools[a].shots + c.tools[a].errs)).slice(0, 14)
+    console.log('    ' + ts.map(t => t + ' ' + c.tools[t].shots + (c.tools[t].dead || c.tools[t].errs ? ' (' + c.tools[t].dead + ' died, ' + c.tools[t].errs + ' err)' : '')).join(' · ')) })
+  process.exit(0)
+}
 function portDirs () {
   const root = path.join(os.homedir(), 'totoII'), out = []
   const add = d => { try { if (fs.statSync(d).isDirectory()) out.push(d) } catch (_) {} }

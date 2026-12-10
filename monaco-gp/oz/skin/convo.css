@@ -241,7 +241,7 @@ code.msg-tt { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 
 
-.oz-newest { position: absolute; right: 22px; bottom: 64px; z-index: 5; min-height: 44px; padding: 0 14px; border-radius: 22px;
+.oz-newest { position: absolute; right: 22px; bottom: 64px; z-index: 5; min-height: var(--hit); padding: 0 14px; border-radius: 22px;
   border: 1px solid rgba(0,0,0,.35); background: #fff; color: #111; font: 600 15px/1 system-ui, sans-serif;   
   cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
 .oz-newest[hidden] { display: none; }

@@ -1227,7 +1227,7 @@ async function quePhase(agentId, cards, messages, ui, signal, count, snapshot) {
       const tab = parts.indexOf(pt) > -1 ? pt : 'prep'
       payloads.__show__ = tab
       steps.unshift({ card: 'clipboard', tool: 'chart_show', ref: '__show__' })
-      ui.note('\u26bd forced head: chart_show \u2014 opening the chart on "' + tab + '" so he can watch', 'call')
+      ui.note('\u26bd forced head: chart_show \u2014 opening the chart on "' + tab + '" so they can watch', 'call')
     }
   } catch (_) {}
   
@@ -1675,8 +1675,8 @@ async function gateRun(agentId, tool, call, run, ui) {
     if (sc && sc.grain !== 'sandbox' && klass === 'read' && typeof f === 'string' && f && (window.SANDBOX || {})[f] && !sc.has(f)) {
       const said = String((window.__OZ_ASK || {})[agentId] || '').toLowerCase(), base = f.split('/').pop().toLowerCase(), stem = base.replace(/\.[^.]+$/, '')
       if (!(said && (said.includes(base) || (stem.length > 2 && new RegExp('\\b' + stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(said))))) {
-        if (ui && ui.note) ui.note(`\u{1f6a7} ${tool} \u2014 ${f} is outside the scope he set (${sc.label})`, 'call')
-        return `scope: ${f} is outside the scope he set (${sc.label}). Do not read it another way. Tell him in one line which file you need and why, and ask him to widen the scope in the box's context \u25be (this file \u00b7 all open tabs \u00b7 this project \u00b7 the whole app), or to open it in a tab.`
+        if (ui && ui.note) ui.note(`\u{1f6a7} ${tool} \u2014 ${f} is outside the scope they set (${sc.label})`, 'call')
+        return `scope: ${f} is outside the scope they set (${sc.label}). Do not read it another way. Tell them in one line which file you need and why, and ask them to widen the scope in the box's context \u25be (this file \u00b7 all open tabs \u00b7 this project \u00b7 the whole app), or to open it in a tab.`
       }
     }
   } catch (_) {}
@@ -2068,7 +2068,7 @@ CHECK it against what the user actually asked. begin your reply with DONE or RET
   step (they asked for a sheet and only the transcript was fetched), answer RETRY and name that step; if the
   ask is already met, DONE.
 only RETRY for something real (broken, missing, wrong) — not for polish. A result that does the job in a different shape than you
-pictured is DONE: acceptable is done (27 Sep 2026, his words — "its output was acceptable, but wasn't exactly what the goalie thinks
+pictured is DONE: acceptable is done (27 Sep 2026, their words — "its output was acceptable, but wasn't exactly what the goalie thinks
 I asked for").`,
     messages,
     onChunk(c) { full += c; bubble.push(c) }, signal,

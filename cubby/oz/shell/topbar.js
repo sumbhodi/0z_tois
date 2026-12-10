@@ -138,13 +138,16 @@ let CARDS = [
   
   
   
-  { id: 'chromebox', img: 'cards/chromebox/chromebox.svg', label: 'chromebox — see a build as Chrome shows it' },   
+  
+  
+  { id: 'chromebox', img: 'cards/chromebox/curtain.png', label: 'chromebox — see a build as Chrome shows it' },   
   { id: 'easel',    img: 'cards/easel/easel.svg', label: 'easel — pictures, and soon pages' },   
   { id: 'plan',     img: 'cards/plan/plan.svg', label: 'plan — a plan or a guide, beside the code' },   
   { id: 'brief',    img: 'cards/brief/brief.svg', label: 'brief — today, what is due, what is new' },   
   { id: 'bear',     img: 'cards/bear/bear.png', label: 'the bear — your class notes, the walk and find' },   
   { id: 'mywork',   emoji: '🎒', label: 'my work — what you turned in, linked where it lives' },   
   { id: 'canvas',   img: 'cards/canvas/canvas-sail-cut.png', label: 'Canvas — Canvas in this card, signed in apart from Chrome' },   
+  { id: 'box',      img: 'cards/monaco/assets/box-wave.svg', label: 'Box Bot — Squiggy\'s box, on or off' },   
   { id: 'builder',  img: 'cards/builder/builder.svg', label: 'builder — design a page or a window on the grid, with a live mock' },   
   { id: 'aioli',    img: 'cards/aiol/aiol.jpg', label: 'AIOLI — the room where the bots argue' },
   
@@ -357,7 +360,7 @@ window.houseBotFor = houseBotFor
 
 
 let DANGEROUS = [
-  { id: 'cli', img: 'cards/cli/cli.png', label: 'cli', danger: 'clioz is a REAL sandboxed shell.\n\nIt runs commands on your machine — caged to ~/totoII/sandbox (reads run, writes ask first, dangerous stuff is walled). Not a toy.\n\nDo you know what this does?' },
+  { id: 'cli', img: 'cards/cli/cli.png', label: 'cli', danger: 'clioz is a REAL sandboxed shell.\n\nIt runs commands on your machine — caged to ~/Documents/0z/cubby/sandbox (reads run, writes ask first, dangerous stuff is walled). Not a toy.\n\nDo you know what this does?' },
 ]
 
 
@@ -401,7 +404,11 @@ function redrawDrawer() {
 
 
 function makeOpenTiles() {
-  const P = window.OZ_PROFILE || {}, fixed = new Set(P.bar || [])
+  
+  
+  
+  const DOOR_CARD = { box: 'mc-squiggy', builder: 'mc-grid' }
+  const P = window.OZ_PROFILE || {}, fixed = new Set((P.bar || []).concat((P.bar || []).map(id => DOOR_CARD[id]).filter(Boolean)))
   const box = document.createElement('span'); box.className = 'tb-open'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'open on the desk')
   const faceOf = el => {
     const h = el.querySelector(':scope > .card-head, :scope > .ab-head, .card-head'), img = h && h.querySelector('img'), ic = h && h.querySelector('.card-icon')

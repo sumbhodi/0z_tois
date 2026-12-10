@@ -1,12 +1,24 @@
 
 
 
+
 .p-chromebox { background: #0d0d12; border-color: #5b8def; }
-.p-chromebox .card-head { background: #1b2230; border-bottom: 1px solid #5b8def; padding: 0 var(--head-pad); gap: var(--head-gap); }
-.p-chromebox .card-head .card-title { color: #fff; }
+
+
+
+
+
+.p-chromebox .card-head {
+  background: url('assets/curtain-topbar.png') center / cover no-repeat;
+  border-bottom: 1px solid #5b8def;
+  padding: 0 var(--head-pad); gap: var(--head-gap);
+}
+.p-chromebox .card-head .card-title { color: #ffffff; letter-spacing: 2px; text-shadow: 0 1px 3px rgba(0,0,0,0.85); }
+.p-chromebox .card-head .card-icon { filter: drop-shadow(0 1px 2px rgba(0,0,0,0.55)); }
+.p-chromebox .card-head::after { color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.85); }   
 .p-chromebox .cb-top { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .p-chromebox .cb-btn {
-  flex-shrink: 0; width: 44px; height: 44px; padding: 0; cursor: pointer; font-size: 22px; line-height: 1;
+  flex-shrink: 0; width: var(--hit); height: var(--hit); padding: 0; cursor: pointer; font-size: 22px; line-height: 1;
   background: rgba(0,0,0,0.55); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 6px;
 }
 .p-chromebox .cb-btn:hover, .p-chromebox .cb-btn:focus-visible { border-color: #fff; outline: none; box-shadow: 0 0 0 2px #e8b84b; }
@@ -14,7 +26,7 @@
 .p-chromebox .cb-btn[data-cb="bugs"].has { opacity: 1; border-color: #ff3b30; }
 .p-chromebox .cb-btn[data-cb="bugs"].has::after { content: attr(data-n); position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #ff3b30; color: #fff; font: 700 12px/18px system-ui; }
 .p-chromebox .cb-choose {
-  flex: 1 1 auto; min-width: 120px; max-width: 360px; height: 44px; padding: 0 10px; cursor: pointer;
+  flex: 1 1 auto; min-width: 120px; max-width: 360px; height: var(--hit); padding: 0 10px; cursor: pointer;
   background: #000; color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 6px; font: inherit; font-size: var(--fs-ui);
 }
 .p-chromebox .cb-choose:focus-visible { outline: none; box-shadow: 0 0 0 2px #e8b84b; }
@@ -24,14 +36,14 @@
   background: transparent url('../../shell/bar/btn-green-off.png') center / contain no-repeat;
 }
 
-.p-chromebox .cb-go { min-width: 44px; min-height: 44px; }
+.p-chromebox .cb-go { min-width: var(--hit); min-height: var(--hit); }
 .p-chromebox .cb-go.on { background-image: url('../../shell/bar/btn-green-on.png'); }
 .p-chromebox .cb-go.running { filter: drop-shadow(0 0 6px #3fd46b); }
 .p-chromebox .cb-go:active { transform: translateY(1px); }
 .p-chromebox.collapsed .cb-go { margin-left: auto; }
 .p-chromebox .cb-gear-wrap { position: relative; flex-shrink: 0; }
 .p-chromebox .cb-gear {
-  width: 44px; height: 44px; padding: 6px; cursor: pointer; line-height: 1;
+  width: var(--hit); height: var(--hit); padding: 6px; cursor: pointer; line-height: 1;
   background: rgba(0,0,0,0.55); border: 1px solid rgba(0,0,0,0.45); border-radius: 4px; display: inline-flex; align-items: center; justify-content: center;
 }
 .p-chromebox .cb-gear .oz-gear-ico { width: 22px; height: 22px; }
@@ -42,7 +54,7 @@
 .p-chromebox .cb-gear-menu.open { display: flex; }
 .p-chromebox .cb-sec { color: var(--wv-menu-text, #ddd); opacity: .6; font-size: var(--fs-ui); text-transform: uppercase; letter-spacing: 1px; margin: 2px 2px 0; }
 .p-chromebox .cb-row { display: flex; gap: 4px; }
-.p-chromebox .cb-row button { flex: 1; min-height: 44px; font-size: 20px; line-height: 1; cursor: pointer; border-radius: 5px; background: none; border: 1px solid var(--wv-menu-line, #333); color: var(--wv-menu-text, #ddd); }
+.p-chromebox .cb-row button { flex: 1; min-height: var(--hit); font-size: 20px; line-height: 1; cursor: pointer; border-radius: 5px; background: none; border: 1px solid var(--wv-menu-line, #333); color: var(--wv-menu-text, #ddd); }
 .p-chromebox .cb-row button:hover { background: var(--cj-off, #222); }
 .p-chromebox .cb-row button.on { background: var(--cj-off, #222); border-color: #fff; box-shadow: 0 0 0 1px #fff inset; }
 .p-chromebox .cb-err-list { max-height: 180px; overflow-y: auto; font-size: var(--fs-ui); }
@@ -62,16 +74,16 @@
 .p-chromebox .cb-tail { margin-top: 4px; font-family: ui-monospace, monospace; opacity: .75; font-size: 12px; }
 .p-chromebox .cb-jar { margin-top: 8px; padding: 10px 12px; border-radius: 6px; background: #2a1a1a; border: 1px dashed #b85b5b; }
 .p-chromebox .cb-url-l { display: flex; align-items: center; gap: 8px; }
-.p-chromebox .cb-url { flex: 1; min-height: 40px; padding: 0 10px; font: inherit; color: #fff; background: #000; border: 2px solid #5b8def; border-radius: 6px; }
+.p-chromebox .cb-url { flex: 1; min-height: var(--hit); padding: 0 10px; font: inherit; color: #fff; background: #000; border: 2px solid #5b8def; border-radius: 6px; }
 .p-chromebox .cb-pane { position: relative; flex: 1; min-height: 240px; background: #0d0d12; }
 .p-chromebox .cb-under { position: absolute; inset: 0; display: grid; place-items: center; color: #555; font-size: var(--fs-ui); pointer-events: none; }
 
 
 .p-chromebox .cb-browse { display: flex; flex-direction: column; gap: 6px; }
 .p-chromebox .cb-crumb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.p-chromebox .cb-bb { min-width: 44px; min-height: 44px; font-size: 20px; cursor: pointer; color: #fff; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; }
+.p-chromebox .cb-bb { min-width: var(--hit); min-height: var(--hit); font-size: 20px; cursor: pointer; color: #fff; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; }
 .p-chromebox .cb-ents { display: flex; flex-wrap: wrap; gap: 6px; max-height: 34vh; overflow-y: auto; }
-.p-chromebox .cb-ent { min-height: 44px; padding: 0 12px; cursor: pointer; font: inherit; font-size: var(--fs-ui); color: #fff; background: #10151f; border: 1px solid #2c3954; border-radius: 6px; text-align: left; }
+.p-chromebox .cb-ent { min-height: var(--hit); padding: 0 12px; cursor: pointer; font: inherit; font-size: var(--fs-ui); color: #fff; background: #10151f; border: 1px solid #2c3954; border-radius: 6px; text-align: left; }
 .p-chromebox .cb-ent.dir { background: #18223a; }
 .p-chromebox .cb-bb:hover, .p-chromebox .cb-bb:focus-visible, .p-chromebox .cb-ent:hover, .p-chromebox .cb-ent:focus-visible { border-color: #fff; outline: none; box-shadow: 0 0 0 2px #e8b84b; }
 .p-chromebox .cb-tag.k-folder { background: #3d4452; }

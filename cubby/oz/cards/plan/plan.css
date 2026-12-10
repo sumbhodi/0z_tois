@@ -1,9 +1,10 @@
 
+
 .plan-host { display: flex; flex-direction: column; height: 100%; min-height: 0; background: #fffdf8; color: #1b1b1f; }
 .plan-row { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-bottom: 1px solid #e3ded2; }
 .plan-row label { font: 600 15px Georgia, serif; }
 .plan-file { flex: 1; min-width: 0; font: 15px Menlo, monospace; padding: 6px 8px; border: 1px solid #c9c4b8; border-radius: 6px; background: #fff; color: #1b1b1f; }
-.plan-again { font-size: 18px; min-width: 40px; min-height: 36px; border-radius: 6px; border: 1px solid #c9c4b8; background: #fff; cursor: pointer; }
+.plan-again { font-size: 18px; min-width: var(--hit); min-height: 36px; border-radius: 6px; border: 1px solid #c9c4b8; background: #fff; cursor: pointer; }
 .plan-file:focus-visible, .plan-again:focus-visible { outline: 3px solid #3b6fb6; outline-offset: 1px; }
 .plan-say { margin: 0; padding: 4px 12px; font: 14px Georgia, serif; color: #5a5a66; min-height: 1.4em; }
 .plan-say.on { color: #9a3b12; font-weight: bold; background: #fff1e2; }
@@ -25,7 +26,7 @@
 
 .plan-all { font: bold 15px Georgia, serif; min-height: 36px; padding: 0 12px; border-radius: 6px; border: 0; background: #1f6f4a; color: #fff; cursor: pointer; white-space: nowrap; }
 .plan-all:disabled { background: #b9c4bd; cursor: default; }
-.plan-build { font: bold 14px Georgia, serif; margin-left: 12px; padding: 4px 10px; min-height: 30px; border-radius: 6px; border: 1px solid #3b6fb6; background: #cfe2f5; color: #10243a; cursor: pointer; vertical-align: middle; }
+.plan-build { font: bold 14px Georgia, serif; margin-left: 12px; padding: 4px 10px; min-height: var(--hit); border-radius: 6px; border: 1px solid #3b6fb6; background: #cfe2f5; color: #10243a; cursor: pointer; vertical-align: middle; }
 .plan-build:hover, .plan-all:hover { filter: brightness(1.06); }
 .plan-build:focus-visible, .plan-all:focus-visible, .plan-skip:focus-visible, .plan-stop:focus-visible { outline: 3px solid #3b6fb6; outline-offset: 1px; }
 .plan-walk { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 12px; background: #e3f1e8; border-bottom: 1px solid #b7d8c3; font: 15px Georgia, serif; }
@@ -43,3 +44,10 @@
 
 .plan-pic { margin: 12px 0; }
 .plan-pic img { max-width: 100%; height: auto; border: 1px solid #e3ded2; border-radius: 10px; background: #f4f1ea; }
+
+
+.plan-done { font: bold 14px Georgia, serif; margin-left: 8px; padding: 4px 10px; min-height: var(--hit); min-width: 36px; border-radius: 6px; border: 1px solid #8a8a8a; background: #f3f3f3; color: #333; cursor: pointer; vertical-align: middle; }
+.plan-done.on { border-color: #1f6f4a; background: #cdeedb; color: #134a30; }
+.plan-done:focus-visible { outline: 3px solid #1f6f4a; outline-offset: 1px; }
+.plan-step-done { opacity: .6; text-decoration: line-through; text-decoration-thickness: 2px; }
+.plan-step-done .plan-build, .plan-step-done .plan-done { text-decoration: none; }

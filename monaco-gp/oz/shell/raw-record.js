@@ -80,6 +80,9 @@
     return model(bot)
   }
   function turnLine (bot, m, i, extra, since) {
+    
+    
+    if (m && m.role === 'user' && typeof m.content === 'string' && window.OZ_JOBS && window.OZ_JOBS.decide) { try { window.OZ_JOBS.decide(bot, m.content) } catch (_) {} }
     var o = { kind: 'turn', i: i, role: m.role, msg: m, model: m.role === 'assistant' ? modelSince(bot, since || 0) : '' }
     return line(bot, Object.assign(o, extra || {}))
   }

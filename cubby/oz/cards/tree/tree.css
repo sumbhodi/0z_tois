@@ -1,6 +1,7 @@
 
 
 
+
 .card.p-tree {
   --surface: #0f1420; --surface-2: #182033; --text: #f4f1ea; --text-dim: #a9b0c2; --line: #34405c; --lav: #7fd1ff; --sun: #ff9a3c; --you: #8be08b;
   --font: -apple-system, system-ui, 'Segoe UI', sans-serif;
@@ -21,7 +22,7 @@
 .tr-tip.wants .tr-face { border-color: var(--sun); box-shadow: 0 0 34px var(--sun); animation: tr-sun 2.4s ease-in-out infinite; }
 @keyframes tr-sun { 50% { box-shadow: 0 0 12px var(--sun); } }
 .tr-name { font-weight: 700; font-size: 18px; }
-.tr-card { font: inherit; font-size: 15px; font-weight: 600; padding: 6px 14px; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+.tr-card { font: inherit; font-size: 15px; font-weight: 600; padding: 6px 14px; min-height: var(--hit); border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
 .tr-leaves { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 200px; }
 .tr-leaf { width: 92px; height: 74px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; padding: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; overflow: hidden; }
 .tr-leaf img { width: 100%; height: 46px; object-fit: cover; border-radius: 6px; }

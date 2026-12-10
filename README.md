@@ -5,8 +5,8 @@ The front door is [ozhunga.com](https://ozhunga.com): keep pressing *Free Will*.
 
 | | what it is | download |
 |---|---|---|
-| 🏎️ **Monaco GP** | the code editor that refuses to do your homework; Squiggy points at your semicolons | [Releases](https://github.com/sumbhodi/0z_tois/releases/tag/v0.3.0-beta) |
-| 🐻‍❄️ **Cubby** | the bear turns a class into cards; Sakha gives one hint, then makes you try first | [Releases](https://github.com/sumbhodi/0z_tois/releases/tag/v0.3.0-beta) |
+| 🏎️ **Monaco GP** | the code editor that refuses to do your homework; Squiggy points at your semicolons | [Releases](https://github.com/sumbhodi/0z_tois/releases/tag/v1.14-beta) |
+| 🐻‍❄️ **Cubby** | the bear turns a class into cards; Sakha gives one hint, then makes you try first | [Releases](https://github.com/sumbhodi/0z_tois/releases/tag/v1.14-beta) |
 | 🦁 **Leonardo** | the studio this film was made in; cloud only, on your own keys | [Releases](https://github.com/sumbhodi/0z_tois/releases/tag/v0.3.0-beta) |
 
 **Mac only, Apple silicon. Unsigned betas:** the first open, press **Done**, then **System Settings › Privacy & Security › Open Anyway**.

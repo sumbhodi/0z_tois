@@ -84,8 +84,9 @@
 
 
 
-.ctx-mini .ctx-hallu { min-width: 44px; height: 44px; margin-right: 0; }
-.ctx-mini .ab-esp { flex: 0 0 auto; min-width: 44px; height: 44px; justify-content: center; }
+
+.ctx-mini .ctx-hallu { min-width: var(--hit); height: var(--hit); margin-right: 0; }
+.ctx-mini .ab-esp { flex: 0 0 auto; min-width: var(--hit); height: var(--hit); justify-content: center; }
 .ctx-mini .ab-esp .ab-esp-png, .ctx-mini .ab-esp .ab-esp-svg, .ctx-mini .ab-esp .ab-esp-svg svg { width: 22px; height: 22px; }
 
 

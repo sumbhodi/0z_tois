@@ -626,7 +626,19 @@ window.OZ_DOCK = {
     
     
     const isCard = o => o && o.classList && o.classList.contains('card')
-    if (isCard(el) && !isThin(el)) { const cards = squatters.filter(isCard); squatters = squatters.filter(o => !isCard(o)).concat(cards.slice(0, Math.max(0, cards.length - 1))) }
+    
+    
+    
+    
+    
+    
+    
+    if (!isThin(el) && (isCard(el) || isBot(el))) {
+      const side = edge === 'left' || edge === 'right'
+      const others = squatters.filter(o => isCard(o) || isBot(o))
+      const keep = others.slice(-1).filter(o => !(side && isBot(o) && isBot(el)))
+      squatters = squatters.filter(o => keep.indexOf(o) < 0)
+    }
     
     
     
@@ -652,6 +664,12 @@ window.OZ_DOCK = {
       const panels = Array.from(zone.children).filter(isPanel)
       if (panels.length > 7) { const old = panels.find(o => o !== el && o.classList.contains('collapsed') && o.dataset.pinned !== '1'); if (old) window.OZ_DOCK.toDesk(old, true); else console.warn('[dock] the ' + edge + ' wing holds ' + panels.length + ' panels, every one open or pinned') }
     }
+    
+    
+    
+    if (el.classList.contains('agent-bar')) { const comp = ((window.AGENT_DATA && window.AGENT_DATA[el.dataset.agent]) || {}).companion
+      const ce = comp && document.querySelector('.card[data-card="' + comp + '"]')
+      if (ce && ce.isConnected && ce.parentElement !== zone) window.OZ_DOCK.toWing(ce, edge, true) }
     try { syncSolo() } catch (_) {}                                            
     if (el.classList.contains('agent-bar')) { try { saveGeo(el) } catch (_) {} }
     
@@ -663,6 +681,14 @@ window.OZ_DOCK = {
     if (el && OZ_HOSTED.has(el)) { OZ_HOSTED.delete(el); delete el.dataset.hosted }   
     if (!el) return
     el.dataset.edge = 'center'; el.style.removeProperty('--ab-size')
+    
+    
+    
+    el.style.maxWidth = ''; el.style.maxHeight = ''
+    
+    
+    if (el.dataset.splitFlex) { el.style.flex = ''; delete el.dataset.splitFlex }
+    delete el.dataset.boxZoom; delete el.dataset.boxDrag
     if (el.classList.contains('agent-bar')) el.classList.remove('collapsed')   
     const cs = document.getElementById('card-stack')
     
@@ -757,9 +783,13 @@ try { const mq = window.matchMedia && window.matchMedia(window.OZ_PHONE_MQ || '(
 function syncSolo() {
   
   try { document.documentElement.toggleAttribute('data-stack-wings', !!(window.OZ_PROFILE && window.OZ_PROFILE.stackWings)) } catch (_) {}
+  
+  
   desk.querySelectorAll('.zone').forEach(z => {
-    const solo = z.children.length === 1 ? '1' : '0'
-    Array.from(z.children).forEach(b => { b.dataset.solo = solo; b.dataset.orient = orientOf(b) })
+    const panels = Array.from(z.children).filter(isWingPanel)
+    const solo = panels.length === 1 ? '1' : '0'
+    panels.forEach(b => { b.dataset.solo = solo; b.dataset.orient = orientOf(b) })
+    syncShare(z, panels)
   })
   
   
@@ -774,9 +804,233 @@ window.syncSolo = syncSolo
 
 
 
+
+
+
+
+function isWingPanel(o) { return !!(o && o.classList && (o.classList.contains('card') || o.classList.contains('agent-bar'))) }
+const WING_SPLIT = 'oz_wing_split'
+function wingSplitOf(edge) { try { const v = (JSON.parse(localStorage.getItem(WING_SPLIT) || '{}'))[edge]; return v > 0.1 && v < 0.9 ? v : 0.5 } catch (_) { return 0.5 } }
+function wingSplitSave(edge, v) { try { const all = JSON.parse(localStorage.getItem(WING_SPLIT) || '{}'); all[edge] = Math.round(v * 1000) / 1000; localStorage.setItem(WING_SPLIT, JSON.stringify(all)) } catch (_) {} }
+function syncShare(z, panels) {
+  const edge = z.dataset.edge || '', side = edge === 'left' || edge === 'right'
+  const open = panels.filter(p => !p.classList.contains('collapsed') && p.dataset.thin !== '1')
+  const state = panels.length < 2 ? '' : open.length === 0 ? 'folded' : open.length === panels.length && open.length === 2 ? 'open' : 'mixed'
+  if (state) z.dataset.share = state; else delete z.dataset.share
+  
+  
+  
+  if (state === 'folded') panels.forEach(p => { p.dataset.solo = '1'; p.dataset.orient = orientOf(p) })   
+  let split = z.querySelector(':scope > .zone-split')
+  panels.forEach(p => { if (p.dataset.splitFlex) { p.style.flex = ''; delete p.dataset.splitFlex } })
+  
+  
+  panels.forEach(p => { if (p.dataset.shareSize) { p.style.setProperty('--ab-size', p.dataset.shareSize); delete p.dataset.shareSize } })
+  if (side && state !== 'folded' && open.length > 1) {
+    const w = Math.max(...open.map(p => parseFloat(getComputedStyle(p).getPropertyValue('--ab-size')) || 0))
+    if (w > 0) open.forEach(p => { const own = p.style.getPropertyValue('--ab-size'); if (parseFloat(own) !== w) { p.dataset.shareSize = own || ''; p.style.setProperty('--ab-size', w + 'px') } })
+  }
+  
+  
+  
+  
+  if (side && open.length && state !== 'folded') {
+    if (split && !split.dataset.for) { split.remove(); split = null }
+    boxHeights(z, open)
+    return
+  }
+  if (side) z.querySelectorAll(':scope > .zone-split[data-for]').forEach(x => x.remove())
+  
+  
+  if (state !== 'open') { z.querySelectorAll(':scope > .zone-split').forEach(x => x.remove()); return }
+  
+  
+  
+  
+  
+  
+  
+  const [a, b] = open
+  if (!split) { split = document.createElement('div'); split.className = 'zone-split'; split.tabIndex = 0; split.setAttribute('role', 'separator'); wireSplit(split) }
+  split.setAttribute('aria-orientation', side ? 'horizontal' : 'vertical')
+  split.setAttribute('aria-label', 'share of this wing: ' + nameOfPanel(a) + ' and ' + nameOfPanel(b) + ' (drag, or arrow keys)')
+  if (split.previousElementSibling !== a) a.after(split)
+  const v = wingSplitOf(edge)
+  a.style.flex = '0 0 calc(' + (v * 100).toFixed(1) + '% - 15px)'; a.dataset.splitFlex = '1'   
+  b.style.flex = '1 1 0'; b.dataset.splitFlex = '1'
+  split.setAttribute('aria-valuenow', String(Math.round(v * 100)))
+}
+
+const WING_H = 'oz_wing_h'
+function wingIdOf(p) { return p.dataset.card ? 'card:' + p.dataset.card : 'bot:' + (p.dataset.agent || '') }
+function wingHOf(id) { try { const v = (JSON.parse(localStorage.getItem(WING_H) || '{}'))[id]; return v >= 120 ? v : 0 } catch (_) { return 0 } }
+function wingHSave(id, px) { try { const all = JSON.parse(localStorage.getItem(WING_H) || '{}'); all[id] = Math.round(px); localStorage.setItem(WING_H, JSON.stringify(all)) } catch (_) {} }
+function boxHeights(z, open) {
+  z.querySelectorAll(':scope > .zone-split[data-for]').forEach(x => { if (!open.some(p => wingIdOf(p) === x.dataset.for)) x.remove() })
+  const full = Math.max(160, z.clientHeight - 30)                       
+  open.forEach(p => {
+    const id = wingIdOf(p)
+    let sl = z.querySelector(':scope > .zone-split[data-for="' + CSS.escape(id) + '"]')
+    if (!sl) { sl = document.createElement('div'); sl.className = 'zone-split'; sl.dataset.for = id; sl.tabIndex = 0; sl.setAttribute('role', 'separator'); sl.setAttribute('aria-orientation', 'horizontal'); wireBoxSplit(sl, p); zoomBtn(sl, p) }
+    sl.setAttribute('aria-label', 'the height of ' + nameOfPanel(p) + ' (drag, up and down arrows, or double-click to fit the wing)')
+    sl.title = '⇕ drag · hold at the bottom edge to keep growing · double-click: fit the wing'
+    if (sl.previousElementSibling !== p) p.after(sl)
+    
+    if (!p.dataset.boxDrag) { p.style.flex = '0 0 ' + (p.dataset.boxZoom ? full : (wingHOf(id) || full)) + 'px'; p.dataset.splitFlex = '1' }
+  })
+}
+
+
+
+function boxRefit() {
+  ['left', 'right'].forEach(e => {
+    const z = zoneEl(e); if (!z) return
+    const full = Math.max(160, z.clientHeight - 30)
+    z.querySelectorAll(':scope > .zone-split[data-for]').forEach(sl => {
+      const p = sl.previousElementSibling
+      if (!p || p.dataset.boxDrag || !p.dataset.splitFlex) return
+      if (!p.dataset.boxZoom && wingHOf(wingIdOf(p))) return
+      const v = '0 0 ' + full + 'px'
+      if (p.style.flex !== v) p.style.flex = v
+    })
+  })
+}
+
+
+
+function zoomBtn(sl, p) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'box-zoom'
+  const paint = () => { const on = !!p.dataset.boxZoom; b.textContent = on ? '⤡' : '⤢'; b.setAttribute('aria-pressed', on ? 'true' : 'false')
+    b.setAttribute('aria-label', on ? 'back to your size' : 'fill the wing for a moment'); b.title = on ? '⤡ back to your size' : '⤢ fill the wing (press again to go back)' }
+  b.addEventListener('pointerdown', e => e.stopPropagation())          
+  b.addEventListener('mousedown', e => e.stopPropagation())
+  b.addEventListener('dblclick', e => e.stopPropagation())
+  b.addEventListener('click', e => {
+    e.stopPropagation()
+    const z = sl.parentElement; if (!z) return
+    if (p.dataset.boxZoom) delete p.dataset.boxZoom; else p.dataset.boxZoom = '1'
+    const full = Math.max(160, z.clientHeight - 30)
+    p.style.flex = '0 0 ' + (p.dataset.boxZoom ? full : (wingHOf(wingIdOf(p)) || full)) + 'px'; p.dataset.splitFlex = '1'
+    paint(); p.scrollIntoView({ block: 'start' }); try { window.dispatchEvent(new Event('resize')) } catch (_) {}
+  })
+  sl._zoomPaint = paint   
+  paint(); sl.appendChild(b)
+}
+
+
+
+
+
+
+
+
+
+
+
+function wireBoxSplit(sl, p) {
+  const MIN = 120, EDGE = 48
+  const setH = px => { px = Math.max(MIN, Math.round(px)); p.style.flex = '0 0 ' + px + 'px'; p.dataset.splitFlex = '1'; return px }
+  const done = () => { wingHSave(wingIdOf(p), p.offsetHeight); try { window.dispatchEvent(new Event('resize')) } catch (_) {} }
+  
+  const unzoom = () => { if (p.dataset.boxZoom) { delete p.dataset.boxZoom; if (sl._zoomPaint) sl._zoomPaint() } }
+  let drag = null
+  const end = () => {
+    if (!drag) return
+    const d = drag; drag = null
+    clearInterval(d.timer)
+    window.removeEventListener('pointermove', d.move, true); window.removeEventListener('pointerup', end, true)
+    window.removeEventListener('pointercancel', end, true); window.removeEventListener('blur', end)
+    sl.removeEventListener('lostpointercapture', end)
+    delete p.dataset.boxDrag; document.body.classList.remove('resizing')
+    d.z.style.paddingBottom = d.pad0 ? d.pad0 + 'px' : ''
+    
+    
+    if (d.moved) done()
+  }
+  
+  sl.addEventListener('mousedown', e => e.preventDefault())
+  sl.addEventListener('pointerdown', e => {
+    const z = sl.parentElement; if (!z || e.button !== 0) return
+    e.preventDefault(); end()
+    const h0 = p.offsetHeight, scale = (p.getBoundingClientRect().height / h0) || 1, y0 = e.clientY
+    const d = drag = { z, y: y0, extra: 0, pad0: parseFloat(z.style.paddingBottom) || 0 }
+    const place = () => { const h = setH(h0 + (d.y - y0) / scale + d.extra); z.style.paddingBottom = (d.pad0 + Math.max(0, h0 + d.extra - h)) + 'px' }
+    
+    d.move = ev => {
+      if (!(ev.buttons & 1)) return end()
+      if (!d.moved && ev.clientY !== y0) { d.moved = true; unzoom() }
+      d.y = ev.clientY; place()
+    }
+    d.timer = setInterval(() => {
+      const zr = z.getBoundingClientRect()
+      if (d.y > zr.bottom - EDGE && d.y > y0 + 4) { d.extra += (Math.ceil((d.y - (zr.bottom - EDGE)) / 6) + 1) / scale; place(); z.scrollTop = z.scrollHeight }
+    }, 16)
+    p.dataset.boxDrag = '1'; document.body.classList.add('resizing')
+    
+    try { sl.setPointerCapture(e.pointerId) } catch (_) {}
+    window.addEventListener('pointermove', d.move, true); window.addEventListener('pointerup', end, true)
+    window.addEventListener('pointercancel', end, true); window.addEventListener('blur', end)
+    sl.addEventListener('lostpointercapture', end)
+  })
+  sl.addEventListener('dblclick', e => { const z = sl.parentElement; if (!z) return; e.preventDefault(); unzoom(); setH(z.clientHeight - 30); done(); p.scrollIntoView({ block: 'start' }) })
+  sl.addEventListener('keydown', e => {
+    const step = { ArrowUp: -40, ArrowDown: 40 }[e.key]; if (!step) return
+    e.preventDefault(); unzoom(); setH(p.offsetHeight + (e.shiftKey ? step * 3 : step)); done()
+    sl.scrollIntoView({ block: 'nearest' })
+  })
+}
+function nameOfPanel(p) { return (p.getAttribute('aria-label') || ((p.querySelector('.card-title, .ab-name') || {}).textContent || '') || p.dataset.card || p.dataset.agent || 'a panel').trim() }
+function wireSplit(split) {
+  const set = v => { const z = split.parentElement; if (!z) return; v = Math.min(0.88, Math.max(0.12, v)); wingSplitSave(z.dataset.edge || '', v); syncSolo(); try { window.dispatchEvent(new Event('resize')) } catch (_) {} }
+  split.addEventListener('pointerdown', e => {
+    const z = split.parentElement; if (!z) return; e.preventDefault(); split.setPointerCapture(e.pointerId)
+    const side = z.dataset.edge === 'left' || z.dataset.edge === 'right'
+    const move = ev => { const r = z.getBoundingClientRect(); set(side ? (ev.clientY - r.top) / r.height : (ev.clientX - r.left) / r.width) }
+    const up = () => { split.removeEventListener('pointermove', move); split.removeEventListener('pointerup', up) }
+    split.addEventListener('pointermove', move); split.addEventListener('pointerup', up)
+  })
+  split.addEventListener('keydown', e => {
+    const z = split.parentElement; if (!z) return
+    const step = { ArrowUp: -0.05, ArrowLeft: -0.05, ArrowDown: 0.05, ArrowRight: 0.05 }[e.key]; if (!step) return
+    e.preventDefault(); set(wingSplitOf(z.dataset.edge || '') + step)
+  })
+}
+
+
+
+
+
+
+
+
+function waitNumbers(bar) {
+  const q = (bar._turnQ || []).filter(e => e.el)
+  q.forEach((e, i) => { const t = e.el.querySelector('.msg-wait-tag'); if (t) t.textContent = '⏳ next' + (q.length > 1 ? ' · ' + (i + 1) + ' of ' + q.length : '') })
+}
+function waitBubble(bar, e) {
+  const screen = bar.querySelector('.convo-screen'), stream = bar.querySelector('.msg-stream'); if (!screen || !stream) return
+  const el = document.createElement('div'); el.className = 'msg msg-u msg-wait'; el.setAttribute('role', 'status')
+  el.innerHTML = '<div class="msg-wait-text"></div><div class="msg-wait-row"><span class="msg-wait-tag"></span><button type="button" class="msg-wait-x" aria-label="take this message back out of the line" title="take it back (it has not been sent to the bot yet)">✕</button></div>'
+  el.querySelector('.msg-wait-text').innerHTML = mdLite(e[1])
+  el.querySelector('.msg-wait-x').addEventListener('click', ev => { ev.stopPropagation(); const q = bar._turnQ || [], i = q.indexOf(e); if (i >= 0) q.splice(i, 1); el.remove(); waitNumbers(bar) })
+  screen.insertBefore(el, stream); e.el = el; waitNumbers(bar)
+  try { (window.ozFollow ? ozFollow(screen) : (screen.scrollTop = screen.scrollHeight)) } catch (_) {}
+}
+function waitReturn(bar) {   
+  const q = (bar._turnQ || []).filter(e => e.el); if (!q.length) return
+  const st = bar.querySelector('.msg-stream')
+  
+  
+  
+  const his = q.filter(e => e[2] && e[2].mine)
+  if (st && his.length) { const back = his.map(e => e[1]).join('\n\n'), cur = (st.innerText || '').trim(); st.innerText = cur ? cur + '\n\n' + back : back }
+  q.forEach(e => e.el.remove())
+}
 window.haltRun = function (bar) {
   bar._halted = true        
   bar._queue = []           
+  
+  waitReturn(bar)
   bar._turnQ = []           
   if (bar._abort) bar._abort.abort()   
 }
@@ -1026,7 +1280,12 @@ window.ozRefreshConvo = function (id) {
     const screen = bar && bar.querySelector('.convo-screen')
     if (!screen) return false
     const stream = screen.querySelector('.msg-stream')            
-    screen.querySelectorAll('.msg:not(.msg-stream), .msg-seam').forEach(n => n.remove())
+    
+    
+    
+    const waiting = [...screen.querySelectorAll('.msg-wait')]
+    screen.querySelectorAll('.msg:not(.msg-stream):not(.msg-wait), .msg-seam').forEach(n => n.remove())
+    setTimeout(() => waiting.forEach(n => { if (n.isConnected && stream && stream.parentNode === screen) screen.insertBefore(n, stream) }), 0)
     const saved = (window.engineHist && window.engineHist.load(id)) || []
     if (saved.length) renderHistory(screen, id, saved)
     if (stream) screen.appendChild(stream)                         
@@ -1317,6 +1576,23 @@ window.makeAgent = function (spec) {
   
   
   screen.appendChild(addBtn)
+  
+  
+  
+  
+  
+  if (((window.AGENT_DATA && window.AGENT_DATA[id]) || {}).pointer === 'editor') {
+    const hl = htmlNode(`<button class="ab-hl" type="button" title="point ${name} at the lines you highlighted in the editor" aria-label="point ${name} at the lines you highlighted in the editor"><img src="cards/monaco/assets/find-highlighter.png" alt=""></button>`)
+    hl.addEventListener('click', e => {
+      e.stopPropagation()
+      const st = screen.querySelector('.msg-stream'), p = window.MC_POINTER && window.MC_POINTER()
+      if (!p || !p.file) { hl.title = 'highlight some lines in the editor first, then tap this'; try { if (window.ozToast) window.ozToast('highlight some lines in the editor first, then tap the highlighter') } catch (_) {} return }
+      const ptr = '← ' + p.file + (p.from === p.to ? ' line ' + p.from : ' lines ' + p.from + '–' + p.to) + ' '
+      st.focus(); const sel = window.getSelection(), r = document.createRange(); r.selectNodeContents(st); r.collapse(false); sel.removeAllRanges(); sel.addRange(r)
+      document.execCommand('insertText', false, (st.textContent && !/\s$/.test(st.textContent) ? ' ' : '') + ptr)
+    })
+    screen.appendChild(hl)
+  }
   bar.appendChild(convoEl)
   
   
@@ -1371,7 +1647,8 @@ function ozSendStream(bar, id) {
   const text = stream.innerText.replace(/ /g, ' ').trim(), pics = window.ozPendTake ? window.ozPendTake(bar) : []
   if (!text && !pics.length) return
   stream.textContent = ''
-  runTurn(bar, id || bar.dataset.agent, [text, ...pics.map(p => p.msg)].filter(Boolean).join('\n\n'), { echo: true })   
+  
+  runTurn(bar, id || bar.dataset.agent, [text, ...pics.map(p => p.msg)].filter(Boolean).join('\n\n'), { echo: true, mine: true })   
 }
 window.ozSendStream = ozSendStream
 
@@ -1393,7 +1670,13 @@ window.ozRunTurn = function (id, text, opts) { const bar = document.querySelecto
 async function runTurn(bar, id, text, opts) {
   if (!text || !window.conduct) return
   opts = opts || {}
-  if (bar._running) { (bar._turnQ = bar._turnQ || []).push([id, text, opts]); return }   
+  
+  
+  
+  
+  
+  
+  if (bar._running) { const q = bar._turnQ = bar._turnQ || [], e = [id, text, opts]; q.push(e); if (opts && opts.echo) waitBubble(bar, e); return }
   bar._running = true
   
   
@@ -1456,7 +1739,12 @@ async function runTurn(bar, id, text, opts) {
     }
   } catch (_) {}
   
-  if (!bar._halted && bar._turnQ && bar._turnQ.length) { const [nid, nt, no] = bar._turnQ.shift(); runTurn(bar, nid, nt, no) }
+  
+  
+  
+  
+  
+  if (bar._turnQ && bar._turnQ.length) { const e = bar._turnQ.shift(), [nid, nt, no] = e; if (e.el) e.el.remove(); waitNumbers(bar); runTurn(bar, nid, nt, no) }
   return res
 }
 window.runTurn = runTurn
@@ -1820,7 +2108,8 @@ function fitWings(keep) {
 let fitQueued = 0
 function fitSoon() { if (fitQueued) return; fitQueued = requestAnimationFrame(() => { fitQueued = 0; try { fitWings() } catch (_) {} }) }
 try {
-  const ro = new ResizeObserver(fitSoon), dk = document.getElementById('desk')
+  
+  const ro = new ResizeObserver(() => { fitSoon(); try { boxRefit() } catch (_) {} }), dk = document.getElementById('desk')
   if (dk) ro.observe(dk)
   ;['left', 'right', 'top', 'bottom'].forEach(e => { const z = zoneEl(e); if (z) ro.observe(z) })
   
@@ -2091,7 +2380,39 @@ window.clearConvo = async function (id) {
   try { localStorage.removeItem((window.OZ_SCHEMA && window.OZ_SCHEMA.boxes && window.OZ_SCHEMA.boxes.key) ? window.OZ_SCHEMA.boxes.key(id) : 'toto_boxes_' + id) } catch (_) {}
   const bar = bars[id]
   if (bar) bar.querySelectorAll('.convo-screen .msg:not(.msg-stream)').forEach(m => m.remove())
+  if (bar) bar._turnQ = []   
   return { ok: true, saved, n }   
+}
+
+
+
+
+
+
+
+
+
+window.restoreConvo = async function (id, from) {
+  id = String(id || '').trim(); from = String(from || '').trim()
+  if (!id) return { ok: false, why: 'say whose chat (agent)' }
+  if (!from) return { ok: false, why: 'say which copy: the stamp a clear printed (e.g. "20261210-010725") or its path under .trash/' }
+  const safe = id.replace(/[^a-z0-9_-]/gi, '_')
+  const name = from.indexOf('/') > -1 ? from.replace(/^\/+/, '') : '.trash/' + from + '/convos/' + safe + '.json'
+  if (!/^\.trash\//.test(name)) return { ok: false, why: 'a restore reads only from .trash/ (got ' + name + ')' }
+  const c = window.__TAURI__ && (window.__TAURI__.core || window.__TAURI__)
+  if (!(c && c.invoke)) return { ok: false, why: 'no file road on this page (the app only)' }
+  let map = null; try { map = await c.invoke('sandbox_load_dir', { name: name.slice(0, name.lastIndexOf('/')) }) } catch (e) { return { ok: false, why: 'could not read ' + name + ': ' + ((e && e.message) || e) } }
+  const raw = map && map[name]
+  if (raw == null) return { ok: false, why: 'no copy at ' + name }
+  let h = null; try { h = typeof raw === 'string' ? JSON.parse(raw) : raw } catch (_) {}
+  if (!Array.isArray(h) || !h.length || !h.every(m => m && (m.role === 'user' || m.role === 'assistant') && 'content' in m)) return { ok: false, why: name + ' is not a chat (an array of { role, content })' }
+  let replaced = ''
+  const now = window.engineHist ? window.engineHist.load(id) : []
+  if (now.length) { const r = await window.clearConvo(id); if (r && r.ok === false) return { ok: false, why: 'the chat open now could not be kept first, so nothing was restored: ' + r.why }; replaced = (r && r.saved) || '' }
+  if (window.engineHist && window.engineHist.seam) window.engineHist.seam(id, 'rollback', { note: 'restored ' + h.length + ' turns from ' + name, n: h.length, from: name }, h)
+  if (window.engineHist && window.engineHist.save) window.engineHist.save(id, h); else localStorage.setItem('toto_hist_' + id, JSON.stringify(h))
+  try { if (window.ozRefreshConvo) window.ozRefreshConvo(id) } catch (_) {}
+  return { ok: true, n: h.length, from: name, replaced }
 }
 
 

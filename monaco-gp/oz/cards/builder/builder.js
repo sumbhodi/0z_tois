@@ -87,4 +87,11 @@
     if (!on) { if (window.MC_TOOL_CARDS && window.MC_TOOL_CARDS.close) window.MC_TOOL_CARDS.close('grid'); return }
     if (await monacoReady()) window.MC_TOOL_CARDS.open('grid')
   }
+  
+  
+  
+  window.CARD_DOORS.box = async on => {
+    if (!on) { if (window.MC_TOOL_CARDS && window.MC_TOOL_CARDS.close) window.MC_TOOL_CARDS.close('squiggy'); return }
+    if (await monacoReady()) window.MC_TOOL_CARDS.open('squiggy')
+  }
 })()

@@ -72,6 +72,7 @@
 
 
 
+
 .sw-ov { position: fixed; inset: 0; z-index: 400; display: none;
   align-items: center; justify-content: center; background: rgba(10, 8, 20, .6); }
 .sw-ov.open { display: flex; }
@@ -87,7 +88,7 @@
   border-radius: 18px; box-shadow: 0 18px 60px rgba(0, 0, 0, .45);
   padding: 14px 20px 18px; outline: none;
 }
-.sw-ov-x { position: absolute; top: 8px; right: 10px; width: 40px; height: 40px; border: none;
+.sw-ov-x { position: absolute; top: 8px; right: 10px; width: var(--hit); height: var(--hit); border: none;
   border-radius: 10px; background: transparent; color: var(--muted); font-size: 24px; cursor: pointer; z-index: 2; }
 .sw-ov-x:hover { color: var(--text); }
 
@@ -172,7 +173,7 @@
 
 .tm-nap { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
 .tm-nap i { font-style: normal; color: var(--text); font-size: var(--fs-tab, 18px); }
-.tm-nap .sw-btn { flex: 0 0 auto; min-width: 72px; padding: 12px 0; min-height: 34px; }
+.tm-nap .sw-btn { flex: 0 0 auto; min-width: 72px; padding: 12px 0; min-height: var(--hit); }
 
 .tm-next-row { --tm-next-fs: 40px; display: flex; align-items: baseline; justify-content: center;
   gap: .5em; padding: 10px 0 4px; font-size: var(--tm-next-fs);

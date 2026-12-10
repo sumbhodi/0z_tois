@@ -69,9 +69,14 @@
     try { const c = window.__TAURI__ && (window.__TAURI__.core || window.__TAURI__); c && c.invoke && lines.length && c.invoke('sandbox_write', { name: spendFile(), content: lines.join('\n') + '\n' }) } catch (_) {}
   }
   
+  
+  
+  
+  const LAST_BRAIN = {}
   function spend(o) {
     try {
       o = o || {}
+      if (o.bot && o.model) LAST_BRAIN[String(o.bot)] = { model: String(o.model), provider: String(o.provider || ''), at: Date.now() }
       const u = o.usage, est = !u
       const r = { ts: new Date().toISOString(), app: (typeof document !== 'undefined' && document.title) || '0z', bot: String(o.bot || ''),
         provider: String(o.provider || ''), model: String(o.model || ''),
@@ -124,6 +129,7 @@
       .sort((a, b) => (b.loaded - a.loaded) || (b.spent - a.spent) || a.provider.localeCompare(b.provider))
   }
   
-  Object.assign(window.OZ_METER, { spend, spendTotals, priceOf, spendRows, spendFlush, spendFile, wallet, prices: () => PRICES })
+  
+  Object.assign(window.OZ_METER, { spend, spendTotals, priceOf, spendRows, spendFlush, spendFile, wallet, prices: () => PRICES, lastBrain: bot => LAST_BRAIN[String(bot || '')] || null })
   try { window.addEventListener('beforeunload', spendFlush) } catch (_) {}
 })()

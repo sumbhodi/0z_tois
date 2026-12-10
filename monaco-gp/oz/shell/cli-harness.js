@@ -105,7 +105,7 @@
 
   
   var config = {
-    sandboxDir: '~/totoII/sandbox',
+    sandboxDir: '~/Documents/0z/monaco-gp/sandbox',
     autoRun: false,          
     maxPerReply: 20,         
     killSwitch: false,       

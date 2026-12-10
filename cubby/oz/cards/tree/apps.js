@@ -135,7 +135,7 @@
       const b = document.createElement('button'); b.type = 'button'; b.className = 'tois-home'; b.textContent = '⇲'
       b.title = 'send ' + nameOf(id) + ' back into ' + (FRAMES[FROM[id]] || 'its app'); b.setAttribute('aria-label', b.title)
       
-      b.style.cssText = 'margin-left:6px;flex:0 0 auto;width:44px;height:44px;min-width:44px;font-size:26px;line-height:1;border-radius:12px;border:2px solid #efc06a;background:rgba(239,192,106,.18);color:#efc06a;cursor:pointer'
+      b.style.cssText = 'margin-left:6px;flex:0 0 auto;width:var(--hit);height:var(--hit);min-width:var(--hit);font-size:26px;line-height:1;border-radius:12px;border:2px solid #efc06a;background:rgba(239,192,106,.18);color:#efc06a;cursor:pointer'
       b.addEventListener('mousedown', e => e.stopPropagation()); b.addEventListener('click', e => { e.stopPropagation(); home(id) })
       head.appendChild(b)
       armPin(id, head)
@@ -171,7 +171,7 @@
     function armPin (id, head) {
       if (head.querySelector('.tois-pin')) return
       const b = document.createElement('button'); b.type = 'button'; b.className = 'tois-pin'; b.textContent = '📌'
-      b.style.cssText = 'margin-left:6px;flex:0 0 auto;width:44px;height:44px;min-width:44px;font-size:24px;line-height:1;border-radius:12px;border:2px solid #efc06a;color:#efc06a;cursor:pointer'
+      b.style.cssText = 'margin-left:6px;flex:0 0 auto;width:var(--hit);height:var(--hit);min-width:var(--hit);font-size:24px;line-height:1;border-radius:12px;border:2px solid #efc06a;color:#efc06a;cursor:pointer'
       b.addEventListener('mousedown', e => e.stopPropagation()); b.addEventListener('click', e => { e.stopPropagation(); setPin(id, !pins()[id]); follow() })
       head.appendChild(b); paintPin(id)
     }
@@ -493,7 +493,7 @@
     function moveTiles () {
       const bar = document.getElementById('topbar'); if (!bar || bar.querySelector('.tois-move')) return
       const last = [...bar.querySelectorAll('.tb-suite')].pop(); if (!last) return
-      const mk = (glyph, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tb-btn tois-move'; b.textContent = glyph; b.title = label; b.setAttribute('aria-label', label); b.style.cssText = 'font-size:26px;min-width:44px;min-height:44px'; b.addEventListener('click', e => { e.stopPropagation(); fn() }); return b }
+      const mk = (glyph, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tb-btn tois-move'; b.textContent = glyph; b.title = label; b.setAttribute('aria-label', label); b.style.cssText = 'font-size:26px;min-width:var(--hit);min-height:var(--hit)'; b.addEventListener('click', e => { e.stopPropagation(); fn() }); return b }
       const tiles = [
         
         

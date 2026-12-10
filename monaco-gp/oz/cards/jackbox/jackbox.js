@@ -174,9 +174,9 @@
     bar.addEventListener('mousedown', e => e.stopPropagation())
     bar.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation() })
     bar.innerHTML = '' +
-      '<button class="jb-nav" type="button" style="font-size:22px;min-width:44px;min-height:44px" data-nav="back" disabled aria-label="back a page" title="back">←</button>' +
-      '<button class="jb-nav" type="button" style="font-size:22px;min-width:44px;min-height:44px" data-nav="forward" disabled aria-label="forward a page" title="forward">→</button>' +
-      '<button class="jb-nav" type="button" style="font-size:22px;min-width:44px;min-height:44px" data-nav="reload" data-loading="false" disabled aria-label="reload the page" title="reload">↻</button>' +
+      '<button class="jb-nav" type="button" style="font-size:22px;min-width:var(--hit);min-height:var(--hit)" data-nav="back" disabled aria-label="back a page" title="back">←</button>' +
+      '<button class="jb-nav" type="button" style="font-size:22px;min-width:var(--hit);min-height:var(--hit)" data-nav="forward" disabled aria-label="forward a page" title="forward">→</button>' +
+      '<button class="jb-nav" type="button" style="font-size:22px;min-width:var(--hit);min-height:var(--hit)" data-nav="reload" data-loading="false" disabled aria-label="reload the page" title="reload">↻</button>' +
       '<span class="jb-who" role="status" aria-live="polite"></span>'
     bar.addEventListener('click', e => e.stopPropagation())
     
@@ -235,12 +235,12 @@
   let readLast = null
   if (MT) MT({ id: 'page_read', need: 'optional: from', card: 'jackbox', klass: 'read',
     readback: () => readLast ? 'read "' + readLast.title + '" (' + readLast.url + ') in the chromebox, read only: nothing typed, clicked or kept' : 'the chromebox has not been read yet',
-    blurb: 'read the page open in the chromebox (his Google Calendar, Gmail, or a page he added): its title and its text. Read only.',
-    clue: `read what is open in his chromebox card: his Google Calendar, his Gmail, or a page he added.
+    blurb: 'read the page open in the chromebox (their Google Calendar, Gmail, or a page they added): its title and its text. Read only.',
+    clue: `read what is open in their chromebox card: their Google Calendar, their Gmail, or a page they added.
 template: { "tool": "page_read" } · { "tool": "page_read", "from": 400 }
 - no arguments: the page showing now. To read another page first: page_go.
 - "from": a line number. A long page is cut and says "cut at line N of M"; call again with "from": N for the rest.
-- read only: it never types, clicks, sends, saves or deletes anything there. A change is HIS press on the page: say what to press and where.`,
+- read only: it never types, clicks, sends, saves or deletes anything there. A change is THEIR press on the page: say what to press and where.`,
     strike: async call => {
       const c = core(); if (!c || !c.invoke) return 'page_read: this needs the Carrot app (no chromebox in a plain browser).'
       let st = null; try { st = await c.invoke(VIEW, { act: 'state' }) } catch (_) {}
@@ -272,15 +272,15 @@ template: { "tool": "page_read" } · { "tool": "page_read", "from": 400 }
   }
   if (MT) MT({ id: 'page_go', need: 'optional: name, url, to', card: 'jackbox', klass: 'read',
     readback: () => went ? 'the chromebox shows "' + (went.title || '(no title yet)') + '" (' + went.url + '); Jack loaded it and pressed nothing on the page' : 'Jack has not moved the chromebox yet',
-    blurb: 'open one of his pages in the chromebox (Calendar, Gmail, or one he added) by its name, or an address on those sites; back and forward. It only loads a page; it never presses anything.',
-    clue: `open a page in his chromebox card (he watches it move), then read it with page_read.
+    blurb: 'open one of their pages in the chromebox (Calendar, Gmail, or one they added) by its name, or an address on those sites; back and forward. It only loads a page; it never presses anything.',
+    clue: `open a page in their chromebox card (they watch it move), then read it with page_read.
 template: { "tool": "page_go", "name": "Calendar" } · { "tool": "page_go", "name": "Gmail" } · { "tool": "page_go", "url": "https://mail.google.com/mail/u/0/#search/dentist" } · { "tool": "page_go", "to": "back" }
-- "name": one of his pages, by its tab's word. No arguments: it lists his pages.
-- "url": an address on one of his pages' sites only (calendar.google.com, mail.google.com, and the sites of pages he added).
+- "name": one of their pages, by its tab's word. No arguments: it lists their pages.
+- "url": an address on one of their pages' sites only (calendar.google.com, mail.google.com, and the sites of pages they added).
   Handy ones: Gmail search  https://mail.google.com/mail/u/0/#search/<words>  ·  Calendar day  https://calendar.google.com/calendar/u/0/r/day/<yyyy>/<m>/<d>
-  To HAND HIM a draft to look at: a Gmail compose  https://mail.google.com/mail/u/0/?view=cm&to=<address>&su=<subject>&body=<text>  or a Calendar event form  https://calendar.google.com/calendar/u/0/r/eventedit?text=<title>&dates=<yyyymmddThhmmss>/<yyyymmddThhmmss>  (words url-encoded). It opens the form filled in; SEND or SAVE is his press, never yours. Say so.
-- it only LOADS pages. It never sends, saves, moves or deletes. A new page for his list: page_add (his press).
-- if it lands on Google's sign-in, stop and tell him: he signs in, in the card, himself.`,
+  To HAND THEM a draft to look at: a Gmail compose  https://mail.google.com/mail/u/0/?view=cm&to=<address>&su=<subject>&body=<text>  or a Calendar event form  https://calendar.google.com/calendar/u/0/r/eventedit?text=<title>&dates=<yyyymmddThhmmss>/<yyyymmddThhmmss>  (words url-encoded). It opens the form filled in; SEND or SAVE is their press, never yours. Say so.
+- it only LOADS pages. It never sends, saves, moves or deletes. A new page for their list: page_add (their press).
+- if it lands on Google's sign-in, stop and tell them: they sign in, in the card, themself.`,
     strike: async call => {
       call = call || {}
       const c = core(); if (!c || !c.invoke) return 'page_go: this needs the Carrot app.'
@@ -288,7 +288,7 @@ template: { "tool": "page_go", "name": "Calendar" } · { "tool": "page_go", "nam
       const list = () => pages.map(p => p.name + ' (' + p.url + ')').join(' · ')
       const to = String(call.to || '').toLowerCase().trim()
       let now = '', st0 = null; try { st0 = await c.invoke(VIEW, { act: 'state' }); now = (st0 && st0.url) || '' } catch (_) {}
-      if (!to && !call.name && !call.url) return 'page_go: his pages — ' + (list() || 'none yet') + (now ? '\nshowing now: ' + now : '')
+      if (!to && !call.name && !call.url) return 'page_go: their pages — ' + (list() || 'none yet') + (now ? '\nshowing now: ' + now : '')
       if (to === 'back' || to === 'forward') {
         if (!st0) return 'page_go: the chromebox is not showing, so there is nothing to go ' + to + ' to. Open a page by name first.'
         if (!(to === 'back' ? st0.canGoBack : st0.canGoForward)) return 'page_go: nothing to go ' + to + ' to.'
@@ -298,9 +298,9 @@ template: { "tool": "page_go", "name": "Calendar" } · { "tool": "page_go", "nam
       }
       if (to) return 'page_go: "to" is back or forward. For a page, give "name": ' + list()
       let target = '', label = ''
-      if (call.name) { const p = pageByName(call.name); if (!p) return 'page_go: no page called "' + call.name + '". His pages: ' + list() + '. A new one: page_add.'; target = p.url; label = p.name }
+      if (call.name) { const p = pageByName(call.name); if (!p) return 'page_go: no page called "' + call.name + '". Their pages: ' + list() + '. A new one: page_add.'; target = p.url; label = p.name }
       else { target = String(call.url); label = hostOf(target) }
-      if (!isMine(target)) return 'page_go: refused, ' + (hostOf(target) || 'that') + ' is not one of his pages\' sites (' + hosts.join(' · ') + '). A new site goes on his list with page_add, which waits for his press.'
+      if (!isMine(target)) return 'page_go: refused, ' + (hostOf(target) || 'that') + ' is not one of their pages\' sites (' + hosts.join(' · ') + '). A new site goes on their list with page_add, which waits for their press.'
       walkLine('Jack → ' + label)
       if (!window.JACKBOX_GO(target)) return 'page_go: the chromebox could not show it here.'
       went = await settle(c, now)
@@ -310,13 +310,13 @@ template: { "tool": "page_go", "name": "Calendar" } · { "tool": "page_go", "nam
 
   let addLast = null
   if (MT) MT({ id: 'page_add', need: 'required: name, url', card: 'jackbox', klass: 'write',
-    readback: () => addLast ? 'added "' + addLast.name + '" (' + addLast.url + ') to his chromebox pages, on his press; it is a tab now and page_read reads it' : 'no page added yet',
-    blurb: 'add a page to his chromebox (a name for its tab and its https address), so it opens in the card and page_read can read it. Waits for his press.',
-    clue: `add a page to his chromebox, when HE asks for one ("add my Drive", "put the school portal in there").
+    readback: () => addLast ? 'added "' + addLast.name + '" (' + addLast.url + ') to their chromebox pages, on their press; it is a tab now and page_read reads it' : 'no page added yet',
+    blurb: 'add a page to their chromebox (a name for its tab and its https address), so it opens in the card and page_read can read it. Waits for their press.',
+    clue: `add a page to their chromebox, when THEY ask for one ("add my Drive", "put the school portal in there").
 template: { "tool": "page_add", "name": "Drive", "url": "https://drive.google.com/" }
-- "name": the tab's word, short, his word for it. "url": https only.
-- it waits for his green press. After it, the page is a tab, page_go opens it by name and page_read reads it.
-- he can also add one himself with the card's ＋.`,
+- "name": the tab's word, short, their word for it. "url": https only.
+- it waits for their green press. After it, the page is a tab, page_go opens it by name and page_read reads it.
+- they can also add one themself with the card's ＋.`,
     strike: async call => {
       call = call || {}
       const c = core(); if (!c || !c.invoke) return 'page_add: this needs the Carrot app.'
@@ -324,6 +324,6 @@ template: { "tool": "page_add", "name": "Drive", "url": "https://drive.google.co
       await loadPages()
       const p = pages.filter(x => x.name.toLowerCase() === String(call.name || '').trim().toLowerCase())[0]
       addLast = p ? { name: p.name, url: p.url } : { name: String(call.name), url: String(call.url) }
-      return 'page_add: "' + addLast.name + '" is on his chromebox now (' + addLast.url + '). Open it: { "tool": "page_go", "name": "' + addLast.name + '" }.'
+      return 'page_add: "' + addLast.name + '" is on their chromebox now (' + addLast.url + '). Open it: { "tool": "page_go", "name": "' + addLast.name + '" }.'
     } })
 })()

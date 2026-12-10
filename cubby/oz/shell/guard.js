@@ -93,11 +93,11 @@
   }
 
   var RULES = [
-    'green press by tier: talk and pencil wait for his press on every pass; pancakes and up do not (pile_note is klass write; needsOK)',
+    'green press by tier: talk and pencil wait for their press on every pass; pancakes and up do not (pile_note is klass write; needsOK)',
     'irreversible stays green in every tier, a job by note included (needsOK first line, law.js TOOL)',
     'the lower tier wins for a job that arrived by note (OZ_GUARD.holds)',
-    'provenance on every note; outside words never start a job without his press (OZ_GUARD.stamp · holds)',
-    'a chain stops past ' + HOP_MAX + ' hops or ' + BUDGET + ' tokens, and rings him (OZ_GUARD.stamp)',
+    'provenance on every note; outside words never start a job without their press (OZ_GUARD.stamp · holds)',
+    'a chain stops past ' + HOP_MAX + ' hops or ' + BUDGET + ' tokens, and rings them (OZ_GUARD.stamp)',
     'the commons is never inside a folder with a remote (electron/commons.js remoteOf)'
   ]
   window.OZ_GUARD = { RULES: RULES, HOP_MAX: HOP_MAX, BUDGET: BUDGET, OUTSIDE: OUTSIDE, saw: saw, outside: outside, stamp: stamp, parse: parse, arrive: arrive, holds: holds, ring: ring, lower: lower, _arrived: arrived, _taint: taint }

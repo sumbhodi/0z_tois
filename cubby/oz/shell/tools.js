@@ -234,7 +234,10 @@ window.OZ_TOOL_DEBT = window.OZ_TOOL_DEBT || { klass: [], readback: [], broken: 
 
 
 
-window.makeTool = function ({ id, card, blurb, clue, strike, readback, klass, run: runKind, next, part, recoverable, args, button, need, chain }) {
+
+
+
+window.makeTool = function ({ id, card, blurb, clue, strike, readback, klass, run: runKind, next, part, recoverable, args, button, need, chain, gate }) {
   if (need && clue != null && !/^\s*-\s*(required|optional)\s*:/im.test(String(clue))) clue = String(clue).replace(/\s*$/, '') + '\n- ' + String(need).trim()
   window.TOOLKITS = window.TOOLKITS || { cards: {}, tools: {} }
   window.TOOL_USE = window.TOOL_USE || {}
@@ -258,7 +261,8 @@ window.makeTool = function ({ id, card, blurb, clue, strike, readback, klass, ru
   
   if (!klass || !readback) { console.error('[makeTool] REFUSED "' + id + '" — klass and readback are required.'); return null }
 
-  window.TOOLKITS.tools[id] = { card, blurb, part: part || '' }     
+  
+  window.TOOLKITS.tools[id] = { card, blurb, part: part || '', gate: gate || '' }     
   
   
   
@@ -447,7 +451,7 @@ let fixesLast = ''
 
 const FEEL_DOOR = () => {
   const me = String(window.OZ_ACTOR || '').toLowerCase(), f = (((window.AGENT_DATA || {})[me]) || {}).feel
-  return f ? { file: String(f), what: 'the feel line', mark: '- ', said: 'It is in the FILE: tell the human it is in his feel notes.' } : null
+  return f ? { file: String(f), what: 'the feel line', mark: '- ', said: 'It is in the FILE: tell the human it is in their feel notes.' } : null
 }
 async function fileBug(call, door) {
   
@@ -1137,7 +1141,7 @@ question is how the page LOOKS, or what in the code makes it look wrong.
 template: { "tool": "preview_eyes", "q": "The folder's title tab should sit above the folder's top edge. Is it drawn? If not, which CSS rule is at fault and what is the fix?" }
 - required: q · optional: target (the element it is about, by css selector or its words: it is scrolled into view and named in the question)
 - q must STAND ON ITS OWN: the reader has never seen this conversation. Name the thing ("the folder's title tab"), never "it" or "that".
-edge: the eyes are off (no Gemini key saved) → nothing was sent; answer from preview_look's text, say the eyes were off, and offer his 👓 gear
+edge: the eyes are off (no Gemini key saved) → nothing was sent; answer from preview_look's text, say the eyes were off, and offer their 👓 gear
 choice in one line (never pick it yourself). when the reader and
 preview_look's numbers disagree, the numbers win: say both.`,
   strike: async (call) => {
@@ -1162,7 +1166,7 @@ preview_look's numbers disagree, the numbers win: say both.`,
     try { localStorage.setItem(pickKey, cloud ? EYES_CLOUD : ((typeof ENGINE_DEFAULT_MODEL !== 'undefined' && ENGINE_DEFAULT_MODEL.local) || '')) } catch (_) {}
     const prov = (() => { try { return window.pickProvider ? window.pickProvider(eyes) : null } catch (_) { return null } })()
     
-    const OFFER = window.ozLocalOff === true ? '' : ' the other reader is his to choose, never yours: ⚙ ' + me + '\'s gear → 👓 eyes: ' + (cloud ? 'local gemma (free, needs yocal)' : 'Gemini Flash-Lite (≈$0.006 a look, his Gemini key)') + '. offer it in one line; do not ask again this turn.'
+    const OFFER = window.ozLocalOff === true ? '' : ' the other reader is theirs to choose, never yours: ⚙ ' + me + '\'s gear → 👓 eyes: ' + (cloud ? 'local gemma (free, needs yocal)' : 'Gemini Flash-Lite (≈$0.006 a look, their Gemini key)') + '. offer it in one line; do not ask again this turn.'
     if (!prov || prov.id !== want) return 'preview_eyes: ' + (cloud ? 'the eyes are set to Gemini Flash-Lite and no Gemini key is saved' : 'the eyes are set to local and ' + eyes + ' reached ' + (prov ? prov.id : 'nothing')) + '. no picture was sent anywhere. answer from preview_look, and say the eyes were off.' + OFFER
     if (!(window.OZ_SEES && window.OZ_SEES(eyes))) return 'preview_eyes: the model ' + prov.model + ' has no eyes. no picture was sent. answer from preview_look, and say so.'
     if (!cloud && !(await yocalUp())) return 'preview_eyes: the eyes are off (yocal, the local engine, is not running). no picture was sent anywhere. answer from preview_look\'s text, and say in one line that the eyes were off.' + OFFER
@@ -1191,7 +1195,7 @@ preview_look's numbers disagree, the numbers win: say both.`,
     const sent = src.files.length ? src.files.map(f => f.name).join(' + ') : 'no source'
     
     const usd = cloud ? ((ask.length / 4 + 1100) * 0.25 + (String(r.text || '').length / 4) * 1.5) / 1e6 : 0
-    const where = cloud ? 'Gemini, his key, ' + secs + ' s, ≈$' + usd.toFixed(4) + ' (estimated)' : 'on yocal, ' + secs + ' s, $0'
+    const where = cloud ? 'Gemini, their key, ' + secs + ' s, ≈$' + usd.toFixed(4) + ' (estimated)' : 'on yocal, ' + secs + ' s, $0'
     try { const L = (window.OZ_EYES_SPEND = window.OZ_EYES_SPEND || { looks: 0, cloud: 0, usd: 0 }); L.looks++; if (cloud) { L.cloud++; L.usd += usd } } catch (_) {}   
     previewEyesLast = { el: I ? I.el : (page || 'the page'), what: 'the whole page + ' + sent, how: r.model + ' ' + where }
     
@@ -1436,6 +1440,41 @@ edge: monaco closed → it opens itself. no file open → say so. read_file firs
     
     return sqPairAnswer(r, call, { head: 'drafted into the box — the human inserts with ＋', none: 'nothing worth adding from here (NONE) — sharpen the ask or move the cursor.' }) },
 })
+
+
+
+
+
+function fleetBack() { try { const F = window.SQ_FLEET; if (!F) return 'the fleet is not on deck (monaco still loading)'; const n = F.staged().length; return 'fleet: ' + n + ' staged draft' + (n === 1 ? '' : 's') + ' waiting for the human\u2019s green' } catch (_) { return 'could not re-read the fleet' } }
+window.makeTool({
+  
+  id: 'box_jobs', card: 'monaco', part: 'box', klass: 'stage', readback: fleetBack, gate: 'oz_fleet_on',
+  args: { type: 'object', required: ['jobs'], properties: {
+    jobs: { type: 'array', description: '1 to 8 jobs, one assistant each', items: { type: 'object', required: ['file', 'ask'], properties: {
+      file: { type: 'string', description: 'the file to draft for: its sandbox path (it need not be open)' },
+      ask: { type: 'string', description: 'what to write, in plain english' },
+      at: { type: 'string', description: 'optional: where it goes: a line ("12"), lines ("41-44"), "above 12", or exact text from the line' },
+      files: { type: 'array', items: { type: 'string' }, description: 'optional: other files the assistant must read' },
+      after: { type: 'string', description: 'optional: the file of an EARLIER job in this list that this one needs (it waits, sees that draft, and is compiled with it)' } } } } } },
+  blurb: 'hand several coding jobs to assistants AT ONCE, one assistant a job (any files, open or not). Each draft is compiled and STAGED for the human\u2019s green; you get one line a job back, not the code.',
+  clue:
+`hand out coding jobs to assistants, all in one call. Each assistant drafts ONE job for ONE file, compiles it off the screen, and stages it.
+template: { "tool": "box_jobs", "jobs": [ { "file": "JAVA_LABS/src/parking/Parking.java", "ask": "add the hours field and its getter", "at": "TODO fields" }, { "file": "JAVA_LABS/src/parking/ParkingApp.java", "ask": "print each lot's total", "files": ["JAVA_LABS/src/parking/Parking.java"] } ] }
+- jobs: required. 1 to 8. each: file (required) · ask (required) · at (optional) · files (optional: what else it must read).
+- two jobs on the same file run one after the other; different files run together, three at a time.
+- after (optional, 10 Dec): a job that NEEDS another job's draft (it calls a method that job adds) says "after": "<that job's file>". It waits for it,
+  is shown that draft, and is compiled with it in. Name only a job that comes EARLIER in the list.
+- what comes back: one line a job: #n · who · file · compiles or not · strikes · where it lands. The code is NOT sent back to you: it waits, staged, for the human's green.
+- three strikes and an assistant is out (a draft that does not compile is a strike; it is sent back once with javac's words).
+edge: a file the sandbox does not have → that job says so, the others still run. Nothing is written to any file.`,
+  strike: async call => { const S = await sqDeck(); if (!S || !window.SQ_FLEET) return 'the fleet is not on deck (monaco still loading) — try again in a beat.'
+    
+    try { if (localStorage.getItem('oz_fleet_on') === '0') return 'the fleet is OFF (Box Bot\u2019s gear → 🚀 fleet). Use sq_draft, one file at a time.' } catch (_) {}
+    let jobs = call.jobs; if (typeof jobs === 'string') { try { jobs = JSON.parse(jobs) } catch (_) {} }
+    if (!Array.isArray(jobs) || !jobs.length) return 'give the jobs: { "tool": "box_jobs", "jobs": [ { "file": "…", "ask": "…" } ] }'
+    const r = await window.SQ_FLEET.run(jobs.slice(0, 8), null, window.OZ_ACTOR || 'squiggy')
+    return r.text + (jobs.length > 8 ? '\n(only the first 8 jobs ran; hand the rest in a second call)' : '') },
+})
 window.makeTool({
   id: 'sq_fix', card: 'monaco', part: 'box', button: 'squiggy', klass: 'write', readback: sqBack,
   blurb: 'open the fix workspace on the open file — a chat + a second editor where fixes are spliced in, ⌘Z-able. hand it the problems if you have them.',
@@ -1493,13 +1532,13 @@ function conBack() { try { const C = window.MC_CONSOLE; if (!C) return 'the cons
 window.makeTool({
   id: 'run_tests', card: 'run', part: 'run', button: 'jtest', klass: 'write', readback: jtBack,   
   
-  blurb: 'run the JUnit tests of the open Java project, the human\'s 🧪: builds half-finished code the way Eclipse does, then hands back Runs · Errors · Failures and, for each red test, the first difference in words with hers and yours.',
+  blurb: 'run the JUnit tests of the open Java project, the human\'s 🧪: builds half-finished code the way Eclipse does, then hands back Runs · Errors · Failures and, for each red test, the first difference in words with theirs and yours.',
   clue:
 `run every @Test class of the Java project the open file belongs to. the JUnit box opens beside the editor and fills; you get the same facts back as text.
 template: { "tool": "run_tests" }
 - file: optional. a sandbox file of the project ("DemoWrapperClass.java") to put on screen first, when the open file is not .java.
 - scope: optional. "file" = the test for the file on screen (the default, Eclipse's Run As on a file) · "package" · "project" (every lab in it).
-- a FAILURE is an assertEquals that did not match: the line under it says where hers and yours first differ (␣ is a blank).
+- a FAILURE is an assertEquals that did not match: the line under it says where theirs and yours first differ (␣ is a blank).
 - an ERROR is anything else: a method not written yet, or one javac refused; the "built half finished" lines name those.
 edge: javac refuses the whole build → you get its lines instead of results. no @Test class → it says so. this changes no file.`,
   strike: async call => { const J = await jtDeck(); if (!J) return 'monaco isn\'t on deck (still loading) — try again in a beat.'
@@ -1592,7 +1631,7 @@ template: { "tool": "second_look", "text": "the plan, pasted here", "rubric": "d
 - file: optional. a sandbox file: the work, by reference (preferred: never retell it).
 - lines: optional. with file, the lines to look at, "12-40". left out = the whole file.
 - text: optional. the work as words, when it is in no file.
-- rubric: optional. what to check it against: her brief, a RUBRIC.md, a style. left out = a RUBRIC.md beside the file, else "is anything wrong".
+- rubric: optional. what to check it against: their brief, a RUBRIC.md, a style. left out = a RUBRIC.md beside the file, else "is anything wrong".
 - for: whose work it is (a bot id, "squiggy"), when it is not yours. ALWAYS name the maker: the look runs on a model neither of you is on.
 edge: no other model here than yours → it says so and checks nothing. a finding the checker could not place in the work is dropped and named. it changes nothing: you fix, or hand the findings on.`,
   strike: async call => {
@@ -1775,7 +1814,7 @@ window.makeTool({
   blurb: 'build one step of the plan in the Plan card (or the whole plan, a step at a time) as a draft in the box for the open file. the human\'s insert puts it in. the Plan card\'s ▶ build it button.',
   clue:
 `turn ONE step of the plan showing in the Plan card into a draft in your box, aimed at the file open in Monaco. the human inserts it.
-template: { "tool": "build_it", "step": 4 } · { "tool": "build_it", "step": "all" } · { "tool": "build_it", "step": "the matcher", "plan": "1430 starters/lotto/lotto-ONE-PAGE.md" }
+template: { "tool": "build_it", "step": 4 } · { "tool": "build_it", "step": "all" } · { "tool": "build_it", "step": "the matcher", "plan": "web starters/lotto/lotto-ONE-PAGE.md" }
 - required: step · optional: plan, file
 - step: the number as the Plan card counts its steps (1 = the first step heading), or words from the step's title, or "all" (every step in order; the walk waits for the human's insert each time, and they can skip or stop).
 - plan: a .md or .html in the sandbox to show first, or a build's NAME ("moon base" = plans/moon-base/PLAN.json); omit for the one showing. file: the file the code goes in; omit for the open file.
@@ -1796,6 +1835,9 @@ this is THE road for a step of a plan: never write_file a step yourself, the box
     
     
     const planByName = w => { const s = String(w || '').trim(); if (!s) return ''; const SB = window.SANDBOX || {}; if (SB[s]) return s
+      
+      
+      { const mf = /^(?:plans\/)?([^/]+)\/./.exec(s); if (mf && SB['plans/' + mf[1] + '/PLAN.json']) return 'plans/' + mf[1] + '/PLAN.json' }
       const n = planName(s.replace(/\/?(PLAN|BRIEF)\.(json|md)$/i, '').replace(/^plans\//, '')); if (!n) return ''
       if (SB['plans/' + n + '/PLAN.json']) return 'plans/' + n + '/PLAN.json'
       const like = Object.keys(SB).filter(k => /\.(md|html?)$|PLAN\.json$/i.test(k) && !/(BRIEF|CHANGES|README)\.md$/i.test(k) && k.split('/').some(seg => planName(seg.replace(/\.[^.]+$/, '')).startsWith(n)))
@@ -1886,7 +1928,7 @@ window.makeTool({
         title: { type: 'string', description: 'the build\'s title' },
         steps: { type: 'array', description: 'one job each, small enough for the box to draft in one go', items: { type: 'object', required: ['title', 'text'],
           
-          properties: { title: { type: 'string', description: 'e.g. "Step 1 · the frame"' }, text: { type: 'string', description: 'what to do, then the code in a ``` block, then one line of why. a step that builds a window or a page ALSO has its own line "screen: java ClassName" or "screen: web folder"; no other step has it' } } } },
+          properties: { title: { type: 'string', description: 'e.g. "Step 1 · the frame"' }, text: { type: 'string', description: 'what to do, then the code in a ``` block, then one line of why. a step whose job is to LAY OUT a window or a page (its boxes, buttons and fields, designed on the Builder\'s board) ALSO has its own line "screen: java ClassName" or "screen: web folder"; no other step has it: not a step that makes folders, copies starter files, or writes code or CSS' } } } },
         what: { type: 'array', items: { type: 'string' }, description: 'what it is, in plain words' },
         stack: { type: 'array', description: 'EVERY language, one row each', items: { type: 'object', properties: { part: { type: 'string' }, language: { type: 'string' }, runs: { type: 'string' }, wraps: { type: 'string' } } } },
         parts: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, tool: { type: 'string' }, does: { type: 'string' } } } },
@@ -1902,7 +1944,10 @@ template: { "tool": "plan_write", "name": "pill pal", "plan": { "title": "Pill P
 - plan.title and plan.steps are required; the rest is the human half: write it in plain words a fifth grader follows.
 - stack: EVERY language in the build, one row each: which part, which language, where it runs, what wraps it (the human asked for this: it is how they learn which language is which).
 - steps: one job each, small enough for the box to draft in one go; the text says what, shows the code, and says why in a line.
-- a step that builds a WINDOW or a PAGE says so on its own line in its text: "screen: java ScoreWin" (a Java window, the class it makes) or "screen: web scores" (a web page, its folder). the Plan card opens that step on the Builder's board. only those steps: never on a method, logic or a test step, never guessed.
+- a step that builds a WINDOW or a PAGE says so on its own line in its text: "screen: java ScoreWin" (a Java window, the class it makes) or "screen: web scores" (a web page, its folder). the Plan card opens that step on the Builder's board.
+  (6 Dec 2026) ONLY a step whose job is laying out how it LOOKS (boxes, buttons, fields, on the board). A step that makes folders, copies
+  starter files, links a script, or writes code or CSS is NOT a screen step, even when the files are a page: the ttt plan's step 1 carried
+  "screen: web ttt" and the Builder opened every time they built it. only those steps: never on a method, logic or a test step, never guessed.
   e.g. { "title": "Step 2 · the window", "text": "screen: java ScoreWin\\nA title across the top, the scores under it. then its code block, then one line of why." }
 edge: unsure of a fact or a library? web_search first, then say what you found and where in the step. you never write code with this; the box builds the steps.`,
   strike: async call => {
@@ -2175,7 +2220,27 @@ async function commonsPass(me, to, note, call) {
   if (call.file && call.fileData != null) fileData = String(call.fileData)   
   else if (call.file) {
     const f = String(call.file).replace(/^\/+/, ''), x = S[f]
-    if (!x) return 'pile_note: no file ' + f + ' in the sandbox to pass. check the path (where finds it).'
+    
+    
+    
+    
+    
+    if (!x) {
+      const rc = window.TOOL_USE && window.TOOL_USE.read_card
+      
+      
+      
+      let t = rc ? String(await rc.run({ tool: 'read_card', card: f, part: 'sheet' }) || '') : ''
+      if (rc && /no sheet on this card/.test(t)) { const n = String(await rc.run({ tool: 'read_card', card: f, part: 'notes' }) || ''); if (/^read_card: /.test(n) && !/no notes/.test(n)) t = n }
+      if (!/^read_card: /.test(t) || /not one card|no card/.test(t)) return 'pile_note: no file ' + f + ' in the sandbox to pass. check the path (where finds it).' + (rc ? ' A bear card goes by its id: "file": "<card id>".' : '')
+      fileData = t.replace(/\n\(read-back[\s\S]*$/, '').trim() + '\n'
+      const id = (/card (\S+)\s*$/m.exec(t.split('\n')[0]) || [])[1] || f.replace(/[^\w.-]+/g, '-')
+      call = Object.assign({}, call, { file: 'bear/' + id + '.md' })
+      
+      
+      const head0 = t.split('\n')[0], clsName = (/^read_card: \S+ · .+? · (.+?) · due /.exec(head0) || [])[1] || ''
+      note = String(note) + '\n\n📚 class: ' + (clsName || '?') + ' · card: ' + id
+    } else
     fileData = String(x.data == null ? '' : x.data)
   }
   const c = window.__TAURI__ && (window.__TAURI__.core || window.__TAURI__)
@@ -2189,12 +2254,16 @@ async function commonsPass(me, to, note, call) {
 }
 window.makeTool({
   id: 'pile_note', card: 'builder', part: 'board', klass: 'write',
+  
+  
+  
   readback: (call, out) => {
+    const cut = d => { const x = String(d || ''); return x.length > 600 ? x.slice(0, 600) + '\n… (the read-back shows the first 600 of ' + x.length + ' characters; the whole note is on disk)' : x }
     const m = /^filed (pile\/\S+)/.exec(String(out || ''))
-    if (m) { const f = (window.SANDBOX || {})[m[1]]; return f ? m[1] + ' on disk now, as filed:\n' + String(f.data || '').slice(0, 600) : m[1] + ' is NOT in the sandbox' }
+    if (m) { const f = (window.SANDBOX || {})[m[1]]; return f ? m[1] + ' on disk now, as filed:\n' + cut(f.data) : m[1] + ' is NOT in the sandbox' }
     if (call && call.read) return 'pile/' + pileBot(call.read) + '/ holds ' + pileOf(pileBot(call.read)).length + ' note(s)'
     const t = /^sent ((?:commons\/)?pile\/\S+)/.exec(String(out || ''))   
-    if (t) { const f = (window.SANDBOX || {})[t[1]]; return f ? t[1] + ' is in the inbox now, as sent:\n' + String(f.data || '').slice(0, 600) : t[1] + ' is NOT in the sandbox' }
+    if (t) { const f = (window.SANDBOX || {})[t[1]]; return f ? t[1] + ' is in the inbox now, as sent:\n' + cut(f.data) : t[1] + ' is NOT in the sandbox' }
     return ''
   },
   blurb: 'the pile: file a note in your own folder (pile/<you>/), or read the newest notes another bot left in theirs.',
@@ -2205,7 +2274,7 @@ template: { "tool": "pile_note", "to": "squiggy", "note": "the board changed: th
 - optional: note · read · to
 - note: one short note, filed in YOUR folder only (pile/<your id>/<date-time>-note.md). read: a bot's id (tutor, squiggy …); its five newest notes come back. read YOUR OWN id: also the notes other bots sent you, whole (to read a note again after it was shown).
 - to: a bot's id: the note goes to THAT bot's inbox (pile/<bot>/inbox/), a direct note, from you. Any bot may note any bot.
-- to a bot in ANOTHER app (sakha in Cubby, squiggy in Monaco GP …): the note goes through the commons (commons/pile/<bot>/inbox/), the shared folder every app can reach. file: a path in your sandbox, passed with it as a COPY (commons/files/).
+- to a bot in ANOTHER app (sakha in Cubby, squiggy in Monaco GP …): the note goes through the commons (commons/pile/<bot>/inbox/), the shared folder every app can reach. file: a path in your sandbox, passed with it as a COPY (commons/files/). Or a bear card's id: its sheet (the assignment, their words) goes as the file, since the other app cannot read your cards.
 template: { "tool": "pile_note", "to": "squiggy", "note": "Lab 9 rubric: the grader wants toString exactly as written", "file": "lab9/rubric.md" }
 - pass note (alone, or with to) or read. every hand-off's return note (did · where · need) is already copied here by the desk: you do not file those again.`,
   strike: async call => {
@@ -2449,11 +2518,11 @@ window.makeTool({
 function lookBack(call) { try { const f = call && (call.file || call.filename); const v = f && (window.SANDBOX || {})[f]; if (!v) return 'not in the sandbox: ' + f; const m = /^data:([^;]+);base64,/.exec(String(v.data || '')); return f + ': ' + (m ? m[1] + ' · ' + Math.round(String(v.data).length * 0.75 / 1024) + ' KB' : 'not a picture') + ' · in the sandbox: yes' } catch (e) { return 'readback failed: ' + e.message } }
 window.makeTool({
   id: 'look', card: 'monaco', part: 'look', klass: 'read', readback: lookBack,
-  blurb: 'look at a picture in the sandbox (png · jpg · gif · webp): a screenshot, her expected output, a mockup. It is handed to you as an image, only when you call this.',
+  blurb: 'look at a picture in the sandbox (png · jpg · gif · webp): a screenshot, their expected output, a mockup. It is handed to you as an image, only when you call this.',
   clue: `look at a picture that is in the sandbox, when you need to see it (a refresher, a new detail). Nothing is sent until you ask.
 template: { "tool": "look", "file": "JAVA_LABS/her/expected.png" }
 - required: file
-- file: the picture's name in the sandbox (a fuzzy name is matched). Only a picture inside the scope he set, open in a tab, or named by him.
+- file: the picture's name in the sandbox (a fuzzy name is matched). Only a picture inside the scope they set, open in a tab, or named by them.
 edge: on 0z's own text lane the picture cannot reach you, and the answer says so. Say what you see in a line, then answer from it.`,
   
   
@@ -2469,10 +2538,10 @@ edge: on 0z's own text lane the picture cannot reach you, and the answer says so
     let m = RX.exec(String(v.data || ''))
     if (!m) return 'look: ' + f + ' is not a picture this can show (png · jpg · gif · webp).'
     const who = window.OZ_ACTOR
-    if (who && window.OZ_SEES && !window.OZ_SEES(who)) return 'look: nothing was sent. The model you are running on cannot take a picture. Say so in one line; he can pick a model that sees (the gear).'
+    if (who && window.OZ_SEES && !window.OZ_SEES(who)) return 'look: nothing was sent. The model you are running on cannot take a picture. Say so in one line; they can pick a model that sees (the gear).'
     let small = ''
     try { const s = await previewShrink(m[0], 1568); if (s !== m[0] && RX.test(s)) { m = RX.exec(s); small = ', made smaller for the trip' } } catch (_) {}
-    if (m[2].length > 5000000) return 'look: ' + f + ' is too big to send as a picture, even made smaller. Ask him for a smaller copy.'
+    if (m[2].length > 5000000) return 'look: ' + f + ' is too big to send as a picture, even made smaller. Ask them for a smaller copy.'
     window.__OZ_TOOL_PICTURE = { file: f, mime: m[1].toLowerCase().replace('jpg', 'jpeg'), data: m[2] }   
     return 'look: ' + f + ' (' + m[1] + ', ' + Math.round(m[2].length * 0.75 / 1024) + ' KB' + small + ') is attached to this answer as an image. If no picture reached you, this lane cannot carry one: say so.'
   },
@@ -2483,7 +2552,7 @@ edge: on 0z's own text lane the picture cannot reach you, and the answer says so
 function tabsBack() { try { const T = window.MC_TABS; if (!T) return 'monaco is not on deck'; const s = T.list().find(r => r.showing); return s ? 'showing ' + s.file + ' · line ' + s.line + (s.unsaved ? ' · unsaved' : '') : 'no tab showing' } catch (_) { return 'could not re-read the tabs' } }
 window.makeTool({
   id: 'mc_tabs', card: 'monaco', part: 'files', klass: 'read', readback: tabsBack,
-  blurb: 'what the human has open in Monaco: every tab, the one showing, the cursor line in each, which are unsaved. Read it before you edit, so you edit the file he means.',
+  blurb: 'what the human has open in Monaco: every tab, the one showing, the cursor line in each, which are unsaved. Read it before you edit, so you edit the file they mean.',
   clue: `list the human's open Monaco tabs.\ntemplate: { "tool": "mc_tabs" }\n- no arguments. the answer names the tab showing (▶), each tab's cursor line, and UNSAVED for typing not yet autosaved.`,
   strike: async () => { const S = await secDeck(); if (!S || !window.MC_TABS) return 'monaco isn\'t on deck yet — try again in a beat.'; return window.MC_TABS.text() },
 })
@@ -2493,7 +2562,7 @@ window.makeTool({
 
 window.makeTool({
   id: 'tab_read', card: 'monaco', part: 'files', klass: 'read', readback: tabsBack,
-  blurb: 'pull the text of a tab the human has OPEN in Monaco, numbered: the whole file, a line range, or the lines around a find. never moves his view.',
+  blurb: 'pull the text of a tab the human has OPEN in Monaco, numbered: the whole file, a line range, or the lines around a find. never moves their view.',
   clue: `read one of the human's open Monaco tabs, with line numbers. the open tabs are named, by path, in the desk's eyes line each turn.
 template: { "tool": "tab_read", "file": "JAVA_LABS/src/labCollection/Couch.java" }
 template: { "tool": "tab_read", "file": "site/app.js", "find": "function addMug", "around": 12 }
@@ -2503,7 +2572,7 @@ template: { "tool": "tab_read", "file": "site/app.js", "from": 40, "to": 90 }
 edge: a file that is not open → refused with the open list; confer with squiggy to open it. a picture → use look.`,
   strike: async call => { const T = window.MC_TABS; if (!T || !T.read) return 'monaco is not open, so no tabs are open.'
     const r = T.read(call || {}); if (!r.ok) return 'tab_read: ' + r.why
-    return 'read ' + r.file + ' lines ' + r.from + '–' + r.to + ' of ' + r.of + ' (numbered' + (r.unsaved ? ', his unsaved typing included' : '') + '):\n' + r.text + (r.to < r.of && !call.find ? '\n…(' + (r.of - r.to) + ' more lines: give from/to, or find)' : '') },
+    return 'read ' + r.file + ' lines ' + r.from + '–' + r.to + ' of ' + r.of + ' (numbered' + (r.unsaved ? ', their unsaved typing included' : '') + '):\n' + r.text + (r.to < r.of && !call.find ? '\n…(' + (r.of - r.to) + ' more lines: give from/to, or find)' : '') },
 })
 
 
@@ -3034,8 +3103,8 @@ function _demoTag() {
     
     
     ? '\u2139 SOME ROWS ON THIS SHEET ARRIVED THROUGH TOTO\u2019S TEMPLATE (they carry .toto). Treat them as\n' +
-      'the patient\u2019s OWN material \u2014 it is him, lightly fictionalized, and he wants it kept. Before you\n' +
-      'quote one specific detail to a provider as fact, ask him to confirm that detail. Keep everything;\n' +
+      'the patient\u2019s OWN material \u2014 it is them, lightly fictionalized, and they want it kept. Before you\n' +
+      'quote one specific detail to a provider as fact, ask them to confirm that detail. Keep everything;\n' +
       'verify the particulars.\n\n'
     : ''
 }
@@ -3486,8 +3555,8 @@ window.makeTool({
 keeps reporting something that fits none of them and env is doing too much work \u2014 "dental", "gut",
 "skin", "vision".
 \u26a0 13 CHARACTERS. Abbreviate the way a clinician writing by hand would: cardiovascular \u2192 card vasc.
-\u2b50 ASK FIRST. This is his taxonomy, not yours \u2014 it shapes which specialist ever sees a complaint.
-Suggest it, name what you would put in it, and let him say yes before you make it.
+\u2b50 ASK FIRST. This is their taxonomy, not yours \u2014 it shapes which specialist ever sees a complaint.
+Suggest it, name what you would put in it, and let them say yes before you make it.
 template: { "tool": "cmp_folder_add", "name": "dental" }
 edge: env is the CATCH-ALL and it is fine for it to hold odd things. A folder with one complaint in it
 forever is worse than a catch-all, because it hides that one instead of filing it.`,
@@ -3510,7 +3579,7 @@ window.makeTool({
   run: 'search', next: 'cmp_read shows where its complaints landed.',
   blurb: 'remove a body-system folder they added — its complaints move to env, none are lost.',
   clue:
-`remove a body-system folder the HUMAN added. TWO calls: cmp_read first, so you can tell him what is in
+`remove a body-system folder the HUMAN added. TWO calls: cmp_read first, so you can tell them what is in
 it before it moves.
 \u26a0 THE SHIPPED FOUR CANNOT BE REMOVED (brain \u00b7 cardio \u00b7 msk \u00b7 env). They are the routing every other
 tool, migration and print layout knows by name.
@@ -3560,8 +3629,8 @@ window.makeTool({
   blurb: 'open the chart on the desk and flip to the section you are about to work in, so the human can watch.',
   clue:
 `open the chart card and turn it to the section you are about to work in.
-\u2b50 THIS IS FOR THE HUMAN, NOT FOR YOU. It puts the page he needs to watch in front of him BEFORE you
-change it, so he sees the work happen rather than reading the result afterwards. It fires first in the
+\u2b50 THIS IS FOR THE HUMAN, NOT FOR YOU. It puts the page they need to watch in front of them BEFORE you
+change it, so they see the work happen rather than reading the result afterwards. It fires first in the
 chain automatically \u2014 you do not have to ask for it.
 "tab" is one of: overview \u00b7 complaints \u00b7 guides \u00b7 prep.
 template: { "tool": "chart_show", "tab": "prep" }
@@ -3573,7 +3642,7 @@ edge: it reads the section back to you as well, so you start from what is actual
     try { if (window.toggleCard) window.toggleCard('clipboard', true) } catch (_) {}
     try { window.dispatchEvent(new CustomEvent('oz-card-dirty', { detail: { card: 'clipboard', tool: 'chart_show', part: tab, by: window.OZ_ACTOR || 'nurse' } })) } catch (_) {}
     var d = _prepDoc()
-    var bits = ['chart_show \u2014 the chart is open on "' + tab + '"; he can see it now.']
+    var bits = ['chart_show \u2014 the chart is open on "' + tab + '"; they can see it now.']
     
     if (tab === 'prep') bits.push('this sheet: ' + (d.discipline || 'no provider') + (d.seeing ? ' \u00b7 ' + d.seeing : '') + ' \u00b7 ' + (d.topics || []).filter(function (t) { return t && (t.heading || (t.bullets || []).some(Boolean)) }).length + ' topic(s), ' + (d.scope || []).filter(function (r) { return r && (r.item || r.time) }).length + ' scope line(s)')
     else if (tab === 'complaints') bits.push('complaints on file: ' + (d.complaints || []).length)
@@ -3730,11 +3799,11 @@ window.makeTool({
     const lines = String(sb[nm].data || '').split('\n')
     return 'the sheet on disk: ' + nm + ' · ' + lines.length + ' lines\n    ' + lines.filter(l => l.trim()).slice(0, 5).map(l => l.replace(/\s+/g, ' ').slice(0, 70)).join('\n    ')
   } catch (_) { return 'could not re-read the sheet' } },
-  blurb: 'WRITE THE WHOLE PREP SHEET as one markdown page — the one-page shape he has carried into sessions since 2025. one call = the whole document; rewrite = the whole document again.',
+  blurb: 'WRITE THE WHOLE PREP SHEET as one markdown page — the one-page shape they have carried into sessions since 2025. one call = the whole document; rewrite = the whole document again.',
   clue:
 `write the session-prep sheet WHOLE, as one markdown page. this replaces the field-by-field prep_* atoms for a new sheet:
-do not add topics and points one at a time — write the page. ⚠ FIRST prep_open the provider's last sheet: he and you see it,
-and the new one carries it forward (same headings; what still stands stays in his words; what is done drops; what is new lands).
+do not add topics and points one at a time — write the page. ⚠ FIRST prep_open the provider's last sheet: they and you see it,
+and the new one carries it forward (same headings; what still stands stays in their words; what is done drops; what is new lands).
 template: { "tool": "prep_write", "provider": "LCSW", "date": "2026-09-11", "text": "<the whole page, markdown>" }
 - text rides in a \`\`\`payload block in the que (the body is long; a step line only carries the pointer):
     clipboard prep_write sheet
@@ -3742,7 +3811,7 @@ template: { "tool": "prep_write", "provider": "LCSW", "date": "2026-09-11", "tex
     # LCSW Session Prep – September 11, 2026
     …
     \`\`\`
-- THE SHAPE (his, off nine months of sheets — keep the headings, fill the blanks, drop a section that has nothing):
+- THE SHAPE (theirs, off nine months of sheets — keep the headings, fill the blanks, drop a section that has nothing):
     # <DISCIPLINE> Session Prep – <date>
     <your name> | <the theme in five words>
     ## PRIMARY GOAL: <the one thing>      For: · Purpose: · Key points: (bullets)
@@ -3752,7 +3821,7 @@ template: { "tool": "prep_write", "provider": "LCSW", "date": "2026-09-11", "tex
     ## DOCUMENTS BRINGING                  only what applies
     ## SESSION FLOW (1 hour)               0–15 · 15–35 · 35–50 · 50–60
     Session focus: one line · Date · Key phrase: "…"
-- his words, his order, his numbers. fragments are fine; no diagnoses, no advice, no interpretation. one page.
+- their words, their order, their numbers. fragments are fine; no diagnoses, no advice, no interpretation. one page.
 - provider = the discipline in the title (LCSW · OT · GP · Psych · CM · …); date = the appointment (ISO). they name the file.
 edge: a sheet with that name exists → it is archived to _prev/ first, then replaced. missing text → nothing written.`,
   strike: (call, ctx) => {
@@ -3802,10 +3871,10 @@ window.makeTool({
 `open the most recent prep sheet for a provider (LCSW · OT · GP · Psych · neuropsych · CM …) on the paper, and get its text back.
 template: { "tool": "prep_open", "provider": "LCSW" }
 - no provider → the most recent sheet of any kind. "which": "list" → the shelf (every sheet, newest first), nothing opened.
-- "which": "paper" → whatever is OPEN on the paper right now: a template a provider emailed and he dropped in with ＋, or his own
-  sheet from elsewhere. read it back, then prep_write fills it in his words under its own headings.
+- "which": "paper" → whatever is OPEN on the paper right now: a template a provider emailed and they dropped in with ＋, or their own
+  sheet from elsewhere. read it back, then prep_write fills it in their words under its own headings.
 - the text comes back to YOU as the result: read it, then prep_write the new sheet with the same headings — what still stands
-  carries forward in his words, what is done drops, what is new is added. that is the transition; do not start from blank.
+  carries forward in their words, what is done drops, what is new is added. that is the transition; do not start from blank.
 edge: no sheet for that provider yet → says so; write the first one with prep_write.`,
   strike: (call, ctx) => {
     const lane = (window.OZ_LANE && window.OZ_LANE.folder && window.OZ_LANE.folder(window.OZ_ACTOR || 'nurse')) || 'notes/nurse'
@@ -3913,7 +3982,7 @@ window.makeTool({
     **Crystal:** …
     \`\`\`
 - CLEAN means: fix what speech-to-text got wrong (homophones, dropped words, the speaker's own name, the provider's name you know from the
-  chart), keep his words otherwise — no summarising here, no advice, nothing added. mark the speaker on each line (**You:** / **<provider>:**;
+  chart), keep their words otherwise — no summarising here, no advice, nothing added. mark the speaker on each line (**You:** / **<provider>:**;
   when unsure, **?:**). when the subject changes, start the line with a short heading: ### <new subject>.
 - APPEND ONLY. the earlier chunks are already there; do not resend them. one call per chunk you were handed.
 - provider/date name the file; omit them during a live recording — it knows which one is running.
@@ -3940,7 +4009,7 @@ window.makeTool({
   id: 'transcript_notes', need: 'required: provider, text', card: 'clipboard', part: 'transcripts', klass: 'write',
   next: '',
   readback: (call) => { const n = call && call._wrote; if (!n) return 'no notes written'; const t = _trText(n).split('\n'); return 'notes on disk: ' + n.slice(_trDir().length) + ' · ' + t.length + ' lines\n    ' + t.filter(l => l.trim()).slice(0, 5).map(l => l.replace(/\s+/g, ' ').slice(0, 70)).join('\n    ') },
-  blurb: 'WRITE THE NOTES PAGE for an appointment, whole — summary so far, notes, calls to action, what goes on the next prep. rewrite it each chunk; the last rewrite is the one he keeps.',
+  blurb: 'WRITE THE NOTES PAGE for an appointment, whole — summary so far, notes, calls to action, what goes on the next prep. rewrite it each chunk; the last rewrite is the one they keep.',
   clue:
 `write the appointment NOTES page WHOLE, as one markdown page (or html). rewrite = the whole page again — it stays one page, so this
 never grows past a read. template: { "tool": "transcript_notes", "provider": "LCSW", "text": "<the whole page>" }
@@ -3954,11 +4023,11 @@ never grows past a read. template: { "tool": "transcript_notes", "provider": "LC
     # <PROVIDER> — appointment notes — <date>
     <your name> | <the theme in five words>
     ## SUMMARY SO FAR            three to six lines, plain
-    ## NOTES                     bullets, in the order it happened; who said it when it matters; his numbers exactly
+    ## NOTES                     bullets, in the order it happened; who said it when it matters; their numbers exactly
     ## CALLS TO ACTION           | who | what | by when | — a table; "follow-up agreed" is a row if it was said
     ## FOR THE NEXT PREP SHEET   bullets prep_write can lift straight into the next sheet
-- during the recording: rewrite after each chunk with what you know so far, quietly. at the end: the final rewrite, then tell him the
-  calls to action out loud, briefly. his words, no diagnoses, no advice.
+- during the recording: rewrite after each chunk with what you know so far, quietly. at the end: the final rewrite, then tell them the
+  calls to action out loud, briefly. their words, no diagnoses, no advice.
 edge: nothing recorded for that provider → says so.`,
   strike: (call) => {
     const pay = call.notes != null ? call.notes : (call.payload != null ? call.payload : null)   
@@ -4011,7 +4080,7 @@ edge: no corpus file → it says what makes one. quote the rows by their file:li
     const r = await B.voice(String(call.words || call.query || '').trim(), call.kind)
     if (!r || !r.ok) return 'baird passed: ' + ((r && r.why) || 'no answer')
     if (!r.rows.length) return 'nothing in the human\'s pages holds those words — try their word for it, or fewer words.'
-    return `${r.rows.length} of the human's own passages, best first (quote by file:line):\n` + r.rows.map(x => `[${x.k}${x.his ? ' · his' : ''}] ${x.w}\n  ${x.t}\n  ${x.x.replace(/\s+/g, ' ')}`).join('\n') },
+    return `${r.rows.length} of the human's own passages, best first (quote by file:line):\n` + r.rows.map(x => `[${x.k}${x.his ? ' · theirs' : ''}] ${x.w}\n  ${x.t}\n  ${x.x.replace(/\s+/g, ' ')}`).join('\n') },
 })
 window.makeTool({
   id: 'bd_scene', need: 'optional: cast, beats', card: 'tiptap', klass: 'write', readback: bdBack,
@@ -4089,7 +4158,7 @@ window.makeTool({
 template: { "tool": "bd_stage", "text": "The gate was open.\\n\\nNobody had opened it.", "note": "a cold open for ch 2", "by": "Baird" }
 - text: markdown, as it should read on the sheet. required.
 - note: one line the human sees on the row. by: whose hand (Baird, Claude). default AI.
-- search his corpus first (bd_voice) so the draft starts in his voice.
+- search their corpus first (bd_voice) so the draft starts in their voice.
 edge: no sheet open → it still waits in the box; ＋ keep needs a page open. you never write the page with this.`,
   strike: async call => { const B = await bdDeck(); if (!B || !B.stage) return 'baird isn\'t on deck (tip tap type still opening) — try again in a beat.'
     const r = B.stage({ text: call.text, note: call.note, by: call.by })

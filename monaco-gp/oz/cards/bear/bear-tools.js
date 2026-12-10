@@ -133,7 +133,7 @@
   
   
   function bearFind (findSearch) {
-    const CF_KIND = {term: 'term', python: 'python', gotcha: '⚠', concept: '·', code: 'code', sheet: 'her words', question: 'prep', slide: 'prep'};
+    const CF_KIND = {term: 'term', python: 'python', gotcha: '⚠', concept: '·', code: 'code', sheet: 'their words', question: 'prep', slide: 'prep'};
     const clip = (t, n) => t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + ' …' : t;
     const shortTitle = t => String(t || '').replace(/^\d{4} · /, '').replace(/\s*\(Lecture Prep Quiz\)\s*/, ' ').replace(/\s*\(\/[\d.]+\)\s*$/, '')
     const findLoose = q => { const ws = String(q || '').split(/\s+/).filter(Boolean); if (ws.length < 2) return []
@@ -183,7 +183,7 @@
     blurb: 'find in THEIR class notes, the bear\'s own find: this lesson first, then this module, then the whole class. every row names the card it came from.',
     clue: `search their notes, both classes, the way the bear's own find bar does.
 template: { "tool": "find_in_notes", "q": "finally" }
-- "q": his words, or hers. Typos are fine (arraylst finds ArrayList). Every word has to land; if none carries all of them you get the closest, a word at a time, and it says so.
+- "q": their words, or theirs. Typos are fine (arraylst finds ArrayList). Every word has to land; if none carries all of them you get the closest, a word at a time, and it says so.
 - "card": optional, the card id to call "this lesson". Left out, it is the card open in the bear card.
 - answer FROM these rows and name the card ("from: …"). If no row says it, tell them their notes do not have it before you say anything else.`,
     strike: async call => {
@@ -209,14 +209,14 @@ template: { "tool": "find_in_notes", "q": "finally" }
   
   MT({ id: 'read_card', need: 'required: card · optional: part, q, from', card: 'bear', klass: 'read',
     readback: (call, out) => bookBack() + (/^read_card: /.test(String(out || '')) && !/not one card|no card/.test(String(out)) ? ' · read straight off the card, nothing changed' : ''),
-    blurb: 'read one card of their notes: its walk (each stop: the keyword, the lesson, her ⚠), its whole file, or her sheet. by card id or words of its title.',
+    blurb: 'read one card of their notes: its walk (each stop: the keyword, the lesson, their ⚠), its whole file, or their sheet. by card id or words of its title.',
     clue: `read one card from their notes (both classes).
 template: { "tool": "read_card", "card": "exception 2" }
 - "card": the card id (find_in_notes names it: "card 1116-exception-2"), or words of the title. Several matches → you get the list; pick one and call again.
-- "part": optional. "walk" (the default: the stops), "file" (the whole program, numbered), "sheet" (her words, raw), "notes" (theirs).
+- "part": optional. "walk" (the default: the stops), "file" (the whole program, numbered), "sheet" (their words, raw), "notes" (theirs; and a card filed with file_card keeps their words there, under a dated line).
 - "part": "marks" with "card": "cs101" or "web101": the bear's own marks for the whole class, open and done. Read it before mark_done.
-- "part": "transcript": the lecture transcript linked to that card (her own words, timestamps and all); "card" may also be a transcript id. Long ones are cut with a line number; "from" reads on.
-- "part": "transcripts" with "card": "cs101" or "web101": every transcript of the class; add "q" to search them all ("q": "checked exception": each line holding every word). Her words for re-explaining, when the notes did not land.
+- "part": "transcript": the lecture transcript linked to that card (their own words, timestamps and all); "card" may also be a transcript id. Long ones are cut with a line number; "from" reads on.
+- "part": "transcripts" with "card": "cs101" or "web101": every transcript of the class; add "q" to search them all ("q": "checked exception": each line holding every word). Their words for re-explaining, when the notes did not land.
 - their homework: AI is their tool, never the author. They read every line and make it their own, so help fully from the card.`,
     
     
@@ -317,7 +317,7 @@ template: { "tool": "read_card", "card": "exception 2" }
     clue: `mark assignments done in the bear, with the score Canvas shows. Only after canvas_read (their grades page) and read_card part "marks" (what the bear shows), and only the rows done on Canvas but not in the bear.
 template: { "tool": "mark_done", "rows": [{ "title": "Exception #2", "score": 4, "of": 5 }] }
 - "rows": each { "title" (as Canvas or the bear prints it), "score"?, "of"?, "submitted"? (Canvas's date text), "done"? (false reopens it) }. A score marks it done.
-- it changes the bear's marks only: never his notes, the deck, or Canvas. It says each row's before and after; a title with no row is named.`,
+- it changes the bear's marks only: never their notes, the deck, or Canvas. It says each row's before and after; a title with no row is named.`,
     strike: async call => {
       let list = call && Array.isArray(call.rows) ? call.rows : (call && call.title ? [call] : [])
       list = list.filter(r => r && String(r.title || '').trim())
@@ -402,7 +402,11 @@ template: { "tool": "tweak_lesson", "cls": "cs101", "card": "1116-exception-2", 
   
   const oldDoor = r => { const t = String((r && r.receipt) || '') + String((r && r.err) || ''); return /(^|\n)\s*[✗✓]? ?edit-card:/.test(t) && !/new-card:/.test(t) }
   const lastLine = r => String((r && r.receipt) || '').trim().split('\n').pop() || String((r && r.err) || '').trim().split('\n').pop() || ''
-  MT({ id: 'stage_card', need: 'required: cls, canvas · optional: url, due, due_time, pts, type, module, her', card: 'bear', klass: 'read',
+  
+  
+  
+  
+  MT({ id: 'stage_card', need: 'required: cls, canvas · optional: url, due, due_time, pts, type, module, her', card: 'bear', klass: 'stage',
     readback: (call, out) => /^stage_card: staged/.test(String(out || '')) ? 'the bear\'s script staged it and printed it; their deck is untouched until their press files it' : 'nothing was staged',
     blurb: 'make a NEW bear card from a Canvas assignment page: staged and shown, not filed. Their deck is untouched until they press file_card.',
     clue: `stage a NEW card in their bear from a Canvas page you just read (canvas_go to the assignment, then canvas_read). Nothing is filed: it prints the card for them to see.
@@ -448,7 +452,12 @@ template: { "tool": "file_card" } · { "tool": "file_card", "cls": "cs101", "id"
       if (r && r.code === 0) {
         if (staged && staged.id === id) staged = null
         let fr = null; try { fr = window.CUBBY_BOOK_REFRESH ? await window.CUBBY_BOOK_REFRESH() : null } catch (_) {}
-        return 'file_card: filed. ' + line + (fr && fr.ok ? '\nthe bear card now shows the new book' + (fr.hash ? ' (' + fr.hash + ')' : '') + '.' : '\nthe book did not refresh by itself: press the bear card\'s ↻.')
+        
+        
+        
+        
+        return 'file_card: filed. ' + line + (fr && fr.ok ? '\nthe bear card now shows the new book' + (fr.hash ? ' (' + fr.hash + ')' : '') + '.' : '\nthe book did not refresh by itself: press the bear card\'s ↻.') +
+          '\nher words, as staged, are in the card\'s NOTES (read_card with "part": "notes"), not its sheet: notes are kept on this Mac and scrubbed from any shared build.'
       }
       if (r && r.code === 1) return 'file_card: the build failed, so the bear put their deck back exactly as it was. ' + line
       if (r && r.code === 2) return 'file_card: refused by the bear\'s script, nothing filed. ' + line

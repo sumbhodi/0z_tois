@@ -48,28 +48,31 @@
     "second_look"
   ],
   "boxes": {
-    "main": [
+    "read": [
       "read_file",
       "where",
-      "sq_draft",
-      "apply_edits",
-      "build_it",
-      "brief_write",
-      "gui",
       "look",
+      "gui",
       "note_read",
       "plan_read"
     ],
-    "code": [
+    "box": [
+      "sq_draft",
+      "box_jobs",
+      "build_it",
+      "mc_stage",
+      "sq_fix"
+    ],
+    "file": [
       "new_file",
       "write_file",
       "add",
       "find_replace",
+      "apply_edits",
       "mc_edit",
       "rename",
-      "mc_stage",
       "open_template",
-      "sq_fix"
+      "brief_write"
     ],
     "check": [
       "sq_better",
@@ -79,8 +82,13 @@
     ]
   },
   "open_boxes": [
-    "main"
+    "read",
+    "box"
   ],
+  "handoff": "box",
+  "pointer": "editor",
+  "companion": "mc-squiggy",
+  "feel": "his-feel.md",
   "_before_split_30nov": {
     "nav": [
       "monaco",
@@ -191,7 +199,7 @@
   },
   "seed_follow": true,
   "notes_pointers": [
-    "- the plan — when he says \"the plan\", \"tutor's plan\", \"step N\", or asks if you can see one: plan_read first (no name = the one showing; a miss lists every plan in plans/). Never say there is no plan before plan_read says so.",
-    "- the box — when code is to be written: sq_draft stages it in Box Bot and his ＋ lands it. If it might be a cleanup (spacing, comments, renames), check your notes for whether it goes in the box or straight to the file."
+    "- the plan — when they say \"the plan\", \"tutor's plan\", \"step N\", or asks if you can see one: plan_read first (no name = the one showing; a miss lists every plan in plans/). Never say there is no plan before plan_read says so.",
+    "- the box — when code is to be written: sq_draft stages it in Box Bot and their ＋ lands it. If it might be a cleanup (spacing, comments, renames), check your notes for whether it goes in the box or straight to the file."
   ]
 }

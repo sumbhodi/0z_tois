@@ -270,7 +270,14 @@
             if (i < 0) { out.push(id + ' — no template line'); return }
             var j = clue.indexOf('{', i); if (j < 0) { out.push(id + ' — template has no {}'); return }
             var depth = 0, k = j
-            for (; k < clue.length; k++) { if (clue[k] === '{') depth++; else if (clue[k] === '}') { depth--; if (!depth) break } }
+            
+            
+            
+            
+            var inStr = false, esc = false
+            for (; k < clue.length; k++) { var ch = clue[k]
+              if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue }
+              if (ch === '"') inStr = true; else if (ch === '{') depth++; else if (ch === '}') { depth--; if (!depth) break } }
             try { var t = JSON.parse(clue.slice(j, k + 1))
                   if (!t || typeof t !== 'object') out.push(id + ' — template is not an object')
                   else if (!t.tool) out.push(id + ' — template names no tool')
@@ -359,7 +366,7 @@
   const SAY_KIND = { end: { calls: 'model_calls', attempts: 'rounds' } }
   const LEGEND = { kind: 'legend', fields: {
     at: 'when the row was written (ISO time)', n: 'row number in this session (also: row)', turn: 'this bot\'s turn id, session#count',
-    ask_id: 'the id of HIS ask (or the rig\'s) this row belongs to: the top-level turn\'s own id', sys: 'hash of the system prompt (also: system_hash; the text is the kind sys row)',
+    ask_id: 'the id of THEIR ask (or the rig\'s) this row belongs to: the top-level turn\'s own id', sys: 'hash of the system prompt (also: system_hash; the text is the kind sys row)',
     kind: 'what the row is: turn · end · note · fire · native · chat · que · runner · check · pick · menu · sys · grade · draft · tool_error · kick · chain · askback · done_lint · caller (28 Nov: the tool caller, one row per decision: rung · form · tool · decision · ms) · typist (its rung-2 side call, as sent and answered) · legend',
     tok: 'the input tokens, estimated as characters ÷ 4 (also: tokens_in_estimate); usage is the provider\'s own count',
     turns: 'how many messages the call sent (also: messages_sent)', extra: 'the phase rules that rode the tail of the last message',
@@ -367,7 +374,7 @@
     reply: 'the model\'s whole reply, cut at 8000 (a fire row: the tool\'s answer, cut at 4000)', menu: 'hash of the tool menu the call was handed (the kind menu row lists it); menu_n: how many tools',
     args: 'a fire row\'s whole call, as run after the gate', by: 'on a turn row: who sent it, when said (rig = the port\'s human road)',
     'end.calls': 'model calls this turn spent (also: model_calls; a confer counts as one)', 'end.attempts': 'rounds (also: rounds)',
-    'grade.of': 'call = his press on a green button (verdict pressed · denied); absent = a box draft (landed · edited · copied · replaced)',
+    'grade.of': 'call = their press on a green button (verdict pressed · denied); absent = a box draft (landed · edited · copied · replaced)',
     'draft.aim': 'where the draft was asked to land (a line, "above 6"); it was `at` until 26 Nov and overwrote the row\'s time' } }
   let legendDone = false
   function put (row) {
@@ -382,7 +389,10 @@
       if (row.kind === 'fire' && window.OZ_DEAD_RX) row.dead = window.OZ_DEAD_RX.test(String(row.reply || '').split('\n')[0])
       
       
-      const o = Object.assign({ at: new Date().toISOString(), n: ++n, row: n, turn: turnOf[bot] || '', ask_id: askOf[bot] || askNow || '', sys: sysOf[bot] || '', system_hash: sysOf[bot] || '' }, row)
+      
+      
+      const brain = (window.OZ_METER && window.OZ_METER.lastBrain && window.OZ_METER.lastBrain(bot)) || null
+      const o = Object.assign({ at: new Date().toISOString(), n: ++n, row: n, turn: turnOf[bot] || '', ask_id: askOf[bot] || askNow || '', sys: sysOf[bot] || '', system_hash: sysOf[bot] || '', model: brain ? brain.model : '', provider: brain ? brain.provider : '' }, row)
       const say = Object.assign({}, SAY, SAY_KIND[o.kind] || {}); Object.keys(say).forEach(k => { if (k in o && !(say[k] in o)) o[say[k]] = o[k] })
       const line = JSON.stringify(o)
       if (size + line.length > ROLL && lines.length) { flush(); part++; lines = []; size = 0 }

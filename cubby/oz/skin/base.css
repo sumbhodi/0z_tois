@@ -70,6 +70,8 @@
 
 
 
+
+
 :root {
   
   --space-xs: 4px;
@@ -95,7 +97,14 @@
   --r-lg: 16px;
 
   
-  --hit: 44px;
+  
+
+
+  
+
+
+
+  --hit: 32px;
   --topbar-h: 56px;
 
   

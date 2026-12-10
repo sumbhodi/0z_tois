@@ -158,7 +158,7 @@ function injVoiceSelect(a) {
   if (!(S && S.voiceOptions)) return `<div class="pc-hint">the voice list lives in ⚙ settings (not loaded yet).</div>`
   
   
-  return `<select class="pc-sel" data-k="${botKey(a, 'voice')}">${S.voiceOptions(a)}</select> <button type="button" class="pc-btn pc-voice-test" aria-label="test this voice" style="min-height:44px">▶ test</button> <span class="pc-voice-note" aria-live="polite" style="opacity:.8;font-size:.9em"></span>`
+  return `<select class="pc-sel" data-k="${botKey(a, 'voice')}">${S.voiceOptions(a)}</select> <button type="button" class="pc-btn pc-voice-test" aria-label="test this voice" style="min-height:var(--hit)">▶ test</button> <span class="pc-voice-note" aria-live="polite" style="opacity:.8;font-size:.9em"></span>`
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('.pc-voice-test'); if (!b) return

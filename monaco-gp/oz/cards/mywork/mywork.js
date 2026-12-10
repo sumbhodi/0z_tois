@@ -22,7 +22,7 @@
   
   
   const CLASSES = window.CUBBY_BOOK_MAKER ? window.CUBBY_BOOK_MAKER.live : [   
-    { slug: 'web101', name: 'WEB-101', site: 'https://0zhung.com/' },
+    { slug: 'web101', name: 'WEB-101', site: 'https://example.com/' },
     { slug: 'cs101',   name: 'CS-101',   site: '' },
   ]
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
@@ -36,7 +36,7 @@
     try { const f = window.SANDBOX && window.SANDBOX[FILE]; const j = f && f.data ? JSON.parse(f.data) : null; return (j && Array.isArray(j.work)) ? j.work : [] } catch (_) { return [] }
   }
   function savePile (work) {
-    const body = { _: 'Cubby\'s my-work pile (cards/mywork/mywork.js): links to his turned-in work, never copies. Written by his hand only. Scores live in the bear\'s marks.', work }
+    const body = { _: 'Cubby\'s my-work pile (cards/mywork/mywork.js): links to their turned-in work, never copies. Written by their hand only. Scores live in the bear\'s marks.', work }
     window.SANDBOX[FILE] = { kind: 'text', ext: 'json', mime: 'application/json', data: JSON.stringify(body, null, 1) }
   }
 
@@ -161,7 +161,7 @@
       '<label>class<select data-f="cls">' + CLASSES.map(c => '<option value="' + c.slug + '">' + esc(c.name) + '</option>').join('') + '</select></label>' +
       '<label>assignment<select data-f="item"></select></label>' +
       '<label>the folder or file<span class="mw-pathrow"><input data-f="path" placeholder="~/Documents/school/my-site" aria-label="the path of the folder or file"><button class="mw-act" data-do="pick" type="button">choose a folder…</button></span></label>' +
-      '<label>live address (optional)<input data-f="url" placeholder="https://0zhung.com/lotto/" aria-label="the live address, if it is on the web"></label>' +
+      '<label>live address (optional)<input data-f="url" placeholder="https://example.com/lotto/" aria-label="the live address, if it is on the web"></label>' +
       '<label>note (optional: what you submitted, the teacher\'s comment)<input data-f="note" aria-label="a note"></label>' +
       '<div class="mw-btns"><button class="mw-act yes" data-do="link" type="button">link it</button></div><div class="mw-out" aria-live="polite"></div></div></details></div>'
     

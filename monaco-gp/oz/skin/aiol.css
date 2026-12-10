@@ -6,6 +6,7 @@
 
 
 
+
 .card.card-aiol .card-body { padding: 0; display: flex; }   
 
 
@@ -171,7 +172,7 @@
   padding: 4px 6px; font: inherit; background: #fff;
   border: 2px solid; border-color: #404040 #dfdfdf #dfdfdf #404040;
 }
-.aiol-fmt { width: 34px; padding: 4px 0; font-weight: 900; font-size: calc(var(--fs-ui) * .8); }
+.aiol-fmt { width: var(--hit); padding: 4px 0; font-weight: 900; font-size: calc(var(--fs-ui) * .8); }
 .aiol-fmt.i { font-style: italic; } .aiol-fmt.u { text-decoration: underline; }
 .aiol-fmt:disabled, .aiol-bar select:disabled { color: #808080; cursor: default; }
 .aiol-swatch i { display: block; width: 14px; height: 14px; margin: 0 auto; background: #0000ff; border: 1px solid #404040; }

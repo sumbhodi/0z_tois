@@ -257,6 +257,15 @@
       'in the card now, or open this page in Chrome and do it there.'
     b.hidden = false
   })
+  
+  
+  const CANVAS_PAGES = { list: [] }
+  function pagesLoad () {
+    const c = core(); if (!c || !c.invoke) return Promise.resolve(CANVAS_PAGES.list)
+    return c.invoke('inside_pages', { act: 'list' }).then(r => { CANVAS_PAGES.list = (r && r.pages) || []; window.dispatchEvent(new CustomEvent('cubby-canvas-pages')); return CANVAS_PAGES.list }).catch(() => CANVAS_PAGES.list)
+  }
+  const BIG = 'font-size:20px;min-height:56px;padding:8px 18px;border-radius:12px;cursor:pointer'   
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   window.CARD_BUILDERS.canvas = function buildCanvas () {
     const body = document.createElement('div'); body.className = 'mw-host cv-host'; body.setAttribute('role', 'region'); body.setAttribute('aria-label', 'Canvas, in this card')
     
@@ -288,6 +297,19 @@
       '<label style="display:block;margin:0 0 8px">Your school\'s Canvas address <input class="cv-school-in" type="url" required placeholder="https://yourschool.instructure.com" autocomplete="url" spellcheck="false" style="font-size:20px;min-height:48px;width:100%;box-sizing:border-box"></label>' +
       '<button class="mw-act yes" type="submit" style="font-size:22px;min-height:56px;padding:10px 28px">Open my Canvas</button> ' +
       '<span class="cv-school-say" role="status"></span></form>' +
+      
+      
+      
+      
+      
+      '<div class="cv-tabs" role="tablist" aria-label="your pages" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px"></div>' +
+      '<form class="cv-add mw-card" hidden style="padding:12px 14px;margin:0 0 8px;font-size:20px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
+        '<label>Name <input name="name" required maxlength="40" placeholder="School portal" style="font-size:20px;min-height:48px;width:9em"></label>' +
+        '<label>Address <input name="url" required type="url" placeholder="https://portal.yourschool.edu/" spellcheck="false" style="font-size:20px;min-height:48px;width:18em"></label>' +
+        '<button type="submit" class="mw-act yes" style="font-size:22px;min-height:56px;padding:10px 28px">Add this page</button>' +
+        '<span class="cv-add-say" role="status" aria-live="polite"></span>' +
+        '<div class="cv-mine" style="flex-basis:100%"></div>' +
+      '</div></form>' +
       '<div class="cv-seal mw-card" role="alert" hidden style="padding:12px 14px;margin:0 0 8px;font-size:18px;line-height:1.4">' +
       '<p class="cv-seal-say" style="margin:0 0 10px"></p>' +
       '<button class="mw-act yes" type="button" data-do="chrome" style="font-size:22px;min-height:56px;padding:10px 28px">Open this page in Chrome</button> ' +
@@ -308,7 +330,7 @@
       let u; try { u = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw) } catch (_) { say.textContent = 'That is not a web address.'; return }
       if (!c || !c.invoke) { say.textContent = 'Canvas opens in the app only.'; return }
       c.invoke('inside_pages', { act: 'add', name: 'Canvas', url: 'https://' + u.hostname + '/' })
-        .then(o => { school(o && o.home); if (!HOST) throw new Error('that address names no school (like yourschool.instructure.com)'); schoolForm.hidden = true; window.CUBBY_CANVAS_GO(CANVAS) })
+        .then(o => { school(o && o.home); if (!HOST) throw new Error('that address names no school (like yourschool.instructure.com)'); schoolForm.hidden = true; pagesLoad(); window.CUBBY_CANVAS_GO(CANVAS) })   
         .catch(err => { say.textContent = String((err && err.message) || err) })
     })
     body.addEventListener('click', e => {
@@ -327,6 +349,35 @@
     const card = window.makeCard({ id: 'canvas', icon: 'cards/canvas/canvas-sail-cut.png', title: 'CANVAS', skin: 'p-mywork', topbar: bar, body, bottom: false })
     
     hostView(card, body.querySelector('.cv-pane'), body.querySelector('.cv-fallback'), bar)
+    
+    
+    const tabs = body.querySelector('.cv-tabs'), form = body.querySelector('.cv-add')
+    let on = ''   
+    const paintTabs = () => {
+      const pages = CANVAS_PAGES.list
+      tabs.innerHTML = pages.map(p => '<button type="button" role="tab" class="mw-act cv-tab" data-url="' + esc(p.url) + '" aria-selected="' + (p.url === on) + '" title="' + esc(p.url) + '" style="' + BIG + (p.url === on ? ';font-weight:700;outline:3px solid currentColor' : '') + '">' + esc(p.name) + '</button>').join('') +
+        '<button type="button" class="mw-act cv-plus" aria-label="add a page" aria-expanded="' + !form.hidden + '" title="add a page" style="' + BIG + '">＋</button>'
+      const mine = pages.filter(p => p.from === 'added')
+      body.querySelector('.cv-mine').innerHTML = mine.length ? 'Pages you added: ' + mine.map(p => '<button type="button" class="mw-act cv-drop" data-url="' + esc(p.url) + '" aria-label="remove the page ' + esc(p.name) + '" title="remove" style="' + BIG + '">' + esc(p.name) + ' ✕</button>').join(' ') : ''
+    }
+    window.addEventListener('cubby-canvas-pages', paintTabs)
+    const said = t => { body.querySelector('.cv-add-say').textContent = t }
+    body.addEventListener('click', e => {
+      const t = e.target.closest('.cv-tab'); if (t) { on = t.dataset.url; paintTabs(); if (card._go) card._go(t.dataset.url) }
+      if (e.target.closest('.cv-plus')) { form.hidden = !form.hidden; paintTabs(); if (!form.hidden) form.querySelector('input[name="name"]').focus() }
+      const d = e.target.closest('.cv-drop')
+      if (d) { const c = core(); if (c && c.invoke) c.invoke('inside_pages', { act: 'remove', url: d.dataset.url }).then(() => pagesLoad()).then(() => said('Removed.')).catch(err => said(String((err && err.message) || err))) }
+    })
+    form.addEventListener('submit', e => {
+      e.preventDefault()
+      const c = core(); if (!c || !c.invoke) return said('Pages open in the Cubby app only.')
+      const name = form.elements.namedItem('name').value, url = form.elements.namedItem('url').value
+      c.invoke('inside_pages', { act: 'add', name, url }).then(() => pagesLoad()).then(() => {
+        said('Added "' + name.trim() + '". Sakha can read it now.'); form.reset()
+        const p = CANVAS_PAGES.list.filter(x => x.name.toLowerCase() === name.trim().toLowerCase())[0]; if (p && card._go) { on = p.url; paintTabs(); card._go(p.url) }
+      }).catch(err => said(String((err && err.message) || err)))
+    })
+    paintTabs(); pagesLoad()
     toLeftWing(card)
     return card
   }
@@ -646,7 +697,7 @@ ONE CALL gets you there; do not go to "courses" or "home" first when the course 
   that class's assignments list:  { "tool": "canvas_go", "to": "assignments", "course": "CS 101" }
   one assignment:                 from that list, { "tool": "canvas_go", "name": "Lab 7" }  (or read_card's "canvas: <link>", then "url")
   back a page:                    { "tool": "canvas_go", "to": "back" }
-- "course": the class's name as they say it ("CS 101", "1430", "web"). Courses come from their bear and from Canvas's own course links. Unsure? call canvas_go with NO arguments: it lists the places and every course it knows. A course it does not know yet (a new semester): go "to": "courses" ONCE, and every course on that list is known after.
+- "course": the class's name as they say it ("CS 101", "web"). Courses come from their bear and from Canvas's own course links. Unsure? call canvas_go with NO arguments: it lists the places and every course it knows. A course it does not know yet (a new semester): go "to": "courses" ONCE, and every course on that list is known after.
 - "name": the words of a link on the page showing now (an assignment, a module item, a course on the Dashboard). Two links match: it asks which; use the fuller words.
 - "to": home (the Dashboard: course cards, and the To Do list of what is due soon) · courses · all grades · calendar · course (its home page) · modules (everything, week by week) · assignments (by due date) · grades · syllabus · announcements · pages · files · quizzes · discussions · back · forward
 - "url": a Canvas address from read_card, their notes, or a page you read. It must be on their own school's Canvas.
@@ -801,5 +852,30 @@ template: { "tool": "canvas_quiz", "course": "CS 101" }   (that class's quizzes:
         'LockDown Browser: ' + yes(q.require_lockdown_browser) + (q.ip_filter ? ' · address filter: yes' : ''),
         q.locked_for_user ? 'locked for them now' + (q.lock_explanation ? ': ' + String(q.lock_explanation).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) : '') : 'open for them now',
       ].join('\n') + '\n\nThe questions show only after a start, and starting is their press.'
+    } })
+
+  
+  
+  
+  
+  let pageAddLast = null
+  if (MT) MT({ id: 'canvas_page_add', need: 'required: name, url', card: 'canvas', klass: 'write',
+    readback: () => pageAddLast ? 'added "' + pageAddLast.name + '" (' + pageAddLast.url + ') to the Canvas card\'s pages, on their press; it is a tab now and canvas_read reads it when it is open' : 'no page added yet',
+    blurb: 'add a page to the Canvas card (a name for its tab and its https address): their school\'s other sites, opened in the card and readable with canvas_read. Waits for their press.',
+    clue: `add a page to the Canvas card, when THEY ask for one ("add my school portal", "put the textbook site in there").
+template: { "tool": "canvas_page_add", "name": "Portal", "url": "https://portal.yourschool.edu/" }
+- "name": the tab's word, short, their word for it. "url": https only.
+- it waits for their green press. After it, the page is a tab in the Canvas card and opens there; canvas_read reads it.
+- their school's Canvas itself is the box at the top of the card, not this.
+- they can also add one themselves with the card's ＋. They sign in on the page themselves; you never type a password.`,
+    strike: async call => {
+      call = call || {}
+      const c = core(); if (!c || !c.invoke) return 'canvas_page_add: this needs the Cubby app.'
+      try { await c.invoke('inside_pages', { act: 'add', name: call.name, url: call.url }) } catch (e) { return 'canvas_page_add: ' + ((e && e.message) || e) + '.' }
+      await pagesLoad()
+      const p = CANVAS_PAGES.list.filter(x => x.name.toLowerCase() === String(call.name || '').trim().toLowerCase())[0]
+      pageAddLast = p ? { name: p.name, url: p.url } : { name: String(call.name), url: String(call.url) }
+      try { window.CUBBY_CANVAS_GO(pageAddLast.url) } catch (_) {}
+      return 'canvas_page_add: "' + pageAddLast.name + '" is a tab in the Canvas card now (' + pageAddLast.url + '), open there. Read it: { "tool": "canvas_read" }.'
     } })
 })()

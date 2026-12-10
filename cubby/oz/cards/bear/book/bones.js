@@ -361,7 +361,10 @@ const nodeHtml = (key, title, count, d, selKey) => `<div class="nr node ${isX(ke
 function renderNav(){
   const n = t => t==='all'?entries.length : entries.filter(e => t==='open' ? st(e.key).status==='open' : st(e.key).status!=='open').length;
   document.getElementById('chips').innerHTML = ['all','open','done'].map(t => `<button class="btn ${ui.tab===t?'on':''}" data-tab="${t}">${t}<span class="n">${n(t)}</span></button>`).join('')
-    + `<span class="sp"></span><button class="btn ico ${ui.sel==='calendar'?'on':''}" data-cal title="the calendar — week across, the semester down">${CAL}</button><button class="btn ico" data-navhide title="hide the tree">‹</button>`;
+    
+    ;
+  
+  { const cb = document.querySelector('#navbar [data-cal]'); if (cb) { cb.classList.toggle('on', ui.sel === 'calendar'); cb.setAttribute('aria-pressed', ui.sel === 'calendar' ? 'true' : 'false'); } }
   let h = '';
   if (!DATA.combined) h += `<div class="nr node ${isX('syllabus')?'open':''} ${ui.sel==='syllabus'?'on':''}" style="--d:0" data-x="syllabus" data-sel="syllabus">${CHEV}<span class="t">syllabus</span><span class="n">${sylCard?'':'not pasted yet'}</span></div>`;   
   if (isX('syllabus') && !DATA.combined) h += SYL_ROUTES.filter(([k]) => sylCard || k === 'map' || k === 'marks').map(([k,t]) => `<div class="nr leaf" style="--d:1" data-sel="syllabus" data-drawer="${k}"><span class="spacer"></span><span class="t">${esc(t)}</span></div>`).join('');
@@ -1537,8 +1540,40 @@ document.getElementById('chips').addEventListener('click', e => {
   if (e.target.closest('[data-navhide]')) { ui.nav = 0; applyNav(); saveUi(); return; }
   const b = e.target.closest('[data-tab]'); if (!b) return; ui.tab = b.dataset.tab; renderAll(); });
 
-function applyNav(){ document.querySelector('.app').classList.toggle('navhidden', !ui.nav); }
-document.getElementById('navshow').addEventListener('click', () => { ui.nav = 1; applyNav(); saveUi(); });
+
+
+
+
+
+
+
+
+(() => { let B = document.getElementById('navbar');
+  if (!B) { const N = document.querySelector('.nav'); if (!N) return;
+    B = document.createElement('div'); B.className = 'navbar'; B.id = 'navbar';
+    B.innerHTML = '<button type="button" class="btn ico" data-cal title="the calendar — week across, the semester down" aria-label="the calendar">' + CAL + '</button>'
+      + '<button type="button" class="btn ico navtog" data-navhide title="hide the tree" aria-label="hide the tree">‹</button>';
+    N.prepend(B); }
+  B.addEventListener('click', e => {
+    if (e.target.closest('[data-cal]')) { ui.sel = 'calendar'; renderAll(); return; }
+    if (e.target.closest('[data-navhide]')) { ui.nav = ui.nav ? 0 : 1; applyNav(); saveUi(); return; }
+    if (e.target.closest('[data-plan]')) { const F = document.getElementById('floors'); if (!F) return;
+      if (!ui.nav) { ui.nav = 1; applyNav(); saveUi(); F.open = true; } else F.open = !F.open;
+      if (F.open) { const N = B.closest('.nav'); if (N) N.scrollTop = 0; } }   
+  });
+  
+  
+  const F = document.getElementById('floors');
+  if (F) F.addEventListener('toggle', planSync); planSync();
+})();
+function planSync(){ const F = document.getElementById('floors'), P = document.querySelector('#navbar [data-plan]'); if (!F || !P) return;
+  const on = !!F.open && !!ui.nav; P.setAttribute('aria-expanded', on ? 'true' : 'false'); P.classList.toggle('on', on); }
+
+
+function applyNav(){ document.querySelector('.app').classList.toggle('navhidden', !ui.nav);
+  const t = document.querySelector('#navbar .navtog'); if (t) { const w = ui.nav ? 'hide the tree' : 'show the tree'; t.textContent = ui.nav ? '‹' : '›'; t.title = w; t.setAttribute('aria-label', w); } planSync(); }
+
+{ const ns = document.getElementById('navshow'); if (ns) ns.addEventListener('click', () => { ui.nav = 1; applyNav(); saveUi(); }); }
 applyNav();
 
 (() => { const page = document.querySelector('.page'), app = document.querySelector('.app');
@@ -1598,20 +1633,27 @@ document.querySelector('header').addEventListener('click', e => { const b = e.ta
 
 
 (() => { const F = document.getElementById('floors'); if (!F) return;
-  const K = document.getElementById('floorkids');
-  try { if (localStorage.getItem('book_floorkids') === '1') K.open = true; } catch(_) {}
-  K.addEventListener('toggle', () => { try { localStorage.setItem('book_floorkids', K.open ? '1' : '0'); } catch(_) {} });
+  
+  
+  
+  
+  const K = F;
+  try { if (localStorage.getItem('book_floors') === '1') K.open = true; } catch(_) {}
+  K.addEventListener('toggle', () => { try { localStorage.setItem('book_floors', K.open ? '1' : '0'); } catch(_) {} });
   const up = () => { if (F.dataset.up) location.href = F.dataset.up; };
-  const stops = () => [...F.querySelectorAll('.crumbs a, .crumbs button, .kids > summary' + (K.open ? ', .kids a' : ''))];
-  const openKids = () => { K.open = true; const a = K.querySelector('a'); if (a) a.focus(); };
+  
+  const stops = () => [...F.querySelectorAll('.crumbs a, .crumbs button, .kids a')];
+  const openKids = () => { K.open = true; const a = F.querySelector('.kids a'); if (a) a.focus(); };
   F.addEventListener('click', e => { if (e.target.closest('[data-floorkids]')) openKids(); });
   F.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key, t = e.target;
-    if (k === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); up(); return; }
-    if (k === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); if (t.closest('.kids a')) t.click(); else if (t.matches('.kids > summary')) openKids(); return; }
+    
+    if (k === 'Escape') { const P = document.querySelector('#navbar [data-plan]'); if (P) { e.preventDefault(); e.stopPropagation(); F.open = false; P.focus(); } return; }
+    if (k === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); if (t.matches('.fl-sum') && K.open) K.open = false; else up(); return; }
+    if (k === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); if (t.closest('.kids a')) t.click(); else if (t.matches('.fl-sum')) K.open = true; return; }
     if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); e.stopPropagation();
-      if (k === 'ArrowDown' && t.matches('.kids > summary') && !K.open) { openKids(); return; }
+      if (k === 'ArrowDown' && t.matches('.fl-sum') && !K.open) { K.open = true; return; }
       const s = stops(), i = s.indexOf(t), n = s[Math.max(0, Math.min(s.length - 1, (i < 0 ? 0 : i) + (k === 'ArrowDown' ? 1 : -1)))]; if (n) n.focus(); }
   });
   document.addEventListener('keydown', e => { if ((e.key !== 'z' && e.key !== 'Z') || e.metaKey || e.ctrlKey || e.altKey) return; const t = e.target || {}; if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return; e.preventDefault(); up(); });

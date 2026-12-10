@@ -102,11 +102,11 @@
       },
       
       judge (x) {
-        if (wet(x)) return { why: 'wet', say: '"' + nameOf(x) + '" is a secret field: wet ink, his hand only' }
+        if (wet(x)) return { why: 'wet', say: '"' + nameOf(x) + '" is a secret field: wet ink, their hand only' }
         const m = spaced(names(x).join(' ')).match(IRREV)
-        if (m) return { why: 'law', word: m[0], say: '"' + nameOf(x) + '" reads "' + m[0] + '": that is his to press (law.js IRREV). Point at it; he presses.' }
+        if (m) return { why: 'law', word: m[0], say: '"' + nameOf(x) + '" reads "' + m[0] + '": that is theirs to press (law.js IRREV). Point at it; they press.' }
         const form = x.form || (x.closest && x.closest('form'))
-        if (form && (x.tagName === 'BUTTON' ? (x.type || 'submit').toLowerCase() === 'submit' : /^(submit|image)$/i.test(x.type || ''))) return { why: 'form', say: '"' + nameOf(x) + '" submits a form: ink, his to press' }
+        if (form && (x.tagName === 'BUTTON' ? (x.type || 'submit').toLowerCase() === 'submit' : /^(submit|image)$/i.test(x.type || ''))) return { why: 'form', say: '"' + nameOf(x) + '" submits a form: ink, theirs to press' }
         return null
       },
       row: x => row(x, 1),

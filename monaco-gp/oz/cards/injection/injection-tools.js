@@ -151,6 +151,25 @@
 
   
   
+  
+  MT({
+    id: 'convo_restore', card: 'injection', part: 'chart', klass: 'write',
+    blurb: 'bring back one bot\'s cleared conversation from its trash copy. the chat open now is kept in the trash first.',
+    clue: 'put a CLEARED chat back. A clear keeps a copy and says where ("The old one is kept in .trash/<stamp>/convos/<id>.json"); give that stamp.\ntemplate: { "tool": "convo_restore", "agent": "squiggy", "from": "20261210-010725" }\n- required: agent, from\n- agent: the bot whose chat comes back (its id).\n- from: the stamp the clear printed, or the whole .trash/ path.',
+    strike: async (call) => {
+      const a = String(call.agent || '').trim(); if (!a) return 'convo_restore: pass "agent" (whose chat comes back).'
+      if (!window.restoreConvo) return 'convo_restore: the restore road is not loaded.'
+      const r = await window.restoreConvo(a, call.from)
+      if (!r || !r.ok) return 'convo_restore: ' + ((r && r.why) || 'nothing restored') + '. Nothing changed.'
+      setLS('toto_inj_convo_' + a, '')
+      return `convo_restore: ${a}'s chat is back (${r.n} message${r.n === 1 ? '' : 's'}, from ${r.from}).` + (r.replaced ? ' The chat it replaced is kept in ' + r.replaced + '.' : '') },
+    readback: (call) => {
+      const a = String(call.agent || '').trim(); let n = '?'; try { n = JSON.parse(localStorage.getItem('toto_hist_' + a) || '[]').length } catch (_) {}
+      return `${a}'s conversation on disk: ${n} message${n === 1 ? '' : 's'}` },
+  })
+
+  
+  
   const checkField = (id, key, label, example, note) => MT({
     id, card: 'injection', part: 'chart', klass: 'write',
     blurb: `${label} for a bot's self-check (hallucinot) pass.`,

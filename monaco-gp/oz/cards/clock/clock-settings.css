@@ -88,6 +88,7 @@
 
 
 
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
@@ -627,7 +628,7 @@ h2 {
   font-size: var(--fs-label, 20px);
   font-weight: bold;
   padding: 8px 4px;
-  min-height: 30px;
+  min-height: var(--hit);
 }
 
 
@@ -643,7 +644,7 @@ h2 {
   box-sizing: border-box;   
   gap: 10px;
   padding: 7px 10px;
-  min-height: 30px;
+  min-height: var(--hit);
   cursor: pointer;
 }
 
@@ -653,7 +654,7 @@ h2 {
 .lane-gen {
   display: block;
   margin: 10px 0 6px;
-  min-height: 44px;
+  min-height: var(--hit);
 }
 
 
@@ -678,7 +679,7 @@ h2 {
 
 
 .lane-chip {
-  min-height: 34px;
+  min-height: var(--hit);
   padding: 4px 14px;
   border: none;
   border-radius: 10px;
@@ -705,7 +706,7 @@ h2 {
 
 .lane-del {
   min-width: 36px;
-  min-height: 30px;
+  min-height: var(--hit);
   border: none;
   border-radius: 6px;
   background: transparent;
@@ -725,7 +726,7 @@ h2 {
   border-radius: 8px;
   padding: 10px 14px;
   margin: 2px 0;
-  min-height: 30px;
+  min-height: var(--hit);
   cursor: pointer;
   list-style: none;
 }

@@ -3,6 +3,9 @@
   "port": 8791,
   "sandbox": "~/Documents/0z/monaco-gp/sandbox",
   "dockIcon": "dock/running.png",
+  "engines": [
+    
+  ],
   "dockIcons": {
     "running": "dock/running.png",
     "wants": "dock/wants.png"

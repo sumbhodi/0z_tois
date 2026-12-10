@@ -628,15 +628,66 @@
     }
     if (!el._ozHeld) _pin(el)
   }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  function _restore(el) { if (!el.isConnected || el.clientHeight === 0) { el._ozHidden = true; return } if (el._ozHeld) { el.scrollTop = el._ozTop || 0; el._ozTo = el.scrollTop; _newest(el) } else _pin(el) }
+  let _moveWatch = null
+  function _watchMoves() {
+    if (_moveWatch) return
+    try { _moveWatch = new MutationObserver(ms => { const hit = new Set()
+        for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1) continue
+          if (n.hasAttribute && n.hasAttribute('data-oz-follow')) hit.add(n)
+          if (n.querySelectorAll) n.querySelectorAll('[data-oz-follow]').forEach(x => hit.add(x)) }
+        if (hit.size) requestAnimationFrame(() => hit.forEach(_restore)) })
+      _moveWatch.observe(document.body, { childList: true, subtree: true }) } catch (_) {}
+  }
   function _arm(el) {
     el._ozFollow = true
+    try { el.setAttribute('data-oz-follow', '1') } catch (_) {}; _watchMoves()
+    const hand = () => { el._ozUser = Date.now() }
+    ;['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(t => el.addEventListener(t, hand, { passive: true }))
+    el.addEventListener('pointerdown', () => { el._ozDown = true }, { passive: true })   
+    window.addEventListener('pointerup', () => { if (el._ozDown) { el._ozDown = false; hand() } }, { passive: true })
     el.addEventListener('scroll', () => {
       if (el.clientHeight === 0) return                                        
       if (Math.abs(el.scrollTop - (el._ozTo ?? -1)) < 2) return               
+      if (!el._ozDown && Date.now() - (el._ozUser || 0) > 1200) {              
+        if (el._ozHeld) { el.scrollTop = el._ozTop || 0; el._ozTo = el.scrollTop } else _pin(el)
+        return
+      }
       el._ozTop = el.scrollTop
       el._ozHeld = el.scrollHeight - el.scrollTop - el.clientHeight > FOLLOW_GAP
       _newest(el)
     }, { passive: true })
+    
+    
+    
+    
+    
+    const caret = () => {
+      const s = window.getSelection && window.getSelection(); if (!s || !s.rangeCount) return
+      const r = s.getRangeAt(0); if (!el.contains(r.startContainer)) return
+      let q = r.getBoundingClientRect()
+      if (!q || (!q.height && !q.top)) { const n = r.startContainer.nodeType === 1 ? (r.startContainer.childNodes[r.startOffset] || r.startContainer) : r.startContainer.parentElement; q = n && n.getBoundingClientRect ? n.getBoundingClientRect() : null }
+      if (!q) return
+      const b = el.getBoundingClientRect(), pad = 28
+      if (q.bottom > b.bottom - pad) el.scrollTop += q.bottom - b.bottom + pad
+      else if (q.top < b.top + pad) el.scrollTop -= b.top + pad - q.top
+      else return
+      el._ozTo = el.scrollTop; el._ozTop = el.scrollTop
+      el._ozHeld = el.scrollHeight - el.scrollTop - el.clientHeight > FOLLOW_GAP
+      _newest(el)
+    }
+    el.addEventListener('input', () => requestAnimationFrame(caret))
     const go = () => _settle(el)
     try {
       const ro = new ResizeObserver(go); ro.observe(el)

@@ -161,15 +161,52 @@
   if (!window.__cmHeard) { window.__cmHeard = true
     setInterval(() => { if (card && card.isConnected) { const sig = Object.keys(S()).filter(k => k.indexOf('commons/') === 0).length + ':' + waiting().length; if (sig !== card.__sig) { card.__sig = sig; paintSoon() } } }, 1000) }
 
+  
+  
+  
+  
+  
+  
+  if (!window.__cmKnock) { window.__cmKnock = true
+    const KEY = 'oz_commons_knocked'
+    const seen = () => { try { return new Set(JSON.parse(localStorage.getItem(KEY) || '[]')) } catch (_) { return new Set() } }
+    const mine = id => { const R = window.REG && window.REG.agents; return Array.isArray(R) && R.some(a => a && a.id === id) }
+    setInterval(() => {
+      const H = window.OZ_HIL, run = window.ozRunTurn; if (!H || !run) return
+      const was = seen(), now = Object.keys(S()).filter(k => /^commons\/pile\/[^/]+\/inbox\/[^/]+\.md$/.test(k) && !was.has(k)); if (!now.length) return
+      for (const k of now) {
+        was.add(k); const bot = k.split('/')[2]; if (!mine(bot)) continue
+        const from = (/\d{4}-\d{2}-\d{2}-\d{4}-([a-z0-9_-]+?)(?:-\d+)?\.md$/.exec(k) || [])[1] || 'another bot'
+        
+        
+        
+        
+        const bar = document.querySelector('.agent-bar[data-agent="' + bot + '"]')
+        if (bar && bar._running) { was.delete(k); continue }
+        try { window.toggleAgent && window.toggleAgent(bot, true) } catch (_) {}
+        
+        
+        
+        
+        Promise.resolve(run(bot, 'You have a note on the pile from ' + from + '. Read it and tell me what you would do; anything you do waits for my press.')).then(async () => {
+          const b = () => document.querySelector('.agent-bar[data-agent="' + bot + '"]')
+          for (let i = 0; i < 1200 && b() && b()._running; i++) await new Promise(r => setTimeout(r, 500))
+          H.ask(bot, { label: '✓ go ahead (' + from + '\'s note)', cmd: 'Go ahead.', run: () => run(bot, 'Go ahead.'), deny: () => run(bot, 'Hold off on that.') })
+        }).catch(() => {})
+      }
+      try { localStorage.setItem(KEY, JSON.stringify([...was].slice(-400))) } catch (_) {}
+    }, 2000)
+  }
+
   const st = document.createElement('style')
   st.textContent = '.cm-host{display:flex;flex-direction:column;gap:10px;padding:10px;font-size:1.05rem}' +
     '.cm-lanes{display:flex;flex-wrap:wrap;gap:8px}.cm-face{position:relative;display:flex;flex-direction:column;align-items:center;min-width:64px;min-height:64px;padding:6px;border-radius:12px;border:2px solid transparent;background:var(--card-bg2,rgba(127,127,127,.12));cursor:pointer;color:inherit;font:inherit}' +
     '.cm-face.on{border-color:var(--accent,#3a7)}.cm-face-img{width:40px;height:40px;border-radius:50%;object-fit:cover}.cm-face-letter{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:rgba(127,127,127,.25)}' +
     '.cm-count{position:absolute;top:2px;right:2px;min-width:22px;height:22px;border-radius:11px;background:#2f9e5a;color:#fff;font-size:.8rem;display:grid;place-items:center}' +
-    '.cm-tools{display:flex;flex-wrap:wrap;gap:8px}.cm-btn{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;font:inherit;cursor:pointer}' +
+    '.cm-tools{display:flex;flex-wrap:wrap;gap:8px}.cm-btn{min-height:var(--hit);min-width:var(--hit);padding:0 14px;border-radius:10px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;font:inherit;cursor:pointer}' +
     '.cm-btn:focus-visible,.cm-face:focus-visible,.cm-in:focus-visible{outline:3px solid var(--accent,#3a7);outline-offset:2px}.cm-go{background:#2f9e5a;color:#fff;border-color:#2f9e5a}' +
     '.cm-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;border-top:1px solid rgba(127,127,127,.25)}.cm-what{flex:1 1 220px}.cm-wait{background:rgba(47,158,90,.08)}.cm-wait.held{opacity:.65}' +
     '.cm-body{flex-basis:100%;white-space:pre-wrap;margin:0;padding:8px;border-radius:8px;background:rgba(127,127,127,.1)}.cm-add{display:flex;flex-wrap:wrap;gap:8px;align-items:end}' +
-    '.cm-lab{display:flex;flex-direction:column;gap:4px;font-size:.95rem}.cm-in{min-height:44px;font:inherit}.cm-drop{border:2px dashed rgba(127,127,127,.5);padding:6px;border-radius:10px}.cm-say{margin:0}'
+    '.cm-lab{display:flex;flex-direction:column;gap:4px;font-size:.95rem}.cm-in{min-height:var(--hit);font:inherit}.cm-drop{border:2px dashed rgba(127,127,127,.5);padding:6px;border-radius:10px}.cm-say{margin:0}'
   document.head.appendChild(st)
 })()

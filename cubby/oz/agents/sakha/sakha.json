@@ -25,7 +25,8 @@
       "read_card",
       "canvas_go",
       "canvas_read",
-      "canvas_due"
+      "canvas_due",
+      "pile_note"
     ],
     "canvas": [
       "canvas_controls",
@@ -38,8 +39,7 @@
       "add_class",
       "mark_done",
       "stage_card",
-      "file_card",
-      "pile_note"
+      "file_card"
     ]
   }
 }

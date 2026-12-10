@@ -105,7 +105,7 @@
 
   
   var config = {
-    sandboxDir: '~/totoII/sandbox',
+    sandboxDir: '~/Documents/0z/cubby/sandbox',
     autoRun: false,          
     maxPerReply: 20,         
     killSwitch: false,       

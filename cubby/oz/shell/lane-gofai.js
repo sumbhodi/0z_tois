@@ -671,7 +671,15 @@
   
   
   
-  var DONE_CLAIM = /\b(done|changed|updated|wrote|written|added|saved|created|fixed|inserted|applied|put (?:it |that |this )?(?:in|into)|(?:is|are|now) in (?:the|your|my) (?:box|file)|in (?:the|your|my) box)\b/i
+  
+  
+  
+  
+  
+  
+  
+  
+  var DONE_CLAIM = /^\W*(?:all\s+)?done\b|\bI(?:'ve|\u2019ve| have| just)?\s+(?:already\s+|now\s+|just\s+)?(?:changed|updated|wrote|written|added|saved|created|fixed|inserted|applied|put)\b|(?<!\bmay )(?<!\bmight )(?<!\bcould )(?<!\bwould )(?<!\bshould )\b(?:has|have) been (?:changed|updated|written|added|saved|created|fixed|inserted|applied|put)\b|\b(?:is|are|now|it's|it is) in (?:the|your|my) (?:box|file)\b/i
   var DONE_NEG = /\b(nothing|not|no|never|didn't|did not|haven't|have not|hasn't|wasn't|isn't|can't|cannot|couldn't|won't|unable)\b/i
   
   
@@ -684,7 +692,7 @@
     var sentences = String(replyText || '').split(/(?<=[.!?\n])\s+/)
     for (var i = 0; i < sentences.length; i++) {
       
-      var raw = sentences[i], s = raw.replace(DONE_STATUS, ''), m = DONE_CLAIM.exec(s)
+      var raw = sentences[i], s = raw.replace(DONE_STATUS, '').trim(), m = DONE_CLAIM.exec(s)   
       
       if (m && !DONE_NEG.test(s) && !/\?\s*$/.test(s)) return { ok: false, claim: raw.trim().slice(0, 140) }
     }
@@ -743,7 +751,11 @@
   
   
   
-  var DONE_CLAIM = /\b(staged|saved|added|drafted|queued|placed)\b|\b(is|it's|it is|now) (in|sitting in|waiting in) (the|your|his) box\b/i
+  
+  
+  
+  
+  var CLAIMED_WORDS = /\b(staged|saved|added|drafted|queued|placed)\b|\b(is|it's|it is|now) (in|sitting in|waiting in) (the|your|his|their) box\b/i
   function kickClaimed(t, have) {
     var rx = /```[a-zA-Z]*[ \t]*\n?([\s\S]*?)```/g, m, hits = [], outside = t
     while ((m = rx.exec(t))) {
@@ -758,7 +770,7 @@
       delete o.tool; hits.push({ name: nm, input: o, form: 'claimed', whole: true, at: m.index, len: m[0].length })
     }
     if (hits.length !== 1) return null                                                                               
-    return DONE_CLAIM.test(outside) ? hits[0] : null                                                                 
+    return CLAIMED_WORDS.test(outside) ? hits[0] : null                                                                 
   }
   
   function kickProse(text, names) {
@@ -1034,7 +1046,7 @@
     var t = String(text || ''), have = {}; (names || []).forEach(function (n) { have[n] = 1 })
     var kp = kickProse(t, names); if (kp) return { call: kp, rung: 1, form: kp.form }
     if (callerCutOff(t, have)) return { unsure: 'your call was cut off before its fence closed (the output cap), so nothing ran and the desk will not run half a call. Make it in smaller pieces: one class or one method per call.', rung: 1, form: 'cutoff' }
-    var acts = CALLER_ACT.test(callerOutside(t)) || DONE_CLAIM.test(callerOutside(t))
+    var acts = CALLER_ACT.test(callerOutside(t)) || CLAIMED_WORDS.test(callerOutside(t))
     var fs = callerFences(t, have)
     if (fs.length && acts) {
       
@@ -1148,10 +1160,10 @@
   
   
   
-  var CALLER_SYS = 'You are the TYPIST. A planner (Gemma) already decided what to do and wrote it below in her own words. ' +
-    'Your one job: make the tool call(s) that carry out her step, exactly. Copy file paths from the FILES list (fix a garbled path to the one ' +
-    'in the list). Copy code and prose she wrote VERBATIM into the payload; do not rewrite, shorten or improve it. ' +
-    'If her step names several actions, make one call per action, in order. Make the call(s) now; no explanation.'
+  var CALLER_SYS = 'You are the TYPIST. A planner (Gemma) already decided what to do and wrote it below in their own words. ' +
+    'Your one job: make the tool call(s) that carry out their step, exactly. Copy file paths from the FILES list (fix a garbled path to the one ' +
+    'in the list). Copy code and prose they wrote VERBATIM into the payload; do not rewrite, shorten or improve it. ' +
+    'If their step names several actions, make one call per action, in order. Make the call(s) now; no explanation.'
   function callerPrompt(text, files, his, open) {
     return CALLER_SYS + '\n\nHIS WORDS (the human): ' + String(his || '(not given)') + '\n\nOPEN FILE: ' + (open || '(none)') + '\nFILES: ' + ((files && files.length) ? files.join(', ') : '(none listed)') +
       '\n\nTHE PLANNER\'S STEP (Gemma\'s own words):\n' + String(text || '')
@@ -1202,12 +1214,12 @@
     if (c.input && c.input._unparsed) return { none: 'its arguments did not parse' }
     var sch = (tools || []).filter(function (t) { return t && (t.name === c.name || (t.function && t.function.name === c.name)) })[0]
     var us = callerUnstring(c.input, sch && (sch.input_schema || sch.parameters || (sch.function && sch.function.parameters)))
-    var cp = callerCopied(us.input, text, his, c.name); if (cp.bad) return { none: 'it would have written ' + cp.bad.join(', ') + ' itself (not in her words or his): dropped' }
+    var cp = callerCopied(us.input, text, his, c.name); if (cp.bad) return { none: 'it would have written ' + cp.bad.join(', ') + ' itself (not in the planner\'s words or the human\'s): dropped' }
     return { call: { name: c.name, input: cp.input, whole: true, swapped: cp.swapped, echoed: cp.echoed, parsed: us.parsed } }
   }
   
   function callerFixed(call) {
-    return (call.swapped && call.swapped.length ? ' (her block swapped in: ' + call.swapped.join(', ') + ')' : '') +
+    return (call.swapped && call.swapped.length ? ' (their block swapped in: ' + call.swapped.join(', ') + ')' : '') +
       (call.echoed && call.echoed.length ? ' (an echo, one line: ' + call.echoed.join(', ') + ')' : '') +
       (call.parsed && call.parsed.length ? ' (a list typed as a string, parsed: ' + call.parsed.join(', ') + ')' : '')
   }
@@ -1243,6 +1255,43 @@
   }
   function callerOn(agentId) { return callerTop(agentId) !== 'off' && callerLocal(agentId) }
   function callerClimb(agentId) { return ballGet('toto_anthropic_key') ? CALLER_CLIMB[callerTop(agentId)] || [] : [] }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  var STRIKES_OUT = 3
+  function umpire(o) {
+    o = o || {}
+    var who = String(o.who || 'assistant'), job = String(o.job || ''), strikes = [], notes = []
+    var put = o.log || function (row) { try { if (typeof window !== 'undefined' && window.OZ_OUTCOMES) window.OZ_OUTCOMES.put(row) } catch (_) {} }
+    function row(kind, call, why) { try { put({ kind: kind, call: call, bot: who, job: job.slice(0, 200), why: String(why || '').slice(0, 300), strikes: strikes.length }) } catch (_) {} }
+    var U = {
+      strike: function (why) {
+        if (U.out) return U.state()
+        strikes.push(String(why || 'a miss')); row('strike', 'strike', why)
+        if (strikes.length >= STRIKES_OUT) U.out = true
+        return U.state()
+      },
+      foul: function (why) { notes.push({ call: 'foul', why: String(why || '') }); row('foul', 'foul', why); return U.state() },
+      ball: function (why) { notes.push({ call: 'ball', why: String(why || '') }); row('foul', 'ball', why); return U.state() },
+      out: false,
+      
+      state: function () {
+        return { who: who, job: job, strikes: strikes.length, out: U.out, tried: strikes.slice(), noted: notes.slice(),
+          back: U.out ? who + ' is out on "' + job.slice(0, 80) + '" after ' + STRIKES_OUT + ' strikes: ' + strikes.join(' · ') + (notes.length ? ' (and ' + notes.length + ' noted, not counted: ' + notes.map(function (n) { return n.call + ' ' + n.why }).join(' · ') + ')' : '') : '' }
+      }
+    }
+    return U
+  }
   
   
   
@@ -1315,11 +1364,90 @@
     return { unsure: line, rung: tried.length > 1 ? 3 : 2, form: 'nothing typed' }
   }
 
+  
+  
+  
+  
+  
+  
+  
+  
+  var HAND_BUILD = /\b(write|writing|add|adding|create|creating|implement|implementing|build|building|fill(?:ing)? in|put|putting|code|draft|drafting|make|making|generate|stub(?:bing)? out|set(?:ting)? up|finish|finishing|type|typing)\b/i
+  var HAND_CODE = /\b(constructor|constructors|method|methods|getter|getters|setter|setters|field|fields|class|loop|variable|main|function|javadoc|doc comments?|override|super|import|array|list|switch|return|printf?|println|test|tests|validation|exception|file|line|lines|step)\b|\b[A-Z][a-z]+(?:[A-Z][a-z]+)+\b|\w+\(\)/
+  var HAND_BOX = /\b(the|your|his|their|my) box\b|\bbox bot\b/i
+  var HAND_TEACH = /\byourself\b|^\s*(try|you|go ahead and|now you)\b|\byou (can|could|should|need to|might) (write|add|type|put|code)\b/i
+  var HAND_NEG = /\b(not|don't|do not|never|won't|without|instead of|before you|no need)\b/i
+  
+  
+  
+  
+  
+  function handCall(src) {
+    var m = /^\s*(sq_draft|squiggy_task|mc_stage)\s*[({]([\s\S]*)[)}]\s*;?\s*$/.exec(String(src || '')); if (!m) return null
+    var body = m[2].replace(/<\|"\|>/g, '"'), args = {}, re = /(\w+)\s*[=:]\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^,\s)}]+))/g, a
+    while ((a = re.exec(body))) args[a[1]] = (a[2] != null ? a[2] : a[3] != null ? a[3] : a[4]).replace(/\\(["'\\])/g, '$1').replace(/\\n/g, '\n')
+    var ask = args.ask || args.task || args.text || ''
+    if (!ask && args.code) ask = 'Put this code in the file, where it belongs:\n\n' + args.code
+    if (!ask) return null
+    return { ask: ask, file: args.file || '', at: args.at || '', why: 'a ' + m[1] + ' call written in the chat' }
+  }
+  
+  
+  
+  
+  
+  function kickNotes(answer) {
+    var lines = String(answer || '').replace(/```[\s\S]*?```/g, '').split('\n'), out = [], cur = null
+    for (var i = 0; i < lines.length; i++) {
+      var m = /^\s*(?:[-*>]\s*)?(?:\*\*)?\s*to\s+(BOX|PLAN|HIL)\s*(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.*)$/i.exec(lines[i])
+      if (m) { cur = { to: m[1].toUpperCase(), text: m[2].trim() }; out.push(cur); continue }
+      if (cur && lines[i].trim()) cur.text += (cur.text ? '\n' : '') + lines[i].trim(); else cur = null
+    }
+    
+    
+    out.forEach(function (n) {
+      var m = /^([\s\S]*?)\s*(?:←|<-)\s*([^\n]+)/.exec(n.text); if (!m) return
+      var src = m[2].trim(), p
+      n.target = m[1].replace(/[`*]/g, '').trim()
+      if ((p = /\bPLAN\s+step\s+(\d+)/i.exec(src))) n.src = { kind: 'plan', n: +p[1] }
+      else if ((p = /\bBRIEF\s+(?:Part\s+)?([A-Z0-9]+)\b/i.exec(src))) n.src = { kind: 'brief', part: p[1].toUpperCase() }
+      else if ((p = /\blines?\s+(\d+)\s*[–-]\s*(\d+)/i.exec(src))) n.src = { kind: 'lines', a: +p[1], b: +p[2] }
+      if (n.src) n.why = src
+    })
+    return out.filter(function (n) { return n.text })
+  }
+  function kickHandoff(answer) {
+    var text = String(answer || '')
+    
+    
+    
+    
+    
+    var fences = []; text.replace(/```([^\n]*)\n([\s\S]*?)```/g, function (_, lang, body) { if (body.trim() && !/^\s*(sh|bash|zsh|shell|console|terminal)\b/i.test(lang)) fences.push(body.replace(/\s+$/, '')) ; return '' })
+    for (var f = fences.length - 1; f >= 0; f--) { var c = handCall(fences[f]); if (c) return c }
+    var lastLine = text.replace(/```[\s\S]*?```/g, '').trim().split('\n').pop() || ''
+    var c2 = handCall(lastLine.replace(/^`|`$/g, '')); if (c2) return c2
+    if (fences.length) return { ask: 'Put this code from the chat into the open file, where it belongs:\n\n' + fences.join('\n\n'), why: 'code in the chat' }
+    var plain = text.replace(/`[^`\n]*`/g, function (m) { return m.replace(/[.!?]/g, ' ') })   
+    var sentences = plain.split(/(?<=[.!?\n])\s+/), pick = ''
+    for (var i = 0; i < sentences.length; i++) {
+      var raw = sentences[i].trim(); if (!raw) continue
+      if (HAND_TEACH.test(raw) || HAND_NEG.test(raw)) continue
+      if ((HAND_BUILD.test(raw) && (HAND_CODE.test(raw) || HAND_BOX.test(raw))) || (HAND_BOX.test(raw) && /\b(send|sending|hand|handing|pass|passing|give|giving)\b/i.test(raw))) pick = raw   
+    }
+    if (!pick) return null
+    var ask = pick.replace(/^(so|ok(?:ay)?|now|next|then|great|alright|sure)[,:]?\s+/i, '').replace(/^(i'll|i will|let me|let's|we'll|we can|i can|shall i|want me to|should i)\s+/i, '').replace(/\?\s*$/, '.')
+    return { ask: ask.charAt(0).toUpperCase() + ask.slice(1), why: 'said in the chat' }
+  }
+
   var API = {
     MAP: MAP,
     lintReads: lintReads,
     lintDone: lintDone,   
+    kickNotes: kickNotes,   
+    kickHandoff: kickHandoff,   
     kickProse: kickProse,   
+    umpire: umpire, STRIKES_OUT: STRIKES_OUT,   
     toolCaller: toolCaller,   
     callerOn: callerOn, callerTop: callerTop, callerClimb: callerClimb, callerLocal: callerLocal, CALLER_TOPS: CALLER_TOPS, CALLER_MODELS: CALLER_MODELS,
     _callerGrammar: callerGrammar, _callerFromGrammar: callerFromGrammar,   

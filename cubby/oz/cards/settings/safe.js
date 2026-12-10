@@ -519,8 +519,8 @@
         b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'sync home')
         b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:99999;background:#173c2a;color:#fff;border:2px solid #2fae5a;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;font:15px -apple-system,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.4)'
         b.innerHTML = '<span style="flex:1">\ud83c\udfe1 the Mac handed over its gate (<b>' + esc(gateArg) + '</b>).<br><span class="sg-safe-note" aria-live="polite" style="opacity:.9;font-size:13px"></span></span>' +
-          '<button type="button" class="sg-gate-banner-go" style="font:inherit;font-weight:700;padding:12px 16px;border-radius:10px;border:0;background:#2fae5a;color:#fff;min-height:44px">sync home now</button>' +
-          '<button type="button" class="sg-gate-banner-x" aria-label="dismiss" style="font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #6b7;background:transparent;color:#fff;min-height:44px">\u2715</button>'
+          '<button type="button" class="sg-gate-banner-go" style="font:inherit;font-weight:700;padding:12px 16px;border-radius:10px;border:0;background:#2fae5a;color:#fff;min-height:var(--hit)">sync home now</button>' +
+          '<button type="button" class="sg-gate-banner-x" aria-label="dismiss" style="font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #6b7;background:transparent;color:#fff;min-height:var(--hit)">\u2715</button>'
         document.body.appendChild(b)
         b.querySelector('.sg-gate-banner-x').addEventListener('click', function () { b.remove() })
         b.querySelector('.sg-gate-banner-go').addEventListener('click', function () { syncHome(b, 'diary') })

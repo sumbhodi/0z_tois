@@ -180,11 +180,11 @@ the code
 - ONE fenced block holds all the code. No prose after it, no second block, no greeting, no sign-off.
 - When the job asks for a REPLACES line, it goes on its own line before the block, copied exactly from the file.
 
-THE HOUSE RULES FOR A DRAFT (the human is a student; these are his rules)
+THE HOUSE RULES FOR A DRAFT (the human is a student; these are their rules)
 - No traps. Real code that compiles and runs. The tool the teacher wants: the exact names, types and access words the brief or the job gives; nothing clever in their place. Anything the job leaves open may vary, as long as it still works.
 - Java: every public, private, static and void gets a short comment saying what it means right there: WHO can call it (public / private), WHOSE it is (static = the class's, none = each object's), WHAT comes back (void = nothing, or the type). A method also gets a javadoc when the file's own methods have them.
 - Web code: accessibility is the product. Every control is named (a <label>, or aria-label when there is no visible text); every image has alt text (alt="" when it is only decoration); real elements for real jobs (<button> to act, <a> to go somewhere); big, readable text and targets.
-- Keep his comments. Never delete a comment he wrote; a comment that is wrong now gets a correction beside it.`,
+- Keep their comments. Never delete a comment they wrote; a comment that is wrong now gets a correction beside it.`,
   },
   mc_teach: {
     pronouns: 'they/them',
@@ -303,9 +303,53 @@ function localProbe() {
 }
 function localDown() { LOCAL_STATE.up = false; LOCAL_STATE.at = Date.now() }
 function isLocalFirst(agentId) { try { return !!(window.AGENT_DATA && window.AGENT_DATA[agentId] && window.AGENT_DATA[agentId].local_first === true) } catch (_) { return false } }
-if (typeof window !== 'undefined') window.OZ_LOCAL = { state: LOCAL_STATE, probe: localProbe, down: localDown, isLocalFirst }
+
+if (typeof window !== 'undefined') window.OZ_LOCAL = { state: LOCAL_STATE, probe: localProbe, down: localDown, isLocalFirst, wake: localWake, wantOf: wantOf }
 
 
+if (typeof window !== 'undefined') setTimeout(() => { try {
+  const P = window.OZ_PROFILE, ids = (P && P.agents) || Object.keys(window.AGENT_BARS || {})
+  if (ids.some(id => { const w = wantOf(id); return w && provOf(w) === 'local' })) localWake()
+} catch (_) {} }, 5000)
+
+
+
+function wantOf(agentId) {
+  const MC_HELPERS = { mc_squiggy: 1, mc_fix: 1, mc_teach: 1, mc_auto: 1 }
+  const helperParent = id => { const A = window.AGENT_DATA || {}; return Object.keys(A).find(k => Array.isArray((A[k] || {}).helpers) && A[k].helpers.some(h => h && h.id === id)) || '' }
+  return engGet('toto_bot_' + agentId + '_model') || (MC_HELPERS[agentId] ? engGet('toto_bot_squiggy_model') : '') || (helperParent(agentId) ? engGet('toto_bot_' + helperParent(agentId) + '_model') : '')
+}
+
+
+
+
+
+let _wake = null
+function wakeNote(text) {
+  try { let n = document.getElementById('oz-wake-note'); if (!text) { if (n) n.remove(); return }
+    if (!n) { n = document.createElement('div'); n.id = 'oz-wake-note'; n.setAttribute('role', 'status'); n.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99999;background:#1b1a24;color:#ffe9b0;border:1px solid #ffc64a;border-radius:12px;padding:10px 18px;font:600 15px/1.3 system-ui;box-shadow:0 8px 24px rgba(0,0,0,.5)'; document.body.appendChild(n) }
+    n.textContent = text } catch (_) {}
+}
+async function localLoaded() {
+  try { const r = await fetch('http://127.0.0.1:8080/v1/models'); if (!r.ok) return false; const j = await r.json(); const d = (j && j.data) || []; return d.length > 0 && (d.some(m => m.loaded === true) || !d.some(m => 'loaded' in m)) } catch (_) { return false }
+}
+function localWake(signal) {
+  if (typeof window === 'undefined' || !window.__TAURI__ || window.ozLocalOff === true) return Promise.resolve({ ok: false })
+  if (_wake) return _wake
+  _wake = (async () => {
+    if (await localLoaded()) { LOCAL_STATE.up = true; LOCAL_STATE.at = Date.now(); return { ok: true } }
+    wakeNote('🔥 waking the local model (yocal)… about a minute the first time')
+    try { const C = window.__TAURI__.core || window.__TAURI__; await C.invoke('run_engine', { which: 'yocal-start' }) } catch (_) {}
+    const t0 = Date.now()
+    while (Date.now() - t0 < 240000) {
+      if (signal && signal.aborted) { wakeNote(''); return { ok: false } }
+      if (await localLoaded()) { LOCAL_STATE.up = true; LOCAL_STATE.at = Date.now(); wakeNote('🟢 the local model is up'); setTimeout(() => wakeNote(''), 2500); return { ok: true } }
+      await new Promise(r => setTimeout(r, 2000))
+    }
+    wakeNote(''); return { ok: false, error: "yocal did not come up in 4 minutes — the ⚙ engine page's board says why" }
+  })().finally(() => { _wake = null })
+  return _wake
+}
 function pickProvider(agentId) {
   
   
@@ -317,7 +361,10 @@ function pickProvider(agentId) {
   
   const MC_HELPERS = { mc_squiggy: 1, mc_fix: 1, mc_teach: 1, mc_auto: 1 }
   
-  const want0 = engGet('toto_bot_' + agentId + '_model') || (MC_HELPERS[agentId] ? engGet('toto_bot_squiggy_model') : '')
+  
+  const helperParent = id => { const A = window.AGENT_DATA || {}; return Object.keys(A).find(k => Array.isArray((A[k] || {}).helpers) && A[k].helpers.some(h => h && h.id === id)) || '' }
+  
+  const want0 = wantOf(agentId)
   
   const want = Object.prototype.hasOwnProperty.call(RETIRED_CLOUD, want0) ? RETIRED_CLOUD[want0] : want0
   
@@ -1086,11 +1133,33 @@ without it. Cite your sources either way.`)
     
     
     const _on = pointersOn(agentId)
-    if (_on) parts.push(notesIndex(active, _on))
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    let nb = []
+    if (_on) nb.push(notesIndex(active, _on))
     else if (active.length) {
-      parts.push('\n--- NOTES (loaded from the chart) ---')
-      active.forEach(n => parts.push(`[${n.folder || 'root'}] ${n.display}:\n${n.body}`))
+      nb.push('\n--- NOTES (loaded from the chart) ---')
+      active.forEach(n => nb.push(`[${n.folder || 'root'}] ${n.display}:\n${n.body}`))
     }
+    if (get === engGet) {
+      const F = (window.__OZ_NOTES_HEAD = window.__OZ_NOTES_HEAD || {}), mode = _on ? 'ptr' : 'body'
+      let histN = 0; try { histN = loadHist(agentId).length } catch (_) {}
+      
+      
+      const fz = F[agentId]
+      
+      if (fz && fz.mode === mode && histN >= fz.histN) { nb = fz.parts; fz.histN = histN }
+      else F[agentId] = { mode, parts: nb, histN, keys: active.map(n => String(n.display) + '\u0000' + String(n.body)) }
+    }
+    nb.forEach(x => parts.push(x))
   } catch (_) {}
   
   
@@ -1386,6 +1455,7 @@ function liveLayer(agentId) {
   
   
   try { const n = pileInboxLine(agentId); if (n) out.push(n) } catch (_) {}
+  try { const n = pileReadLine(agentId); if (n) out.push(n) } catch (_) {}   
   
   
   
@@ -1393,14 +1463,36 @@ function liveLayer(agentId) {
   
   try { const f = feelLine(agentId); if (f) out.push(f) } catch (_) {}
   try { const f = sandboxToc(agentId); if (f) out.push(f) } catch (_) {}
+  try { const f = notesSinceLine(agentId); if (f) out.push(f) } catch (_) {}   
   return out.join('\n')
 }
+
+
+
+
+
+
+function notesSinceLine(agentId) {
+  const fz = (window.__OZ_NOTES_HEAD || {})[agentId]; if (!fz || !Array.isArray(fz.keys)) return ''
+  const have = {}; fz.keys.forEach(k => { have[k] = 1 })
+  const fresh = notesFor(agentId).filter(n => !have[String(n.display) + '\u0000' + String(n.body)])
+  if (!fresh.length) return ''
+  const L = ['--- NOTES WRITTEN THIS CHAT (new or changed since your head was read; the head\u2019s NOTES section does not have these yet) ---']
+  fresh.sort((a, b) => String(a.display).localeCompare(String(b.display))).forEach(n => L.push(fz.mode === 'ptr' ? notePointer(n) : '[' + (n.folder || 'root') + '] ' + n.display + ':\n' + n.body))
+  return L.join('\n')
+}
+
+
+
+
 function feelLine(agentId) {
-  const D = (window.AGENT_DATA || {})[String(agentId || '').toLowerCase()] || {}, f = D.feel
+  const A = window.AGENT_DATA || {}, id = String(agentId || '').toLowerCase()
+  const parent = A[id] ? null : Object.keys(A).find(k => Array.isArray((A[k] || {}).helpers) && A[k].helpers.some(h => h && h.id === id))
+  const D = A[id] || (parent && A[parent]) || {}, f = D.feel
   const e = f && (window.SANDBOX || {})[f]; if (!e) return ''
   const t = String(e.data == null ? '' : e.data).trim(), MAX = 6000
   if (!t) return ''
-  return '─── HIS FEEL (' + f + ': what he showed he likes and dislikes; plan the way it says. Add a line with add_note to:"feel", never rewrite one) ───\n' +
+  return '─── THEIR FEEL (' + f + ': what they showed they like and dislike; plan the way it says. Add a line with add_note to:"feel", never rewrite one) ───\n' +
     (t.length > MAX ? t.slice(-MAX) + '\n(the newest ' + MAX + ' characters; the file is longer)' : t)
 }
 
@@ -1436,10 +1528,41 @@ function pileInboxLine(agentId) {
     
     
     
-    const whole = raw.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^#[^\n]*\n+/, '').replace(/\n{3,}/g, '\n\n').trim(), WHOLE_MAX = 6000
+    
+    
+    
+    
+    const clip = (/📎 (commons\/files\/\S+)/.exec(raw) || [])[1], cf = clip && S[clip] && typeof S[clip].data === 'string' ? S[clip].data.trim() : ''
+    const whole = (raw.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^#[^\n]*\n+/, '').replace(/\n{3,}/g, '\n\n').trim() + (cf ? '\n\n📎 ' + clip + ', as passed:\n' + cf : '')), WHOLE_MAX = 6000
     const shown = whole.length > WHOLE_MAX ? whole.slice(0, WHOLE_MAX) + '\n… (' + (whole.length - WHOLE_MAX) + ' more characters: read_file ' + f.replace('/inbox/', '/read/') + ')' : whole
     return '- ' + who + ' [' + f + ']:\n' + shown.split('\n').map(l => '    ' + l).join('\n')
   }).join('\n')
+}
+
+
+
+
+
+
+
+
+
+function pileRead(agentId) {
+  const S = window.SANDBOX || {}, id = String(agentId || '').toLowerCase(), pre = 'pile/' + id + '/read/', cpre = 'commons/' + pre
+  return Object.keys(S).filter(k => (k.indexOf(pre) === 0 || k.indexOf(cpre) === 0) && /\.md$/.test(k)).sort((a, b) => a.slice(a.lastIndexOf('/')) < b.slice(b.lastIndexOf('/')) ? 1 : -1)
+}
+function pileReadLine(agentId) {
+  const fs = pileRead(agentId); if (!fs.length) return ''
+  const S = window.SANDBOX || {}, READ_MAX = 8000; let used = 0; const shown = [], named = []
+  for (const f of fs) {
+    const raw = String((S[f] || {}).data || '')
+    const clip = (/📎 (commons\/files\/\S+)/.exec(raw) || [])[1], cf = clip && S[clip] && typeof S[clip].data === 'string' ? S[clip].data.trim() : ''
+    const whole = raw.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^#[^\n]*\n+/, '').replace(/\n{3,}/g, '\n\n').trim() + (cf ? '\n\n📎 ' + clip + ', as passed:\n' + cf : '')
+    const from = (/\d{4}-\d{2}-\d{2}-\d{4}-([a-z0-9_-]+?)(?:-\d+)?\.md$/.exec(f) || [])[1] || '?'
+    if (used + whole.length > READ_MAX) { named.push(f); continue }
+    used += whole.length; shown.push('- from ' + from + ' [' + f + ']:\n' + whole.split('\n').map(l => '    ' + l).join('\n'))
+  }
+  return 'NOTES YOU HAVE READ (kept while their class lives; newest first):\n' + shown.join('\n') + (named.length ? '\n(older, not shown: ' + named.join(' · ') + ')' : '')
 }
 
 
@@ -2345,7 +2468,9 @@ function saveHist(id, h) {
 
 
 
-window.engineHist = { load: loadHist, save: saveHist, seam: (id, kind, info, next, alsoSeen) => { try { if (window.OZ_L0) window.OZ_L0.seam(id, kind, info, next, alsoSeen) } catch (e) { try { console.error('[L0] seam threw', e) } catch (_) {} } } }
+
+
+window.engineHist = { load: loadHist, save: saveHist, seam: (id, kind, info, next, alsoSeen) => { try { if (window.__OZ_NOTES_HEAD) delete window.__OZ_NOTES_HEAD[id] } catch (_) {} ; try { if (window.OZ_L0) window.OZ_L0.seam(id, kind, info, next, alsoSeen) } catch (e) { try { console.error('[L0] seam threw', e) } catch (_) {} } } }
 
 
 
@@ -2596,6 +2721,11 @@ window.enginePace = provPace
 
 window.engineRaw = async function ({ agentId, extra, messages, onChunk, signal, slim, nopace, tag, tool, tools, rounds, live: liveGiven, bare, temperature, schema, model: pinned }) {   
   
+  
+  
+  
+  
+  { const w = pinned || wantOf(agentId); if (w && provOf(w) === 'local' && (LOCAL_STATE.up !== true || Date.now() - LOCAL_STATE.at > 10000)) { const r = await localWake(signal); if (r && r.error) return { error: r.error } } }
   const prov = pinned ? pinProvider(pinned) : pickProvider(agentId)
   if (!prov && pinned) return { error: 'cannot call ' + pinned + ' here: no key for its provider (or yocal is down).' }
   if (!prov) return { error: fenceNote(agentId) || 'no key yet — open ⚙️ settings and add one (a free Google key works).' }

@@ -71,9 +71,15 @@
   if (window.OZ_CLOCK) return
 
   
+  
+  
+  
+  
+  
   const GEO_KEY = 'oz_geo', GEO_TTL = 864e5, SLC = { lat: 40.76, lon: -111.89 }
   let geoP = null
   function geo() {
+    if (window.ozBeta === true) { try { const m = JSON.parse(localStorage.getItem('oz_geo_manual') || 'null'); if (m && m.lat != null) return Promise.resolve({ lat: m.lat, lon: m.lon }) } catch (_) {} return Promise.resolve(null) }   
     
     try { const m = JSON.parse(localStorage.getItem('oz_geo_manual') || 'null'); if (m && m.lat != null) return Promise.resolve({ lat: m.lat, lon: m.lon }) } catch (_) {}
     try { const c = JSON.parse(localStorage.getItem(GEO_KEY) || 'null'); if (c && Date.now() - c.ts < GEO_TTL) return Promise.resolve({ lat: c.lat, lon: c.lon }) } catch (_) {}
@@ -95,7 +101,9 @@
   const cache = { wx: null, forecast: null, air: null, sun: null, ts: 0 }
 
   async function refresh() {
-    const { lat, lon } = await geo()
+    
+    const g = await geo(); if (!g) return
+    const { lat, lon } = g
     const rt = Math.round
     
     try {

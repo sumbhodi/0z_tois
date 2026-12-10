@@ -73,6 +73,7 @@
 
 
 
+
 .card-injection .inj-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }   
 
 
@@ -85,7 +86,7 @@
 
 .pc-agent-row { display: flex; gap: 4px; }
 .pc-agent-row .pc-sel { flex: 1; }
-.pc-agent-reset { width: 34px; flex-shrink: 0; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-sm); font: inherit; font-size: var(--fs-label); cursor: pointer; }
+.pc-agent-reset { width: var(--hit); flex-shrink: 0; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-sm); font: inherit; font-size: var(--fs-label); cursor: pointer; }
 .pc-agent-reset:hover { border-color: var(--med); color: var(--med-bright); }
 .pc-agent-reset:hover { border-color: var(--accent); color: var(--accent); }   
 

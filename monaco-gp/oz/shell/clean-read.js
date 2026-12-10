@@ -123,7 +123,7 @@
       if (!w2) return prose(c2).slice(0, CAP) + (w ? doorNote('the plain reader was turned away (' + w[1] + '), and the browser rung carried this read in through the side door' + (j2.declared && c2.length >= 3500 ? ', past a paywall the page itself declares' : '') + '.') : (j2.declared && c2.length >= 3500 ? doorNote('the page declares a paywall to robots, yet handed the whole story to a plain reader — the side door was open.') : ''))
       w = w2
     }
-    if (!w) w = ['refused', 'no reader could get in — the reading rungs are toggled off, or the local reader is down (start it: ~/Local/crawl4ai/server.sh)']
+    if (!w) w = ['refused', 'no reader could get in — the reading rungs are toggled off, or the local reader is down (it is not part of this beta)']
     throw wallError(w)
   }
   

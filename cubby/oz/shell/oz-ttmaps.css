@@ -78,6 +78,7 @@
 
 
 
+
 .ctx-maps { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; }
 .ab-map, .ab-glob, .ab-nowtrip {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
@@ -111,7 +112,7 @@
 .ttm-title { font-size: var(--fs-ui); font-weight: 700; letter-spacing: 0.01em; }
 .ttm-sub { font-size: var(--fs-chrome); color: var(--muted, #998877); }
 .ttm-x {
-  margin-left: auto; flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px;
+  margin-left: auto; flex-shrink: 0; width: var(--hit); height: var(--hit); border-radius: 10px;
   background: var(--btn); border: 1px solid var(--line); color: var(--text);
   font-size: 20px; line-height: 1; cursor: pointer;
 }

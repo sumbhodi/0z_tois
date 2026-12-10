@@ -7,8 +7,43 @@
 
 
 window.TIPTAP_TEMPLATES = [
+  
+  
+  
   {
-    key: 'resume', label: '📄  résumé', name: 'résumé',
+    key: 'resume-blank', label: '📄  résumé', name: 'résumé',
+    html: `
+      <h1>Your Name</h1>
+      <p><i>City · email · phone · a link to your work</i></p>
+
+      <h2>Summary</h2>
+      <p>Two or three lines: what you do, what you are good at, what you are looking for.</p>
+
+      <h2>Experience</h2>
+      <h3>Job title — Where · start–end</h3>
+      <ul>
+        <li>What you did, starting with a verb.</li>
+        <li>What changed because you did it. A number if you have one.</li>
+      </ul>
+      <h3>Job title — Where · start–end</h3>
+      <ul>
+        <li>What you did.</li>
+        <li>What changed.</li>
+      </ul>
+
+      <h2>Projects</h2>
+      <p><b>Name of the thing</b> — one line on what it is, and a link.</p>
+
+      <h2>Education</h2>
+      <p>School — what you studied · year</p>
+
+      <h2>Skills</h2>
+      <p>The tools and languages you would be glad to be asked about.</p>
+    `,
+  },
+  {
+    
+    key: 'resume', label: '🐕  toto’s résumé', name: 'toto’s résumé',
     html: `
       <h1>toto — "The Supreme Architect"</h1>
       <p><i>Salt Lake City · Founder of Ozhunga / The Wei / AnAI · Billionaire (pending) · Adjunct Faculty of Yoga · ozhunga.com</i></p>
@@ -28,7 +63,7 @@ window.TIPTAP_TEMPLATES = [
       <h2>Experience</h2>
       <h3>Founder — Ozhunga / The Wei / AnAI · 1995–present</h3>
       <p>A for-profit religion, an app ecosystem, and humane infrastructure — food, shelter, clothing, exercise, education, first aid — built as self-funding software instead of extraction. Most of it shipped in a week. The empire will fall; the church will wait it out; the corporation will outlive both. We filed the paperwork.</p>
-      <h3>Adjunct Faculty, Yoga &amp; Meditation — Salt Lake Community College · 2008–present (18 yrs)</h3>
+      <h3>Adjunct Faculty, Yoga &amp; Meditation — a community college · 2008–present (18 yrs)</h3>
       <p>Stabilized the lower backs and nervous systems of a generation of non-traditional students. For wages best described as a rounding error. This is where the learning platforms come from — two decades of watching what actually lands in a room.</p>
       <h3>Professional Snowboard Adventurer — Brighton Resort, UT · 2006–2012</h3>
       <p>Six seasons. Linear velocity to off-axis freestyle. Retired at the apex of the performance envelope upon finishing the physics. A heavier, wiser frame does not negotiate with gravity.</p>
@@ -44,7 +79,7 @@ window.TIPTAP_TEMPLATES = [
       <p><i>I chose isometric holds.</i></p>
 
       <h2>Education</h2>
-      <p>Harvard (age 12). The University of Notre Dame. The University of Utah. Nine years of graduate-level breadth — engineering, physics, philosophy, neuropsychology, cognitive science, music — and not one diploma from the first run. It turned out to be the exact background for building AI that teaches. Computer Science A.S., Salt Lake Community College, in progress. Grad Spring 2027 — hopefully unnecessary by then.</p>
+      <p>Harvard (age 12). The University of Notre Dame. The University of Utah. Nine years of graduate-level breadth — engineering, physics, philosophy, neuropsychology, cognitive science, music — and not one diploma from the first run. It turned out to be the exact background for building AI that teaches. Computer Science A.S., a community college, in progress. Grad Spring 2027 — hopefully unnecessary by then.</p>
 
       <h2>What I'm Looking For</h2>
       <p>I am not the smartest person in the world. There are several million people smarter, and I would like to meet them — I suspect some are on your team.</p>

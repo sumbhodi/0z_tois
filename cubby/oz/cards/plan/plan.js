@@ -15,7 +15,9 @@
   
   
   
-  const isJsonPlan = n => /(^|\/)PLAN([.\-_ ][^/]*)?\.json$/i.test(n)
+  
+  
+  const isJsonPlan = n => /(^|\/)PLAN([.\-_ ][^/]*)?\.json$/i.test(n) && !/\.done\.json$/i.test(n)
   const isPlan = n => /\.(md|markdown|html?)$/i.test(n) || isJsonPlan(n)
 
   
@@ -181,6 +183,14 @@
     sayBuild('🔲 step ' + s.n + ' is a screen: the Builder is open for it' + (sc.name ? ' (' + sc.target + ' · ' + sc.name + ')' : '') + '. Design it there; its write is your press.')
     return { ok: true, board: true, step: s.n }
   }
+  
+  
+  function planCodeFor(text, target) {
+    const m = /([A-Za-z_$][\w$]*)\.java$/.exec(String(target || '')); if (!m) return ''
+    const blocks = [...String(text || '').matchAll(/```[ \t]*java[^\n]*\n([\s\S]*?)```/g)].map(x => x[1])
+    const mine = blocks.filter(b => { const d = /\b(?:class|interface|enum|record)\s+([A-Za-z_$][\w$]*)/.exec(b); return d && d[1] === m[1] })
+    return mine.sort((x, y) => y.length - x.length)[0] || ''
+  }
   async function buildStep(which, opts) {
     opts = opts || {}
     const steps = stepsNow(), s = typeof which === 'object' && which ? which : stepAt(which, steps)
@@ -191,6 +201,18 @@
     const target = opts.file || (S.state && S.state().file) || ''
     if (!target) return { ok: false, why: 'open the file this step goes in, then press build it' }
     if (target === file || target === file.replace(/\.html?$/i, '.md')) return { ok: false, why: 'the open file is the plan itself: open the file the step goes in' }
+    
+    
+    
+    
+    
+    const lifted = planCodeFor(s.text, target)
+    if (lifted && S.offer) {
+      let r; try { r = await S.offer(lifted, { file: target, who: 'the plan' }) } catch (e) { r = { ok: false, why: String((e && e.message) || e) } }
+      if (r && r.ok) sayBuild('step ' + s.n + ' is in the box as the plan wrote it (no model) · ' + (r.lands || '') + ' · read it, then insert')
+      else sayBuild('step ' + s.n + ': ' + ((r && r.why) || 'the plan\'s code did not reach the box'), true)
+      return Object.assign({}, r, { step: s.n, title: s.title, target, lifted: true })
+    }
     sayBuild('step ' + s.n + ' · drafting for ' + target.split('/').pop() + '…')
     const ask = 'Build this ONE step of the plan "' + file.split('/').pop() + '" into ' + target + '. Write only what this step asks for, in that file\'s own language, and nothing from the other steps.\n\n' + s.text
     let r
@@ -241,6 +263,27 @@
     walk = null; paintWalk(); sayBuild(end, /stopped/.test(end) && !/your word/.test(end))
     return { ok: true, said: end, done }
   }
+  
+  
+  
+  
+  
+  
+  const doneFile = () => file ? file.replace(/\.[^./]+$/, '') + '.done.json' : ''
+  function doneOf() { const t = doneFile() && textOf(doneFile()); try { const o = t ? JSON.parse(t) : {}; return o && typeof o === 'object' && o.steps ? o.steps : {} } catch (_) { return {} } }
+  function doneSet(step, on) {
+    const name = doneFile(); if (!name || !step) return
+    const all = doneOf()
+    if (on) all[step.title] = { n: step.n, at: new Date().toISOString() }; else delete all[step.title]
+    const content = JSON.stringify({ _: 'the steps they marked done in ' + file + ' (the ✓ in the Plan card, cards/plan/plan.js)', plan: file, steps: all }, null, 1) + '\n'
+    window.SANDBOX = window.SANDBOX || {}; window.SANDBOX[name] = { kind: 'code', ext: 'json', mime: 'application/json', data: content }
+    try { const c = window.__TAURI__ && (window.__TAURI__.core || window.__TAURI__); if (c && c.invoke) c.invoke('sandbox_write', { name, content }).catch(() => {}) } catch (_) {}
+    addButtons()
+  }
+  
+  
+  window.addEventListener('oz-write-failed', e => { const d = (e && e.detail) || {}; if (d.name && d.name === doneFile()) { try { sayBuild('the ✓ was not saved: ' + d.why, true) } catch (_) {} } })
+  const doneBtn = (s, on) => '<button type="button" class="plan-done' + (on ? ' on' : '') + '" data-done="' + s.n + '" aria-pressed="' + on + '" aria-label="' + (on ? 'done, press to undo: ' : 'mark done: ') + esc(s.title) + '" title="' + (on ? 'done · press to undo' : 'mark this step done') + '">' + (on ? '✓ done' : '✓') + '</button>'
   function addButtons() {   
     if (!card) return
     const steps = stepsNow()
@@ -249,13 +292,19 @@
       if (!steps[i]) return
       
       const scr = !!screenOf(steps[i]), b = node('<button type="button" class="plan-build" data-step="' + (i + 1) + '">' + (scr ? '🔲 build it on the board' : '▶ build it') + '</button>')
-      b.setAttribute('aria-label', (scr ? 'build it on the board: ' : 'build it: ') + steps[i].title); h.appendChild(b)
+      b.setAttribute('aria-label', (scr ? 'build it on the board: ' : 'build it: ') + steps[i].title)
+      
+      h.querySelectorAll('.plan-build, .plan-done').forEach(x => x.remove())
+      const on = !!doneOf()[steps[i].title]
+      h.appendChild(b); h.appendChild(node(doneBtn(steps[i], on))); h.classList.toggle('plan-step-done', on)
     })
     const list = card.querySelector('.plan-steps')
     if (list) {
       list.hidden = !!md || !steps.length
       
-      list.querySelector('ol').innerHTML = steps.map(s => { const scr = !!screenOf(s); return '<li><span>' + esc(s.title) + '</span> <button type="button" class="plan-build" data-step="' + s.n + '" aria-label="' + (scr ? 'build it on the board: ' : 'build it: ') + esc(s.title) + '">' + (scr ? '🔲 build it on the board' : '▶ build it') + '</button></li>' }).join('')
+      
+      const dn = doneOf()
+      list.querySelector('ol').innerHTML = steps.map(s => { const scr = !!screenOf(s), on = !!dn[s.title]; return '<li' + (on ? ' class="plan-step-done"' : '') + '><span>' + esc(s.title) + '</span> <button type="button" class="plan-build" data-step="' + s.n + '" aria-label="' + (scr ? 'build it on the board: ' : 'build it: ') + esc(s.title) + '">' + (scr ? '🔲 build it on the board' : '▶ build it') + '</button> ' + doneBtn(s, on) + '</li>' }).join('')
     }
     const all = card.querySelector('.plan-all'); if (all) all.disabled = !steps.length
   }
@@ -285,6 +334,11 @@
     body.querySelector('.plan-skip').addEventListener('click', () => { if (walk) walk.skip = true })
     body.querySelector('.plan-stop').addEventListener('click', () => { if (walk) walk.stop = true })
     body.addEventListener('click', e => { const b = e.target.closest('.plan-build'); if (b) { e.preventDefault(); e.stopPropagation(); buildStep(+b.dataset.step) } })
+    
+    body.addEventListener('click', e => { const d = e.target.closest('.plan-done'); if (!d) return; e.preventDefault(); e.stopPropagation()
+      const n = +d.dataset.done, st = stepsNow()[n - 1]; if (!st) return
+      doneSet(st, d.getAttribute('aria-pressed') !== 'true')
+      const again = body.querySelector('.plan-done[data-done="' + n + '"]'); if (again) again.focus() })
     listFiles(); watch()
     setTimeout(() => placeHome(card), 0)   
     const go = want || file; want = ''
@@ -297,7 +351,13 @@
   
   
   
+  
+  
+  
+  
+  
   function placeHome(c) {
+    return
     try {
       if (!c || !c.isConnected || !window.OZ_DOCK) return
       if ((JSON.parse(localStorage.getItem('toto_card_dock') || '{}')).plan) return   
@@ -316,7 +376,12 @@
   
   
   window.planOpen = function (name) {
-    if (card && card.isConnected) { if (window.toggleCard) window.toggleCard('plan', true); setTimeout(() => placeHome(card), 0); return open(name) }
+    
+    
+    
+    
+    
+    if (card && card.isConnected) { if (window.toggleCard) window.toggleCard('plan', true); return open(name) }
     want = name; if (window.toggleCard) window.toggleCard('plan', true); setTimeout(() => placeHome(card), 60); return { ok: true, file: name, opening: true }
   }
   window.PLAN = {
@@ -325,7 +390,14 @@
     
     state: () => ({ file, open: !!(card && card.isConnected), kind: /\.html?$/i.test(file) ? 'html' : isJsonPlan(file) ? 'plan' : file ? 'md' : '', shownAt: when, changed: !!(card && card.querySelector('.plan-say.on')), steps: stepsNow().length, walk: walk ? walk.i + 1 : 0, said: (card && card.querySelector('.plan-build-say') || {}).textContent || '' }),
     steps: () => stepsNow().map(s => ({ n: s.n, title: s.title })),
+    
+    done: () => { const d = doneOf(); return { file: doneFile(), steps: stepsNow().filter(s => d[s.title]).map(s => ({ n: s.n, title: s.title, at: d[s.title].at })) } },
     toMd: J => planToMd(J), readJson: text => readPlanJson(text),   
+    
+    
+    stepCode: (planFile, n, target) => { const e = (window.SANDBOX || {})[planFile]; if (!e) return ''
+      const md = /\.json$/i.test(planFile) ? ((J => J ? planToMd(J) : '')(readPlanJson(e.data))) : String(e.data || '')
+      const st = stepsOfMd(md), s = stepAt(n, st); return s ? planCodeFor(s.text, target) : '' },
     build: (which, opts) => buildStep(which, opts),
     screenOf: s => screenOf(s),   
     buildAll: opts => buildAll(opts),

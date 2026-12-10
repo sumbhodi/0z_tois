@@ -227,7 +227,7 @@
     let seenFile = '', seenNames = []
     try {
       const snap = P.read && P.screen ? P.read(agentId, P.screen(agentId).files) : null
-      if (snap && snap.text) { seenFile = 'the file on his screen, WITH LINE NUMBERS. This is the live state; trust it over memory:\n' + snap.text; seenNames = snap.names || [] }
+      if (snap && snap.text) { seenFile = 'the file on their screen, WITH LINE NUMBERS. This is the live state; trust it over memory:\n' + snap.text; seenNames = snap.names || [] }
       if (seenFile) turnRules.read = true   
     } catch (_) {}
     
@@ -253,7 +253,7 @@
     
     if (handoff && !mine.includes('attach')) {
       const what = (/\(they attached something THIS turn: ([^)]*)\)/.exec(handoff) || [, 'a file'])[1]
-      handoff = '--- THE HAND-OFF (they attached something THIS turn: ' + what + ') ---\nSay what it is in one line. A picture rides his message (look at it if you can see); a file is in the sandbox under that name: use your own tools on it. Never pretend to have handled what you cannot see.'
+      handoff = '--- THE HAND-OFF (they attached something THIS turn: ' + what + ') ---\nSay what it is in one line. A picture rides their message (look at it if you can see); a file is in the sandbox under that name: use your own tools on it. Never pretend to have handled what you cannot see.'
       if (landing) HANDED[agentId] = landing
     }
     const tail = [seenFile, handoff].filter(Boolean).join('\n\n')
@@ -340,7 +340,7 @@
       
       
       
-      if (r === 1 && calls.length && res.model) { try { ui.note('⚡ ' + res.model + ' · the provider’s own tool calling · ' + tools.length + ' tools' + (seenNames.length ? ' · 📖 on his screen, read: ' + seenNames.join(', ') : ''), 'pace') } catch (_) {} }
+      if (r === 1 && calls.length && res.model) { try { ui.note('⚡ ' + res.model + ' · the provider’s own tool calling · ' + tools.length + ' tools' + (seenNames.length ? ' · 📖 on their screen, read: ' + seenNames.join(', ') : ''), 'pace') } catch (_) {} }
       
       if (text.trim() && !afterTail) said = text.trim()
       
@@ -395,9 +395,9 @@
           turnRules.shown[cc] = true
           const parts = (window.OZ_CARD_PARTS && window.OZ_CARD_PARTS[cc]) || [], pt = (((window.TOOL_USE || {})[c.name]) || {}).part || ''
           const tab = parts.indexOf(pt) > -1 ? pt : (parts.indexOf('prep') > -1 ? 'prep' : (parts[0] || ''))
-          ui.note('\u26bd forced head: ' + rule.head + ' \u2014 opening the ' + cc + ' on "' + tab + '" so he can watch', 'call')
+          ui.note('\u26bd forced head: ' + rule.head + ' \u2014 opening the ' + cc + ' on "' + tab + '" so they can watch', 'call')
           const h = await runOne(agentId, { id: 'head', name: rule.head, input: tab ? { tab } : {} }, mine, ui, signal, count, base, chain)
-          if (!h.err) headOut = '(\u26bd ' + rule.head + ' ran first, by the desk: the ' + cc + ' is open in front of him)\n' + h.out + '\n\n'
+          if (!h.err) headOut = '(\u26bd ' + rule.head + ' ran first, by the desk: the ' + cc + ' is open in front of them)\n' + h.out + '\n\n'
         }
         if (rule && c.name === rule.head) turnRules.shown[cc] = true
         
@@ -414,19 +414,32 @@
         
         const _t0 = Date.now()   
         const sameKey = c.name + ' ' + JSON.stringify(c.input || {}), seen = turnRules.ran[sameKey]
-        const again = !!seen && seen.writes === turnRules.writes
+        
+        
+        
+        
+        
+        const bare = !c.input || !Object.keys(c.input).length
+        const again = !!seen && seen.writes === turnRules.writes && (!bare || seen.ranN === turnRules.ranN)
         if (again) turnRules.repeats++
+        
+        
+        
+        const pushNow = again && turnRules.repeats === 2 ? (((window.AGENT_DATA || {})[agentId] || {}).handoff === 'box'
+          ? '\n\n⚠ This is the second time you asked for the same thing. Do not read it again. ACT now, one of these: call sq_draft for the file the human named (ask = what to write, from their brief), or end your answer with ONE line: `to BOX: <file> ← BRIEF Part <letter>`.'
+          : '\n\n⚠ This is the second time you asked for the same thing. Do not ask again: answer the human from what you already have.') : ''
         const own = turnRules.deskMade && turnRules.deskMade[linkKey(c.name, c.input)]
           ? { out: c.name + ': already made this turn by the desk (the chain), so not made again. Its answer began: ' + turnRules.deskMade[linkKey(c.name, c.input)], err: false }
           : again
-          ? { out: c.name + ': you already called this, with the same input, this turn, and nothing has changed since, so it was not called again. What it answered then:\n' + String(seen.out).slice(0, 1500) + '\n\nAnswer the human from that now, or do something DIFFERENT (another tool, other input, or ask the human). The same call will not run again.', err: true }
+          ? { out: c.name + ': you already called this, with the same input, this turn, and nothing has changed since, so it was not called again.' + pushNow + ' What it answered then:\n' + String(seen.out).slice(0, 1500) + '\n\nAnswer the human from that now, or do something DIFFERENT (another tool, other input, or ask the human). The same call will not run again.', err: true }
           : (READ_FIRST[c.name] && !turnRules.read)
           ? { out: READ_FIRST[c.name].why, err: true }
           : await runOne(agentId, c, mine, ui, signal, count, base, chain)
         if (window.OZ_SCHEMA && window.OZ_SCHEMA.boxes && window.OZ_SCHEMA.boxes.opened(agentId).join() !== boxes0) turnRules.boxOpened = true
         const err = own.err
         let out = own.out
-        if (!again) turnRules.ran[sameKey] = { out: String(out || ''), writes: turnRules.writes }   
+        if (!again) turnRules.ranN = (turnRules.ranN || 0) + 1   
+        if (!again) turnRules.ran[sameKey] = { out: String(out || ''), writes: turnRules.writes, ranN: turnRules.ranN }   
         
         
         
@@ -504,7 +517,7 @@
       }
       if (signal && signal.aborted) { answer = said; break }
       
-      if (turnRules.repeats >= 3) { ui.note('the same call kept coming back unchanged (' + turnRules.repeats + ' times) — stopping here; say what you want differently and it goes on', 'out'); answer = said || '(stopped: the same call three times with nothing changed.)'; break }
+      if (turnRules.repeats >= 3) { turnRules.circled = true; ui.note('the same call kept coming back unchanged (' + turnRules.repeats + ' times) — stopping here; say what you want differently and it goes on', 'out'); answer = said || '(stopped: the same call three times with nothing changed.)'; break }
       if (r === MAX_ROUNDS) { ui.note(MAX_ROUNDS + ' rounds of tools and no last word — stopping here; say "go on" and it continues from what is on the page', 'out'); answer = said || '(stopped after ' + MAX_ROUNDS + ' rounds of tools.)' }
     }
     if (!answer) answer = said
@@ -526,6 +539,101 @@
       } else if (!dl.ok) {
         ui.note('⚠ nothing was written this turn: no tool that writes landed, though the reply says "' + dl.claim + '"', 'out')
         try { if (window.OZ_OUTCOMES) window.OZ_OUTCOMES.put({ kind: 'done_lint', bot: agentId, text: dl.claim }) } catch (_) {}
+      }
+    } catch (_) {}
+    
+    
+    
+    
+    
+    try {
+      const rec = (window.AGENT_DATA || {})[agentId] || {}, S = window.SQUIGGY_SKILLS, L = window.OZ_LANE
+      
+      
+      
+      
+      
+      let noted = false
+      try {
+        const notes = (L && L.kickNotes && !(signal && signal.aborted)) ? window.OZ_LANE.kickNotes(answer) : []
+        if (notes.length) {
+          const his = (() => { for (let i = (base || []).length - 1; i >= 0; i--) if (base[i] && base[i].role === 'user' && typeof base[i].content === 'string') return base[i].content; return '' })()
+          const J = window.OZ_JOBS, job = J && J.forProject ? J.forProject(J.projectOf(his)) : null
+          const brain = (window.OZ_METER && window.OZ_METER.lastBrain && window.OZ_METER.lastBrain(agentId)) || {}
+          const dir = (job ? job.dir : 'pile/notes') + '/inbox', stamp = new Date().toISOString().replace(/[:.]/g, '-')
+          window.SANDBOX = window.SANDBOX || {}
+          notes.forEach((n, i) => {
+            const f = dir + '/' + stamp + '-' + i + '-' + agentId + '-to-' + n.to + '.md'
+            window.SANDBOX[f] = { kind: 'doc', ext: 'md', mime: '', data: 'to: ' + n.to + '\nfrom: ' + agentId + '\nbrain: ' + (brain.model || '') + '\njob: ' + (job ? job.dir : '') + '\nat: ' + new Date().toISOString() + '\n\n' + n.text + '\n\n--- the end of the answer it came from ---\n' + String(answer).slice(-600) + '\n' }
+            try { if (window.OZ_OUTCOMES) window.OZ_OUTCOMES.put({ kind: 'note', bot: agentId, to: n.to, job: job ? job.dir : '', file: f, text: n.text.slice(0, 400) }) } catch (_) {}
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            const oneFile = said => { const names = Object.keys(window.SANDBOX || {}).filter(k => /\.(java|html|css|js|py)$/.test(k))
+              const hits = names.filter(k => said.indexOf(k) > -1 || new RegExp('\\b' + k.split('/').pop().replace(/\.\w+$/, '').replace(/[$]/g, '\\$') + '(?:\\.\\w+)?\\b').test(said))
+              const pj = job && job.project ? hits.filter(k => k.split('/')[0] === job.project) : hits, L2 = pj.length ? pj : hits; return L2.length === 1 ? L2[0] : '' }
+            if (n.to === 'BOX' && n.src && S) {
+              const file = oneFile(n.target || n.text)
+              if (!file) { ui.note('📨 to BOX ← ' + n.why + ': which file? "' + (n.target || '').slice(0, 60) + '" names no one file, so nothing moved', 'out'); noted = true }
+              else if (n.src.kind === 'plan') {
+                const plans = Object.keys(window.SANDBOX || {}).filter(k => /^plans\/[^/]+\/PLAN\.json$/.test(k) && (!job || String((window.SANDBOX[k] || {}).data || '').indexOf(job.project) > -1 || String((window.SANDBOX[k] || {}).data || '').indexOf(file.split('/').pop()) > -1))
+                const code = plans.map(pf => window.PLAN && window.PLAN.stepCode ? window.PLAN.stepCode(pf, n.src.n, file) : '').find(Boolean) || ''
+                if (code && S.offer) { S.offer(code, { file, who: 'the plan' }); ui.note('📨 to BOX ← PLAN step ' + n.src.n + ': the plan\u2019s own code for ' + file.split('/').pop() + ' is in the box (no model, read it, then ＋)', 'call') }
+                else ui.note('📨 to BOX ← PLAN step ' + n.src.n + ': no code block for ' + file.split('/').pop() + ' in that step of ' + (plans[0] || 'any plan for this project'), 'out')
+                noted = true
+              } else if (n.src.kind === 'brief') {
+                const B = job ? String(((window.SANDBOX || {})[job.dir + '/BRIEF.md'] || {}).data || '') : '', BL = B.split('\n')
+                const at = BL.findIndex(l => new RegExp('\\bPart\\s+' + n.src.part + '\\b', 'i').test(l)), end = at < 0 ? -1 : BL.findIndex((l, i) => i > at && (/\bPart\s+[A-Z0-9]\b/i.test(l) || /^\s*\d+\.\s+\S/.test(l)))
+                const sec = at < 0 ? '' : BL.slice(at, end < 0 ? undefined : end).join('\n').trim()
+                if (!sec) { ui.note('📨 to BOX ← BRIEF Part ' + n.src.part + ': ' + (job ? 'no Part ' + n.src.part + ' in ' + job.dir + '/BRIEF.md' : 'no job folder for this project: 📁 new job first'), 'out'); noted = true }
+                else { const P = window.OZ_PERM, auto = !!(P && P.rank && P.tier && P.rank(P.tier(agentId)) >= P.rank('robot'))
+                  S.handoff('Write ' + file.split('/').pop() + ' exactly as their brief says. Their words, Part ' + n.src.part + ', word for word from disk:\n\n' + sec, { auto, from: agentId, file, files: [job.dir + '/NOUNS.txt', job.dir + '/DECISIONS.md'] })
+                  ui.note('📨 to BOX ← BRIEF Part ' + n.src.part + (auto ? ', writing now for ' : ', waiting for your green press for ') + file.split('/').pop() + ' (their section, word for word)', 'call'); noted = true }
+              } else if (n.src.kind === 'lines') {
+                const P = window.OZ_PERM, auto = !!(P && P.rank && P.tier && P.rank(P.tier(agentId)) >= P.rank('robot'))
+                S.handoff(n.text.replace(/^[\s\S]*?(?:←|<-)\s*/, ''), { auto, from: agentId, file, at: n.src.a + '-' + n.src.b, files: job ? [job.dir + '/NOUNS.txt', job.dir + '/DECISIONS.md'] : [] })
+                ui.note('📨 to BOX ← lines ' + n.src.a + '–' + n.src.b + ' of ' + file.split('/').pop() + (auto ? ', writing now' : ', waiting for your green press'), 'call'); noted = true
+              }
+            } else
+            if (n.to === 'BOX' && turnRules.landed) { ui.note('📨 to BOX, filed as the next step (this turn already put a draft in the box): ' + n.text.split('\n')[0].slice(0, 120), 'call'); noted = true }
+            else if (n.to === 'BOX' && S && S.handoff) {
+              const names = Object.keys(window.SANDBOX || {}).filter(k => /\.(java|html|css|js|py)$/.test(k)), said = n.text
+              const hits = names.filter(k => said.indexOf(k) > -1 || new RegExp('\\b' + k.split('/').pop().replace(/\.\w+$/, '').replace(/[$]/g, '\\$') + '(?:\\.\\w+)?\\b').test(said))
+              const proj = job && job.project ? hits.filter(k => k.split('/')[0] === job.project) : hits, one = (proj.length ? proj : hits).length === 1 ? (proj.length ? proj : hits)[0] : ''
+              const P = window.OZ_PERM, auto = !!one && !!(P && P.rank && P.tier && P.rank(P.tier(agentId)) >= P.rank('robot'))
+              S.handoff(n.text, { auto, from: agentId, file: one, files: job ? [job.dir + '/NOUNS.txt', job.dir + '/DECISIONS.md'] : [] })
+              ui.note((auto ? '📨 to BOX, writing now for ' + one.split('/').pop() + ': ' : '📨 to BOX, waiting for your green press' + (one ? ' (' + one.split('/').pop() + ')' : ' (it names no one file)') + ': ') + n.text.split('\n')[0].slice(0, 120), 'call'); noted = true
+            } else if (n.to === 'HIL') { ui.note('🙋 for you: ' + n.text, 'out'); noted = true }
+            else { ui.note('📨 to ' + n.to + ' (in ' + dir + '): ' + n.text.split('\n')[0].slice(0, 120), 'call'); noted = true }
+          })
+        }
+      } catch (_) {}
+      
+      
+      
+      if (!noted && rec.handoff === 'box' && turnRules.circled && !turnRules.landed && S && S.handoff && !(signal && signal.aborted)) {
+        const his0 = (() => { for (let i = (base || []).length - 1; i >= 0; i--) if (base[i] && base[i].role === 'user' && typeof base[i].content === 'string') return base[i].content; return '' })()
+        const hisW = window.OZ_JOBS && window.OZ_JOBS.hisWords ? window.OZ_JOBS.hisWords(his0) : his0
+        const names = Object.keys(window.SANDBOX || {}).filter(k => /\.(java|html|css|js|py)$/.test(k) && new RegExp('\\b' + k.split('/').pop().replace(/\.\w+$/, '').replace(/[$]/g, '\\$') + '(?:\\.\\w+)?\\b').test(hisW))
+        const J0 = window.OZ_JOBS, job0 = J0 && J0.forProject ? J0.forProject(J0.projectOf(his0)) : null
+        if (hisW) { S.handoff(hisW, { auto: false, from: agentId, file: names.length === 1 ? names[0] : '', files: job0 ? [job0.dir + '/BRIEF.md', job0.dir + '/NOUNS.txt', job0.dir + '/DECISIONS.md'] : [] })
+          ui.note('🧸 ' + (rec.name || agentId) + ' went round in circles; your own ask is waiting in the box\u2019s green' + (names.length === 1 ? ' for ' + names[0].split('/').pop() : '') + ': press it and Box Bot writes it', 'call'); noted = true
+          try { if (window.OZ_OUTCOMES) window.OZ_OUTCOMES.put({ kind: 'circled', bot: agentId, file: names.length === 1 ? names[0] : '', text: hisW.slice(0, 300) }) } catch (_) {} }
+      }
+      if (!noted && rec.handoff === 'box' && !turnRules.landed && S && S.handoff && L && L.kickHandoff && !(signal && signal.aborted)) {
+        const k = window.OZ_LANE.kickHandoff(answer)
+        if (k) {
+          const P = window.OZ_PERM, auto = !!(P && P.rank && P.tier && P.rank(P.tier(agentId)) >= P.rank('robot'))
+          S.handoff(k.ask, { auto, from: agentId, file: k.file || '', at: k.at || '' })   
+          ui.note((auto ? '⚽ handed to the box, writing now: ' : '⚽ in the box, waiting for your green press: ') + k.ask.split('\n')[0].slice(0, 120), 'call')
+          try { if (window.OZ_OUTCOMES) window.OZ_OUTCOMES.put({ kind: 'handoff', bot: agentId, auto, why: k.why, ask: k.ask.slice(0, 400) }) } catch (_) {}
+        }   
       }
     } catch (_) {}
     save(answer || '(no words came back)', changed)

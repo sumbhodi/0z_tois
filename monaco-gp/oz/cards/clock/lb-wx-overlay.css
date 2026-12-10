@@ -6,6 +6,7 @@
 
 
 
+
 .wx-ov {
   position: fixed;
   inset: 0;
@@ -212,7 +213,7 @@
 
 .wx-ov-fb-btn {
   min-width: 52px;
-  min-height: 40px;
+  min-height: var(--hit);
   border: none;
   border-radius: 8px;
   background: var(--card-bg-dim, var(--card-dim));

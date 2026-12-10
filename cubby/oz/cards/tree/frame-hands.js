@@ -172,7 +172,7 @@
     b.title = name + ': press to fold or unfold · double-press for full screen · drag to move it to the desk or a wing'
     b.setAttribute('aria-label', name + ': fold or unfold; double-press for full screen; drag to move')
     b.innerHTML = face ? '<img alt="" src="' + face + '" style="width:36px;height:36px;object-fit:contain;pointer-events:none">' : '▤'
-    b.style.cssText = 'cursor:grab;min-width:44px;min-height:44px;margin-right:6px'
+    b.style.cssText = 'cursor:grab;min-width:var(--hit);min-height:var(--hit);margin-right:6px'
     bar.insertBefore(b, bar.firstChild)
     bar.addEventListener('mousedown', e => {
       if (e.button !== 0) return
@@ -221,7 +221,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const css = document.createElement('style')
     
-    css.textContent = '.tois-pull{margin-left:6px;flex:0 0 auto;width:44px;height:44px;min-width:44px;font-size:26px;line-height:1;border-radius:12px;border:2px solid #efc06a;background:rgba(239,192,106,.18);color:#efc06a;cursor:pointer}' +
+    css.textContent = '.tois-pull{margin-left:6px;flex:0 0 auto;width:var(--hit);height:var(--hit);min-width:var(--hit);font-size:26px;line-height:1;border-radius:12px;border:2px solid #efc06a;background:rgba(239,192,106,.18);color:#efc06a;cursor:pointer}' +
       '.tois-pull:hover{background:rgba(239,192,106,.35)}' +
       '.tois-pull:focus-visible,.tois-home:focus-visible{outline:3px solid #efc06a;outline-offset:2px}' +
       '.tb-btn.tois-out{outline:2px dashed #efc06a;outline-offset:-3px;opacity:.75}' +

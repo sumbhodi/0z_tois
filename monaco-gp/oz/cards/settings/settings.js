@@ -239,6 +239,35 @@ function sgModelField(botId, unset) {
 
 
 
+
+
+
+const SG_RUNG_DEFAULT = ['', 'its own model', 'claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5']
+function sgLadderFields(botId) {
+  const allow = window.REG.agentProviders ? window.REG.agentProviders(botId) : null
+  let saved = PROVIDERS.filter(p => p.noKey || sgGet('toto_' + p.id + '_key'))
+  if (allow) saved = saved.filter(p => allow.includes(p.id))
+  const rows = [1, 2, 3, 4].map(n => {
+    const k = 'oz_ladder_' + botId + '_' + n, cur = sgGet(k) || ''
+    const groups = saved.map(p =>
+      `<optgroup label="${p.name}">${(MODELS[p.id] || []).map(m => `<option value="${m}"${m === cur ? ' selected' : ''}>${m}</option>`).join('')}</optgroup>`).join('')
+    const dflt = `<option value=""${cur ? '' : ' selected'}>default — ${sgEsc(SG_RUNG_DEFAULT[n])}</option>`
+    const skip = n > 1 ? `<option value="skip"${cur === 'skip' ? ' selected' : ''}>skip this rung</option>` : ''
+    return `<div class="sg-field"><label>rung ${n}${n === 1 ? ' · first try' : n === 4 ? ' · top' : ''}</label><select class="sg-select" data-k="${k}" aria-label="ladder rung ${n} for ${sgEsc(botId)}">${dflt}${skip}${groups}</select></div>`
+  }).join('')
+  return '<div class="sg-sec-hint" style="margin-top:8px">🪜 the ladder in the box’s head: one press tries the same ask again on the next rung up. bottom rung first.</div>' + rows
+}
+
+
+
+function sgFleetField() {
+  const off = sgGet('oz_fleet_on') === '0'
+  return '<div class="sg-sec-hint" style="margin-top:8px">🚀 on: Squiggy may hand several files out at once (box_jobs), each draft staged for your insert. off: the old road only, one file at a time in the box (sq_draft), as before the fleet.</div>' +
+    `<div class="sg-field"><label>the fleet</label><select class="sg-select" data-k="oz_fleet_on" aria-label="the fleet: on or off"><option value="1"${off ? '' : ' selected'}>on: box_jobs and the box</option><option value="0"${off ? ' selected' : ''}>off: the box only (the old road)</option></select></div>`
+}
+
+
+
 function sgContextFields(botId) {
   return '<div class="sg-sec-hint" style="margin-top:8px">🧠 context — how this keeps a long chat in budget (the ✂️ / 🪗 bar under its chat).</div>' +
     sgSelect('toto_inj_histmode_' + botId, 'when it fills', ['trim', 'compact']) +
@@ -306,6 +335,7 @@ function sgBotBars(card, bars) {
 }
 function sgRenderBot(card, botId, mini) {
   const k = s => 'toto_bot_' + botId + '_' + s
+  
   if (mini || botId === 'mc_squiggy') {   
     const helper = MC_ROSTER.find(h => h.id === botId) || MC_ROSTER[0]
     if (helper.backup) return sgBotBars(card, [['backup', 'the back up · ' + (sgGet('toto_backup_who') || 'cold') + ' · ' + sgModelSaid('oz_backup'), 'who backs up · its model', sgBackupFields(), true]])
@@ -321,6 +351,11 @@ function sgRenderBot(card, botId, mini) {
         sgField(k('backstory'), 'backstory', 'a history or context that shapes how it speaks.', 2) +
         sgField(k('persona'), 'persona', 'core personality + instructions. the most powerful field.', 4), true],
       ['model', 'model · ' + sgModelSaid(botId, unset), 'the model it thinks with', sgModelField(botId, unset)],
+      
+      botId === 'mc_squiggy' ? ['ladder', '🪜 ladder', 'the four rungs the box’s ladder climbs', sgLadderFields(botId)] : null,
+      
+      
+      botId === 'mc_squiggy' ? ['fleet', '🚀 fleet · ' + (sgGet('oz_fleet_on') === '0' ? 'off' : 'on'), 'many boxes at once (box_jobs), or the old road', sgFleetField()] : null,
       ['context', 'context · ' + (sgGet('toto_inj_histmode_' + botId) || 'trim'), 'when it fills · measured by · keep last · or at %', sgContextFields(botId)],
       ['selfcheck', 'self-check · ' + (sgGet('toto_inj_selfcheck_' + botId) || 'off'), 'the anti-hallucination pass · who checks', sgSelfCheck(botId)],
     ])
@@ -981,7 +1016,7 @@ function wireSettings(card, mini) {
     b.dataset.armed = ''
     b.textContent = '🗂️ deleting…'
     const n = await FS.wipeSandbox()
-    b.textContent = `✓ ${n} file${n === 1 ? '' : 's'} gone from ~/totoII/sandbox`
+    b.textContent = `✓ ${n} file${n === 1 ? '' : 's'} gone from ~/Documents/0z/monaco-gp/sandbox`
   })
 
   
@@ -1006,6 +1041,7 @@ function wireSettings(card, mini) {
     if (/_model$/.test(el.dataset.k || '') && bar.dataset.bar === 'model') t.textContent = 'model · ' + said
     else if (/^toto_inj_histmode_/.test(el.dataset.k || '')) t.textContent = 'context · ' + said
     else if (/^toto_inj_selfcheck_(?!who_)/.test(el.dataset.k || '')) t.textContent = 'self-check · ' + said
+    else if (el.dataset.k === 'oz_fleet_on') t.textContent = '🚀 fleet · ' + (el.value === '0' ? 'off' : 'on')   
   })
   
   card.addEventListener('toggle', e => { if (!e.target.matches || !e.target.matches('details.abar')) return; try { sessionStorage.setItem('oz_gear_open_app', JSON.stringify(Array.from(card.querySelectorAll('.sg-panel details.abar[open]')).map(d => d.dataset.bar))) } catch (_) {} }, true)

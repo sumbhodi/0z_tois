@@ -45,12 +45,31 @@ TEXT_CAP = 60000
 #    this Mac (the beta keeps its sandbox under ~/Documents/0z, his dev build under ~/totoII); his dev copy second; then the defaults.
 #    Env overrides beat all three (MONACO_PORT · MONACO_SANDBOX · MONACO_APP), for aiming a proof at a seat.
 CANDIDATES = APP_NAMES   # set above: the .app names this bridge will look for, in order
+# def locate():
+#     for n in CANDIDATES:
+#         p = '/Applications/' + n + '.app/Contents/Resources/oz/app.json'
+#         if os.path.isfile(p): return n, p
+#     return CANDIDATES[0], DEV_STRIP
+# ^ kept. (9 Dec 2026, the fable pass) it looked in /Applications only. A stranger who ran the app from ~/Applications, Downloads or the
+#   disk image fell through to DEV_STRIP (a folder only its maker has) and then to defaults that name the maker's sandbox, so the bridge
+#   read an empty place and said nothing was wrong. Now: both Applications folders, then Spotlight for the app by name (never the Trash),
+#   and the app is opened by its PATH when it is not in an Applications folder. Nothing found is said in the hello (APP_WHERE).
 def locate():
     for n in CANDIDATES:
-        p = '/Applications/' + n + '.app/Contents/Resources/oz/app.json'
-        if os.path.isfile(p): return n, p
+        for d in ('/Applications', os.path.join(HOME, 'Applications')):
+            p = os.path.join(d, n + '.app', 'Contents/Resources/oz/app.json')
+            if os.path.isfile(p): return n, p
+    for n in CANDIDATES:
+        try: hits = subprocess.run(['mdfind', "kMDItemFSName == '" + n + ".app'"], capture_output=True, text=True, timeout=5).stdout.splitlines()
+        except Exception: hits = []
+        for a in hits:
+            p = os.path.join(a, 'Contents/Resources/oz/app.json')
+            if '/.Trash/' not in a and os.path.isfile(p): return a, p
     return CANDIDATES[0], DEV_STRIP
 APP_FOUND, STRIP = locate()
+# where the app was found, or a plain line saying it was not (the hello shows it)
+APP_WHERE = STRIP.split('/Contents/')[0] if (os.path.isfile(STRIP) and '/Contents/' in STRIP) else (
+    'the maker\'s own copy' if os.path.isfile(STRIP) else 'NOT FOUND: put ' + CANDIDATES[0] + '.app in your Applications folder and open it once')
 APP = os.environ.get('MONACO_APP', APP_FOUND)
 
 def strip_conf():
@@ -115,22 +134,22 @@ def say_to(BOT, BOTNAME, msg):
         rec = rj(os.path.join(SANDBOX, 'port', 'reply.json'))
         if rec.get('sent') == msg and rec.get('error'):
             if 'no docked bar' in rec['error']:   # 5 Nov, the first live run: the strip opens the sheet only (profile.js open), the bot waits for a click
-                raise ToolError(BOTNAME + "'s bar is not open, so nothing ran. Ask him to click " + BOTNAME + " on the app's bar once, then try again. "
-                                "(The app's rule: a bot must be open and docked before anyone knocks, so he sees the conversation.)")
+                raise ToolError(BOTNAME + "'s bar is not open, so nothing ran. Ask them to click " + BOTNAME + " on the app's bar once, then try again. "
+                                "(The app's rule: a bot must be open and docked before anyone knocks, so they see the conversation.)")
             raise ToolError('the app refused: ' + rec['error'])
         if rec.get('sent') == msg and rec.get('reply'): return [text({'reply': rec['reply'], 'from': BOTNAME + ', via port/reply.json'})]
         return [text(BOTNAME + ' is still working (no answer in 85 s). The reply lands in the bar and in port/reply.json; ask monaco_ask_squiggy again later.')]
-    return [text({'reply': ans['reply'], 'from': BOTNAME, 'seen': 'in ' + BOTNAME + "'s bar in Monaco GP, where he can watch it"})]
+    return [text({'reply': ans['reply'], 'from': BOTNAME, 'seen': 'in ' + BOTNAME + "'s bar in Monaco GP, where they can watch it"})]
 
 SKIP = ('port', 'node_modules', '_recycle', '_trash')
 def t_hello(a):
     tabs = ''
     try: tabs = open(os.path.join(SANDBOX, 'port', 'last-tabs.txt'), encoding='utf-8').read()[:600]
     except Exception: pass
-    return [text({'app_open': app_up(), 'port': PORT, 'sandbox': SANDBOX, 'open_tabs': tabs or '(the app has not written its tabs yet)',
+    return [text({'app_open': app_up(), 'app': APP_WHERE, 'port': PORT, 'sandbox': SANDBOX, 'open_tabs': tabs or '(the app has not written its tabs yet)',
                   'rules': ['Four hands: the human and you work in the same files; nobody types over anybody.',
-                            "Your code goes to Squiggy's box (monaco_draft); his ＋ is the only road into a file.",
-                            'Read before you suggest: monaco_tabs says what he has open, monaco_read reads it.',
+                            "Your code goes to Squiggy's box (monaco_draft); their ＋ is the only road into a file.",
+                            'Read before you suggest: monaco_tabs says what they have open, monaco_read reads it.',
                             'Squiggy is the bot in the margin: ask him in the open (monaco_ask_squiggy), in his bar.'],
                   'how': 'monaco_files → monaco_read · monaco_tabs · monaco_ask_squiggy and monaco_draft need the app open (monaco_open).'})]
 
@@ -148,7 +167,7 @@ def t_read(a):
     p = jail(SANDBOX, a.get('path'))
     # (1 Dec, caught before it shipped) the jail alone let a chat read port/knob.key, the very key that guards monaco_draft's door.
     #   The app's own port/ folder (keys, receipts, recorders) is not his work, so the reader refuses it, as monaco_files already skips it.
-    if os.path.relpath(p, os.path.realpath(SANDBOX)).split(os.sep)[0] in SKIP: raise ToolError("that is the app's own machinery, not his work: " + str(a.get('path')))
+    if os.path.relpath(p, os.path.realpath(SANDBOX)).split(os.sep)[0] in SKIP: raise ToolError("that is the app's own machinery, not their work: " + str(a.get('path')))
     if not os.path.isfile(p): raise ToolError('no such file: ' + str(a.get('path')) + ' (monaco_files lists them)')
     s = open(p, encoding='utf-8', errors='replace').read(); lines = s.split('\n')
     a0 = max(1, int(a.get('from_line') or 1)); a1 = min(len(lines), int(a.get('to_line') or len(lines)))
@@ -173,7 +192,7 @@ def t_draft(a):
     if not app_up(): raise ToolError('Monaco GP is not open (its door at ' + PORT + ' did not answer). Call monaco_open first.')
     try: key = open(KNOB, encoding='utf-8').read().strip()
     except Exception: key = ''
-    if not key: raise ToolError('no knob key on this Mac (' + KNOB + '), so the draft door is locked. It is made by hand, once, on his word.')
+    if not key: raise ToolError('no knob key on this Mac (' + KNOB + '), so the draft door is locked. It is made by hand, once, on their word.')
     call = {'tool': 'mc_stage', 'key': key, 'file': f, 'text': body, 'note': str(a.get('note') or '')[:120]}
     if a.get('find'): call['find'] = str(a['find'])
     t0 = time.time() * 1000
@@ -187,7 +206,7 @@ def t_draft(a):
         if rec.get('tool') == 'mc_stage' and (rec.get('at') or 0) >= t0 - 2000:
             res = str(rec.get('result') or '')
             if res.startswith('LOCKED'): raise ToolError('the app refused the key: ' + res)
-            return [text({'staged': res, 'seen': "in Squiggy's box beside the editor. Nothing is in his file until he presses ＋."})]
+            return [text({'staged': res, 'seen': "in Squiggy's box beside the editor. Nothing is in their file until they press ＋."})]
     raise ToolError('no receipt from the app in 10 s (port/receipt.json).')
 
 S = lambda **props: {'type': 'object', 'properties': props}
@@ -195,16 +214,16 @@ def STR(d, **k): return {'type': 'string', 'description': d, **k}
 def INT(d): return {'type': 'integer', 'description': d}
 
 TOOLS = [
-    ('monaco_hello', "Start here. Monaco GP is his code editor, and four hands work in it. Says whether the app is open, what he has open, and the rules.", S(), t_hello),
+    ('monaco_hello', "Start here. Monaco GP is their code editor, and four hands work in it. Says whether the app is open, what they have open, and the rules.", S(), t_hello),
     ('monaco_open', 'Open Monaco GP (needed for monaco_ask_squiggy and monaco_draft).', S(), t_open),
-    ('monaco_files', "The files in his Monaco GP sandbox (his class work). Read-only. Works with the app closed.", S(folder=STR('a folder inside the sandbox, or blank for all')), t_files),
+    ('monaco_files', "The files in their Monaco GP sandbox (their class work). Read-only. Works with the app closed.", S(folder=STR('a folder inside the sandbox, or blank for all')), t_files),
     ('monaco_read', 'Read one file, with line numbers. Read-only. Path is as monaco_files prints it.',
      {**S(path=STR('e.g. MyClass/Lab9/src/Main.java'), from_line=INT('first line, default 1'), to_line=INT('last line, default the end')), 'required': ['path']}, t_read),
-    ('monaco_tabs', "What he has open right now: every tab, the one showing, his cursor line, what isn't saved (the four hands' 'I watch you').", S(), t_tabs),
-    ('monaco_ask_squiggy', "Talk to Squiggy, the bot in the margin, in the open: it lands in his bar where he watches, and Squiggy uses his own tools under his own rules.",
+    ('monaco_tabs', "What they have open right now: every tab, the one showing, their cursor line, what isn't saved (the four hands' 'I watch you').", S(), t_tabs),
+    ('monaco_ask_squiggy', "Talk to Squiggy, the bot in the margin, in the open: it lands in Squiggy's bar where they watch, and Squiggy uses his own tools under his own rules.",
      {**S(text=STR('what to say to Squiggy')), 'required': ['text']}, t_ask_squiggy),
-    ('monaco_draft', "Propose code as a DRAFT: it lands in Squiggy's box beside the editor, never in the file. Nothing reaches his file until he presses ＋. Needs the app open.",
-     {**S(file=STR('the file it is for, as monaco_files prints it'), text=STR('the code'), note=STR('one line he sees on the draft'), find=STR('optional: the exact lines it replaces')), 'required': ['file', 'text']}, t_draft),
+    ('monaco_draft', "Propose code as a DRAFT: it lands in Squiggy's box beside the editor, never in the file. Nothing reaches their file until they press ＋. Needs the app open.",
+     {**S(file=STR('the file it is for, as monaco_files prints it'), text=STR('the code'), note=STR('one line they see on the draft'), find=STR('optional: the exact lines it replaces')), 'required': ['file', 'text']}, t_draft),
 ]
 BY_NAME = {t[0]: t for t in TOOLS}
 # name: (title, readOnly, destructive, idempotent) — ttt_mcp.py's ANNOTATE, the same reasoning: drafts only stage, the bot's own tools are his
@@ -213,9 +232,9 @@ ANNOTATE = {
     'monaco_open':        ('Open Monaco GP',                      False, False, True),
     'monaco_files':       ('His files',                           True,  False, True),
     'monaco_read':        ('Read one file',                       True,  False, True),
-    'monaco_tabs':        ('What he has open',                    True,  False, True),
+    'monaco_tabs':        ('What they have open',                   True,  False, True),
     'monaco_ask_squiggy': ('Talk to Squiggy, in his bar',         False, True,  False),
-    'monaco_draft':       ("Propose code (his ＋ keeps it)",       False, False, False),
+    'monaco_draft':       ("Propose code (their ＋ keeps it)",      False, False, False),
 }
 def listed(n, d, s):
     t = {'name': n, 'description': d, 'inputSchema': s}
@@ -240,7 +259,7 @@ def handle(m):
         return reply(mid, {'protocolVersion': v, 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'monaco', 'version': '0.1.0'},
                            # 5 Nov, kept: "…the human is the author. … never write his line or present invented prose as his. …"
                            # 7 Nov 2026: the four-hand rule (t_hello has the source). Drafts are allowed and marked; his edit wins.
-                           'instructions': "Monaco GP is the human's code editor on this Mac, and four hands work in it: the human and you. Start with monaco_hello. Read his files (monaco_files, monaco_read) and what he has open (monaco_tabs). Talk to Squiggy, the bot in the margin, with monaco_ask_squiggy, in his bar where he watches. To propose code, monaco_draft lands it in Squiggy's box beside the editor; nothing reaches his file until he presses ＋. Never present a draft as his work."})
+                           'instructions': "Monaco GP is the human's code editor on this Mac, and four hands work in it: the human and you. Start with monaco_hello. Read their files (monaco_files, monaco_read) and what he has open (monaco_tabs). Talk to Squiggy, the bot in the margin, with monaco_ask_squiggy, in his bar where he watches. To propose code, monaco_draft lands it in Squiggy's box beside the editor; nothing reaches his file until he presses ＋. Never present a draft as his work."})
     if meth == 'ping': return reply(mid, {})
     if meth == 'tools/list':
         # return reply(mid, {'tools': [{'name': n, 'description': d, 'inputSchema': s} for n, d, s, _ in TOOLS]})   <- kept (no hints)

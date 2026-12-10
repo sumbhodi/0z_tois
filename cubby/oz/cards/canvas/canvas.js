@@ -697,7 +697,7 @@ ONE CALL gets you there; do not go to "courses" or "home" first when the course 
   that class's assignments list:  { "tool": "canvas_go", "to": "assignments", "course": "MATH 1050" }
   one assignment:                 from that list, { "tool": "canvas_go", "name": "Lab 7" }  (or read_card's "canvas: <link>", then "url")
   back a page:                    { "tool": "canvas_go", "to": "back" }
-- "course": the class's name as they say it ("MATH 1050", "1430", "web"). Courses come from their bear and from Canvas's own course links. Unsure? call canvas_go with NO arguments: it lists the places and every course it knows. A course it does not know yet (a new semester): go "to": "courses" ONCE, and every course on that list is known after.
+- "course": the class's name as they say it ("MATH 1050", "web"). Courses come from their bear and from Canvas's own course links. Unsure? call canvas_go with NO arguments: it lists the places and every course it knows. A course it does not know yet (a new semester): go "to": "courses" ONCE, and every course on that list is known after.
 - "name": the words of a link on the page showing now (an assignment, a module item, a course on the Dashboard). Two links match: it asks which; use the fuller words.
 - "to": home (the Dashboard: course cards, and the To Do list of what is due soon) · courses · all grades · calendar · course (its home page) · modules (everything, week by week) · assignments (by due date) · grades · syllabus · announcements · pages · files · quizzes · discussions · back · forward
 - "url": a Canvas address from read_card, their notes, or a page you read. It must be on their own school's Canvas.

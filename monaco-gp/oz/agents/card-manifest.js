@@ -53,7 +53,12 @@ const vm = require('vm')
 
 
 
-const CUT_ON = ['0z monaco gp', '0z carrot']   
+
+
+
+
+
+const CUT_ON = ['0z monaco gp', '0z carrot', '0z tip tap type']   
 const DESK_REPORT = path.join(os.homedir(), 'totoII/sandbox/port/boot-report.json')   
 
 const stripDoc = o => { const c = {}; for (const k of Object.keys(o || {})) if (k[0] !== '_') c[k] = o[k]; return c }

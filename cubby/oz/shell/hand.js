@@ -219,7 +219,7 @@
     if (!field) throw new Error('fill only writes into a box: "' + (C ? C.row(el).name : el.tagName) + '" is a ' + (C ? C.row(el).role : el.tagName.toLowerCase()) + ' (point at it instead)')
     
     if (C && C.wet(el) && o && o.handoff) { const how = await handHandoff(el, { kind: 'fill', bot: o.bot }); return { filled: null, his: how, wet: true } }
-    if (C && C.wet(el)) throw new Error('"' + C.row(el).name + '" is a secret field: wet ink, his hand only. Point at it and step back.')
+    if (C && C.wet(el)) throw new Error('"' + C.row(el).name + '" is a secret field: wet ink, their hand only. Point at it and step back.')
     await handType(el, String(text), o)
     return { filled: C ? C.row(el) : { name: '', state: 'filled' } }
   }

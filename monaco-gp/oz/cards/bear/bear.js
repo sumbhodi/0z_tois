@@ -108,7 +108,7 @@
           out.push(scoped + r.cssText.slice(r.cssText.indexOf('{')))
         } }
       out.push(HEAD + ' .bear-band { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }')
-      out.push(HEAD + ' .bear-band .sib { min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; }')
+      out.push(HEAD + ' .bear-band .sib { min-height: var(--hit); display: inline-flex; align-items: center; font-size: 15px; }')
       out.push(HEAD + ' .bear-band .grade { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 6ch; }')
       out.push('.card[data-card="bear"].collapsed > .card-head.bear-banded { padding-top: 0; padding-bottom: 0; }')
       
@@ -224,6 +224,28 @@
     b.addEventListener('mousedown', e => e.stopPropagation())   
     b.addEventListener('click', e => { e.stopPropagation(); refresh() })
     slot.appendChild(b)
+    
+    
+    
+    const r = document.createElement('button'); r.type = 'button'; r.className = 'mw-act bear-roll'; r.textContent = '🎬'
+    r.style.cssText = 'font-size:18px;min-height:36px;min-width:var(--hit);padding:4px 10px;margin-left:6px'
+    const rollPaint = st => {
+      const on = !!(st && st.on)
+      r.setAttribute('aria-pressed', on ? 'true' : 'false')
+      r.setAttribute('aria-label', on ? 'recording: press to cut' : 'record a take')
+      
+      r.title = on ? '🎬 rolling: press to cut' : ((st && st.ended) ? '🎬 ' + st.ended + '. Press to start a new one.' : '🎬 roll: a take of this window, a picture and a line at each beat, into the sandbox\'s .roll folder')
+      r.style.boxShadow = on ? 'inset 0 0 0 2px #ff4d4d, 0 0 10px rgba(255,77,77,.55)' : ''
+    }
+    rollPaint(null)
+    r.addEventListener('mousedown', e => e.stopPropagation())
+    r.addEventListener('click', e => { e.stopPropagation(); inv('roll_toggle').then(rollPaint).catch(err => { r.title = '🎬 the take did not start: ' + ((err && err.message) || err) }) })
+    slot.appendChild(r)
+    inv('roll_state').then(rollPaint).catch(() => {})
+    
+    
+    const rollAsk = () => inv('roll_state').then(rollPaint).catch(() => {})
+    window.addEventListener('focus', rollAsk); setInterval(rollAsk, 60000)
     check(); window.addEventListener('focus', check); setInterval(check, 60000)
     window.CUBBY_BOOK_REFRESH = async () => { await check(); return refresh() }
     return card

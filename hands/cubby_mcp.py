@@ -43,12 +43,31 @@ TEXT_CAP = 60000
 #    this Mac (the beta keeps its sandbox under ~/Documents/0z, his dev build under ~/totoII); his dev copy second; then the defaults.
 #    Env overrides beat all three (CUBBY_PORT · CUBBY_SANDBOX · CUBBY_APP), for aiming a proof at a seat.
 CANDIDATES = APP_NAMES   # set above: the .app names this bridge will look for, in order
+# def locate():
+#     for n in CANDIDATES:
+#         p = '/Applications/' + n + '.app/Contents/Resources/oz/app.json'
+#         if os.path.isfile(p): return n, p
+#     return CANDIDATES[0], DEV_STRIP
+# ^ kept. (9 Dec 2026, the fable pass) it looked in /Applications only. A stranger who ran the app from ~/Applications, Downloads or the
+#   disk image fell through to DEV_STRIP (a folder only its maker has) and then to defaults that name the maker's sandbox, so the bridge
+#   read an empty place and said nothing was wrong. Now: both Applications folders, then Spotlight for the app by name (never the Trash),
+#   and the app is opened by its PATH when it is not in an Applications folder. Nothing found is said in the hello (APP_WHERE).
 def locate():
     for n in CANDIDATES:
-        p = '/Applications/' + n + '.app/Contents/Resources/oz/app.json'
-        if os.path.isfile(p): return n, p
+        for d in ('/Applications', os.path.join(HOME, 'Applications')):
+            p = os.path.join(d, n + '.app', 'Contents/Resources/oz/app.json')
+            if os.path.isfile(p): return n, p
+    for n in CANDIDATES:
+        try: hits = subprocess.run(['mdfind', "kMDItemFSName == '" + n + ".app'"], capture_output=True, text=True, timeout=5).stdout.splitlines()
+        except Exception: hits = []
+        for a in hits:
+            p = os.path.join(a, 'Contents/Resources/oz/app.json')
+            if '/.Trash/' not in a and os.path.isfile(p): return a, p
     return CANDIDATES[0], DEV_STRIP
 APP_FOUND, STRIP = locate()
+# where the app was found, or a plain line saying it was not (the hello shows it)
+APP_WHERE = STRIP.split('/Contents/')[0] if (os.path.isfile(STRIP) and '/Contents/' in STRIP) else (
+    'the maker\'s own copy' if os.path.isfile(STRIP) else 'NOT FOUND: put ' + CANDIDATES[0] + '.app in your Applications folder and open it once')
 APP = os.environ.get('CUBBY_APP', APP_FOUND)
 
 def strip_conf():
@@ -113,12 +132,12 @@ def say_to(BOT, BOTNAME, msg):
         rec = rj(os.path.join(SANDBOX, 'port', 'reply.json'))
         if rec.get('sent') == msg and rec.get('error'):
             if 'no docked bar' in rec['error']:   # 5 Nov, the first live run: the strip opens the sheet only (profile.js open), the bot waits for a click
-                raise ToolError(BOTNAME + "'s bar is not open, so nothing ran. Ask him to click " + BOTNAME + " on the app's bar once, then try again. "
-                                "(The app's rule: a bot must be open and docked before anyone knocks, so he sees the conversation.)")
+                raise ToolError(BOTNAME + "'s bar is not open, so nothing ran. Ask them to click " + BOTNAME + " on the app's bar once, then try again. "
+                                "(The app's rule: a bot must be open and docked before anyone knocks, so they see the conversation.)")
             raise ToolError('the app refused: ' + rec['error'])
         if rec.get('sent') == msg and rec.get('reply'): return [text({'reply': rec['reply'], 'from': BOTNAME + ', via port/reply.json'})]
         return [text(BOTNAME + ' is still working (no answer in 85 s). The reply lands in the bar and in port/reply.json; ask cubby_ask_sakha again later.')]
-    return [text({'reply': ans['reply'], 'from': BOTNAME, 'seen': 'in ' + BOTNAME + "'s bar in Cubby, where he can watch it"})]
+    return [text({'reply': ans['reply'], 'from': BOTNAME, 'seen': 'in ' + BOTNAME + "'s bar in Cubby, where they can watch it"})]
 
 BOOK = os.path.expanduser(os.environ.get('CUBBY_BOOK') or (strip_conf().get('book') or {}).get('into') or '~/totoII/cubby/book')
 def page_words(html):
@@ -130,11 +149,11 @@ def page_words(html):
 
 def t_hello(a):
     pages = sorted(f for f in os.listdir(BOOK) if f.endswith('.html')) if os.path.isdir(BOOK) else []
-    return [text({'app_open': app_up(), 'port': PORT, 'book': BOOK, 'pages': len(pages),
+    return [text({'app_open': app_up(), 'app': APP_WHERE, 'port': PORT, 'book': BOOK, 'pages': len(pages),
                   'rules': ["Sakha's ladder: not tried yet → ask for their pick; wrong → ONE hint in new words; still stuck → explain another way, then the answer with why.",
-                            'Read his own notes first (cubby_book, cubby_read) and say which card it came from.',
+                            'Read their own notes first (cubby_book, cubby_read) and say which card it came from.',
                             'This bridge reads and talks; it never writes notes, marks or cards, and never touches Canvas.',
-                            'Sakha is reached in the open (cubby_ask_sakha), in Sakha\'s bar where he watches.'],
+                            'Sakha is reached in the open (cubby_ask_sakha), in Sakha\'s bar where they watch.'],
                   'how': 'cubby_book → cubby_read a page · cubby_ask_sakha needs the app open (cubby_open).'})]
 
 def t_book(a):
@@ -168,12 +187,12 @@ def STR(d, **k): return {'type': 'string', 'description': d, **k}
 def INT(d): return {'type': 'integer', 'description': d}
 
 TOOLS = [
-    ('cubby_hello', "Start here. Cubby is his school app: the bear (his class notes as cards) and Sakha. Says whether the app is open, how big the book is, and the rules.", S(), t_hello),
+    ('cubby_hello', "Start here. Cubby is their school app: the bear (their class notes as cards) and Sakha. Says whether the app is open, how big the book is, and the rules.", S(), t_hello),
     ('cubby_open', 'Open Cubby (needed for cubby_ask_sakha).', S(), t_open),
-    ('cubby_book', "The bear's book: every page of his class notes, with its title. Read-only. Works with the app closed.", S(), t_book),
+    ('cubby_book', "The bear's book: every page of their class notes, with its title. Read-only. Works with the app closed.", S(), t_book),
     ('cubby_read', "Read one page of the bear's book, in words. Read-only. With find, only the paragraphs that mention it.",
      {**S(page=STR('e.g. math1050.html'), find=STR('optional: a word to find on the page')), 'required': ['page']}, t_read),
-    ('cubby_ask_sakha', "Talk to Sakha, Cubby's classmate bot, in the open: it lands in Sakha's bar where he watches, and Sakha answers under Sakha's own ladder (try first, one hint).",
+    ('cubby_ask_sakha', "Talk to Sakha, Cubby's classmate bot, in the open: it lands in Sakha's bar where they watch, and Sakha answers under Sakha's own ladder (try first, one hint).",
      {**S(text=STR('what to say to Sakha')), 'required': ['text']}, t_ask_sakha),
 ]
 BY_NAME = {t[0]: t for t in TOOLS}
@@ -208,7 +227,7 @@ def handle(m):
         return reply(mid, {'protocolVersion': v, 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'cubby', 'version': '0.1.0'},
                            # 5 Nov, kept: "…the human is the author. … never write his line or present invented prose as his. …"
                            # 7 Nov 2026: the four-hand rule (t_hello has the source). Drafts are allowed and marked; his edit wins.
-                           'instructions': "Cubby is the human's school app on this Mac: the bear (his class notes as cards) and Sakha (a classmate who looks it up, they/them). Start with cubby_hello. Read the bear's cards with cubby_book and cubby_read. Talk to Sakha with cubby_ask_sakha, in Sakha's bar where he watches. Help the way Sakha does: try first, one hint in new words, then the answer with why. Never touch Canvas, never present work as his."})
+                           'instructions': "Cubby is the human's school app on this Mac: the bear (their class notes as cards) and Sakha (a classmate who looks it up, they/them). Start with cubby_hello. Read the bear's cards with cubby_book and cubby_read. Talk to Sakha with cubby_ask_sakha, in Sakha's bar where he watches. Help the way Sakha does: try first, one hint in new words, then the answer with why. Never touch Canvas, never present work as his."})
     if meth == 'ping': return reply(mid, {})
     if meth == 'tools/list':
         # return reply(mid, {'tools': [{'name': n, 'description': d, 'inputSchema': s} for n, d, s, _ in TOOLS]})   <- kept (no hints)

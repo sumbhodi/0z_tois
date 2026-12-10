@@ -218,7 +218,9 @@
   }
 
   async function refresh(scope) {
-    const yo = await up('http://127.0.0.1:8080')
+    
+    const b = await paintBoard(scope), y = b && b.keeper && b.engines.find(e => e.name === 'yocal')
+    const yo = y ? jewelOf(y) === 'ready' : await up('http://127.0.0.1:8080')
     const set = (sel, on) => scope.querySelectorAll(sel).forEach(d => { d.className = 'set-dot ' + (on ? 'on' : 'off') + ' ' + sel.slice(1); d.title = on ? 'running' : 'off' })
     set('.set-dot-yocal', yo)
   }
@@ -269,6 +271,76 @@
     }))
   }
 
+  
+  
+  
+  
+  
+  const JEWEL = {
+    ready:  ['ready', 'ready · the model is loaded'],
+    empty:  ['empty', 'running, but no model in memory yet'],
+    waking: ['waking', 'waking · loading the model'],
+    down:   ['down', 'off'],
+    failed: ['failed', 'stopped by itself'],
+    busy:   ['busy', 'something else is on its port'],
+  }
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  function jewelOf(e) {
+    if (e.failed) return 'failed'
+    if (e.state === 'starting') return 'waking'
+    if (e.state === 'busy port') return 'busy'
+    if (e.state === 'up') return e.loaded === false ? 'empty' : 'ready'
+    return 'down'
+  }
+  const boardBlock = () => `<div class="set-block set-board" data-block="board"><div class="set-board-head">your local stack <span>· every engine on this Mac, live</span></div><div class="set-board-rows" aria-live="polite"><div class="set-note">asking the keeper…</div></div></div>`
+  let _board = null
+  async function paintBoard(scope) {
+    const box = scope.querySelector('.set-board-rows'); if (!box) return null
+    if (!TAURI()) { box.innerHTML = '<div class="set-note">the board reads the native keeper: open the app.</div>'; return null }
+    let r; try { r = await window.__TAURI__.core.invoke('engines_board') } catch (e) { box.innerHTML = `<div class="set-note">✗ ${esc(e)}</div>`; return null }
+    _board = r
+    if (!r.keeper) { box.innerHTML = '<div class="set-note">⚫ the model keeper is not running, so nothing local is either.</div>'; return r }
+    
+    
+    
+    const M = r.machine || { jewel: 'down', say: 'nothing loaded' }
+    const ROLES = ['brain', 'eyes', 'ears', 'tool caller']
+    const have = ROLES.map(x => `<span class="set-have ${r.have && r.have[x] ? 'on' : ''}">${r.have && r.have[x] ? '✓' : '·'} ${x}</span>`).join('')
+    const head = `<div class="set-mrow"><span class="set-jewel set-mjewel ${M.jewel}" role="img" aria-label="MLX on this Mac: ${esc(M.say)}" title="${esc(M.say)}"></span>
+      <div class="set-etitles"><b>MLX on this Mac</b><span class="set-esaid">${esc(M.say)}${r.ram_mb ? ' · ' + (r.ram_mb / 1024).toFixed(1) + ' GB in use' : ''}</span></div></div>
+      <div class="set-haves" aria-label="what ${esc(r.app || 'this app')} has right now">${have}</div>`
+    const rows = r.engines.map(e => {
+      const j = jewelOf(e), [cls, words] = JEWEL[j]
+      const model = e.model ? e.model.split('/').pop() : '(loads a model when asked)'
+      const said = j === 'failed' ? words + (e.tries > 1 ? ' · ' + e.tries + ' tries' : '') + ' · ' + e.failed.plain : j === 'busy' ? words + ' (:' + e.port + ')' : words
+      const ram = e.ram_mb ? (e.ram_mb / 1024).toFixed(1) + ' GB' : ''
+      const who = e.holds.length ? 'held by ' + e.holds.map(h => h.replace(/ · pid \d+$/, '')).join(', ') : ''
+      const live = e.state === 'up' || e.state === 'starting'
+      const act = live ? `<button class="set-ebtn set-quiet" data-eng="${esc(e.name)}" data-eact="stop" aria-label="stop ${esc(e.name)}">stop</button>`
+        : `<button class="set-ebtn" data-eng="${esc(e.name)}" data-eact="start" aria-label="start ${esc(e.name)}">start</button>`
+      return `<div class="set-erow set-e-${cls}"><span class="set-etag ${cls}">${esc(cls === 'ready' ? 'loaded' : cls)}</span>
+        <div class="set-etitles"><b>${esc(model)}</b> <span class="set-emodel">${esc((e.for || []).join(' · ') || e.name)} · ${esc(e.name)}</span>
+          <span class="set-esaid">${esc(said)}${ram ? ' · ' + ram : ''}${who ? ' · ' + esc(who) : ''}</span>
+          ${j === 'failed' && e.failed.raw ? `<code class="set-eraw">${esc(e.failed.raw)}</code>` : ''}</div>
+        <div class="set-btns">${act}</div></div>`
+    })
+    const jobs = (r.jobs || []).map(j => `<div class="set-erow set-e-ready"><span class="set-etag ready">working</span>
+        <div class="set-etitles"><b>${esc(String(j.model || '').split('/').pop())}</b> <span class="set-emodel">${esc(j.role || '')} · ${esc(j.who || '')}</span>
+          <span class="set-esaid">running one job now · ${Math.max(1, Math.round((Date.now() / 1000 - (j.started || 0)) / 60))} min</span></div></div>`)
+    box.innerHTML = head + rows.concat(jobs).join('') + (rows.length + jobs.length ? '' : '<div class="set-note">no local models for this app.</div>')
+    return r
+  }
+  function wireBoard(scope) {
+    const box = scope.querySelector('.set-board-rows'); if (!box || box._wired) return; box._wired = true
+    box.addEventListener('click', async ev => {
+      const b = ev.target.closest('[data-eact]'); if (!b) return
+      b.disabled = true; b.textContent = '…'
+      let msg; try { const r = await window.__TAURI__.core.invoke('engine_act', { engine: b.dataset.eng, act: b.dataset.eact }); msg = r && (r.error || r.said || r.state) ? String(r.error || r.said || r.state) : 'asked' } catch (e) { msg = '✗ ' + String(e).replace(/^Error:\s*/, '') }
+      flash(box, b.dataset.eng + ' ' + b.dataset.eact + ': ' + msg)
+      setTimeout(() => paintBoard(scope), 1200)
+    })
+  }
+
   window.ozEngines = {
     async renderInto(el, only) {
       only = only || 'all'
@@ -277,13 +349,13 @@
       const st = native ? await status() : {}
       const parts = []
       if (only === 'all') parts.push(`<div class="set-head">your local engine — yocal (words) runs on THIS Mac. no key, no cloud, nothing leaves the machine.</div>`)
-      if (only !== 'miraigen') parts.push(yocalBlock(st), smokeBlock())
+      if (only !== 'miraigen') parts.push(boardBlock(), yocalBlock(st), smokeBlock())   
       parts.push(`<div class="set-note">${native
         ? 'downloaded models show “ready” — their download button only appears if a model goes missing. the picker only ever lists free, commercially-clean models (free to run AND to SELL the output).'
         : '⚠ these run the native engines — open the totoII app to use them.'}</div>`)
       el.innerHTML = `<div class="set-body" style="padding:4px 0">${parts.join('')}</div>`
       const rerender = () => this.renderInto(el, only)
-      wire(el, rerender); refresh(el)
+      wire(el, rerender); wireBoard(el); refresh(el)
       if (el._ozTimer) clearInterval(el._ozTimer)
       el._ozTimer = setInterval(() => { if (document.body.contains(el)) refresh(el); else clearInterval(el._ozTimer) }, 4000)
     },

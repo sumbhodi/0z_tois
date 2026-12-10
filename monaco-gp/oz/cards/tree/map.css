@@ -11,7 +11,7 @@
   --ok: #7fdca0; --bad: #e8806f; --sun: #ff9a3c;
   --bevel: inset 1px 1px 0 rgba(255,255,255,.16), inset -1px -1px 0 rgba(0,0,0,.5);
   --well-sh: inset 3px 3px 8px rgba(0,0,0,.62), inset -1px -1px 0 rgba(200,203,207,.2);
-  --key-low: #0b0c0d; --r-md: 10px; --r-sm: 6px; --r-pill: 20px; --hit: 44px; --ease: 140ms ease;
+  --key-low: #0b0c0d; --r-md: 10px; --r-sm: 6px; --r-pill: 20px; --hit: 32px; --ease: 140ms ease;   
   --fs-whisper: 12px; --fs-small: 14px; --fs: 16px; --fs-big: 22px;
   --sans: "Avenir Next", Inter, system-ui, sans-serif;
 }
