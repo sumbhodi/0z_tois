@@ -65,7 +65,8 @@ const FUPM = {
   donate: 'https://square.link/u/7pZIFtbs',
 
   
-  subscribe: 'https://square.link/u/yREg71er',
+  
+  
 
   
   
@@ -121,13 +122,15 @@ function buildFupm() {
 
         <a class="fupm-go" href="${FUPM.donate}" target="_blank" rel="noopener">
           <span class="fupm-way-name">tip</span>
-          <span class="fupm-way-sub">straight to my real bank</span>
+          
+          <span class="fupm-way-sub">$5 · no junk fees · straight to my real bank</span>
         </a>
 
-        <a class="fupm-go" href="${FUPM.subscribe}" target="_blank" rel="noopener">
-          <span class="fupm-way-name">subscribe</span>
-          <span class="fupm-way-sub">support oz · $1.99/mo · ends world hunger</span>
-        </a>
+        
+
+
+
+
 
         ${bookBtn}
 
